@@ -1,8 +1,18 @@
-﻿# Phong Vũ AI Sales Agent — Project Prompt
+# ARCHIVED - Phong Vu AI Sales Agent Project Prompt
+
+This file has been moved to [docs/prds/2026-07-03-phongvu-ai-sales-agent-prd.md](docs/prds/2026-07-03-phongvu-ai-sales-agent-prd.md).
+
+Please refer to the new location for the latest version.
+
+---
+
+(Original content preserved below for reference)
+
+# Phong Vu AI Sales Agent — Project Prompt
 
 ## Context (carry forward)
 
-Đây là dự án Hackathon cho đề bài "AI Sales Agent for E-Commerce" của Phong Vũ.
+Đây là dự án Hackathon cho đề bài "AI Sales Agent for E-commerce" của Phong Vu.
 Mục tiêu: xây dựng sản phẩm thực tế có thể có người dùng thật — KHÔNG phải demo hackathon đơn giản.
 
 ### Quyết định nền tảng (ưu tiên, không khóa mù)
@@ -28,7 +38,7 @@ Mục tiêu: xây dựng sản phẩm thực tế có thể có người dùng t
 | OpenAI | $150 + ChatGPT Plus | GPT-4o, GPT-4o-mini, Embeddings API |
 | Agora RTC + ConvoAI | 10,000 min + 300 credits | Voice AI pipeline |
 | n8n Cloud Pro | 1 tháng | Workflow orchestration |
-| Bright Data | $100 | Web scraping Phong Vũ |
+| Bright Data | $100 | Web scraping Phong Vu |
 | Apify | $25 | Web scraping backup |
 | BytePlus / V-START | $15,000 | Recommendation/Search (khám phá thêm) |
 | Antitech API | $12,000 | AI API (khám phá thêm) |
@@ -60,14 +70,14 @@ Consumer-facing buying flows PHẢI đi qua agent runtime:
 
 ```text
 User interaction
-  → frontend agent hook/client
-  → `/api/agent/*` runtime endpoint
-  → router/planner
-  → tool registry
-  → guarded tool executor
-  → internal tool adapter
-  → company data source / DB / Qdrant / Redis / cart store
-  → agent-composed response + structured UI payload
+  -> frontend agent hook/client
+  -> `/api/agent/*` runtime endpoint
+  -> router/planner
+  -> tool registry
+  -> guarded tool executor
+  -> internal tool adapter
+  -> company data source / DB / Qdrant / Redis / cart store
+  -> agent-composed response + structured UI payload
 ```
 
 ### Allowed
@@ -75,7 +85,7 @@ User interaction
 - `frontend/src/agent/client/agentClient.ts` là browser client chính cho agent-managed flows.
 - `useAgentSession`, `useAgentQuery`, `useAgentAction`, `useAgentRecommendations`, `useAgentCart` là hooks chính cho consumer UI.
 - Backend product/search/cart/stock/promotion modules là **tool adapters** nằm sau agent runtime.
-- Product pages có thể hydrate dữ liệu read-only cơ bản, nhưng recommendation, ranking, comparison reasoning, stock/price claim, và cart mutation phải đi qua agent.
+- Product pages có thể hydrate dữ liệu read-only cơ bản, nhưng recommendation, ranking, comparison reasoning, và cart mutation phải đi qua agent.
 - Scripts ingestion được phép ghi data sau normalize/validate/version/freshness metadata.
 
 ### Forbidden
@@ -108,13 +118,13 @@ Phase 0 phải chọn một mode trước khi build:
 
 | Mode | Data Source | Action Source | Ghi chú |
 |---|---|---|---|
-| A. Official backend integration | Phong Vũ API/feed/DB export | Real cart/checkout API hoặc checkout deep link được duyệt | Preferred production path |
-| B. Structured dataset import | CSV/DB export từ BTC/công ty | Simulated cart + checkout deep link | Hackathon-safe nếu không có write API |
-| C. Simulated backend | Controlled mock/scraped demo dataset | Local cart store + simulated checkout handoff | Phải nói rõ trong pitch là simulated backend |
+| A. Official backend integration | Phong Vu API/feed/DB export | Real cart/checkout API hoặc checkout deep link được duyệt | Preferred production path |
+| B. Structured dataset import | CSV/DB export từ BTC/công ty | Simulated cart plus checkout deep link | Hackathon-safe nếu không có write API |
+| C. Simulated backend | Controlled mock/scraped demo dataset | Local cart store and simulated checkout handoff | Must be labeled clearly in pitch/demo as simulated backend |
 
 Luật:
 - Agent-core contract không đổi giữa các mode.
-- Chỉ `backend/app/catalog/adapters.py` và `backend/app/tools/*` đổi theo mode.
+- Chỉ `backend/app/catalog/adapters.py` và `backend/app/tools/*` thay đổi theo mode.
 - Scraping là fallback cho Mode C, không phải production default.
 - Pitch/demo phải nói rõ mode đang dùng để tránh giám khảo hiểu nhầm về live backend integration.
 
@@ -122,7 +132,7 @@ Luật:
 
 ## Deliverable
 
-Xây dựng một **conversational AI sales agent** hoàn chỉnh cho Phong Vũ e-commerce, bao gồm:
+Xây dựng một **conversational AI sales agent** hoàn chỉnh cho Phong Vu e-commerce, bao gồm:
 
 1. **AI Chat Agent** — Trò chuyện thông minh, tư vấn sản phẩm, so sánh, hỗ trợ checkout
 2. **Product Discovery UI** — Browse, search, filter sản phẩm
@@ -173,7 +183,7 @@ Xây dựng một **conversational AI sales agent** hoàn chỉnh cho Phong Vũ 
 
 ┌─────────────────────────────────────────────────────┐
 │                  DATA PIPELINE                       │
-│  Approved source/API/scraper → n8n orchestration →  │
+│  Approved source/scraper/import job → n8n orchestration →  │
 │  Python normalize/validate → PostgreSQL + Qdrant    │
 └─────────────────────────────────────────────────────┘
 
@@ -198,24 +208,24 @@ AI Agent sử dụng OpenAI Function Calling với smart routing:
 
 ```
 User Input → Intent Router (GPT-4o-mini) → Route:
-  ├── TIER 1 (Simple): GPT-4o-mini direct only for greeting/chitchat
-  │   → FAQ/policy cached only if grounded by tool/RAG evidence
+  ├─ TIER 1 (Simple): GPT-4o-mini direct only for greeting/chitchat
+  │   → FAQ/policy cached only when grounded by tool/RAG evidence
   │   → ~60% queries, ~$0.0003/query
   │
-  ├── TIER 2 (Medium): GPT-4o-mini + RAG + Tools
+  ├─ TIER 2 (Medium): GPT-4o-mini plus RAG + tools
   │   → Product search, stock check, price check
   │   → ~25% queries, ~$0.003/query
   │
-  └── TIER 3 (Complex): GPT-4o + RAG + Tools
+  └─ TIER 3 (Complex): GPT-4o plus RAG + tools
       → Product comparison, configuration advice, recommendations
       → ~15% queries, ~$0.02/query
 ```
 
 **Tier 1 Grounded Cache Rules**:
-- FAQ/policy cache phải lưu `source_ids`, `tool_name`, `data_version`, `created_at`, `ttl`, invalidation rule.
-- Warranty, return policy, delivery, promotion, price, stock không được là model-only cached text.
-- Cache invalidates khi policy docs, promotion windows, product data version, price/stock snapshots thay đổi.
-- Nếu evidence thiếu/stale, agent phải gọi tool/RAG trước khi trả lời.
+- FAQ/policy cache phải lưu `source_ids`, `tool_name`, `data_version`, `created_at`, `ttl`, and invalidation rules.
+- Warranty, return policy, delivery, promotion, price, and stock answers are not allowed to be model-only cached text.
+- Cache invalidates when policy documents, promotion windows, product data version, or price/stock snapshots change.
+- If cache evidence is stale or missing, the agent must call the relevant tool/RAG path before answering.
 
 **Internal Agent Tools (Function Calling, không public trực tiếp)**:
 
@@ -223,7 +233,7 @@ User Input → Intent Router (GPT-4o-mini) → Route:
 |---|---|---|---|
 | `search_products` | query, filters (category, price_range, brand) | Product list + relevance scores | "Tìm laptop gaming dưới 20 triệu" |
 | `get_product_details` | product_id | Full specs, reviews, stock | "Cho xem chi tiết con này" |
-| `compare_products` | product_ids[] (max 4) | Side-by-side comparison table | "So sánh 2 con laptop này" |
+| `compare_products` | product_ids[] (max 4) | Side-by-side comparison | "So sánh 2 con laptop này" |
 | `check_stock` | product_id, location (optional) | Availability by store | "Còn hàng không?" |
 | `check_price` | product_id | Current price + active promotions | "Giá bao nhiêu?" |
 | `get_promotions` | category (optional) | Active deals list | "Có khuyến mãi gì?" |
@@ -234,7 +244,7 @@ User Input → Intent Router (GPT-4o-mini) → Route:
 | `handoff_to_human` | reason, summary | Support handoff payload | Thiếu dữ liệu, user bực, case phức tạp |
 | `rag_knowledge_search` | query | Relevant product docs/specs | Internal retrieval (not user-facing) |
 
-**System Prompt Persona**: "Trợ lý bán hàng Phong Vũ" — thân thiện, am hiểu công nghệ, proactive suggest, nói tiếng Việt tự nhiên. Biết khi nào cần upsell và khi nào cần tôn trọng budget.
+**System Prompt Persona**: "Trợ lý bán hàng Phong Vu" — thân thiện, am hiểu công nghệ, proactive suggest, nói tiếng Việt tự nhiên. Biết khi nào cần upsell và khi nào cần tôn trọng budget.
 
 **Conversation Memory**:
 - Short-term: Redis — last 20 messages per session
@@ -248,14 +258,14 @@ User Input → Intent Router (GPT-4o-mini) → Route:
 Dự án được grounded trên dữ liệu sản phẩm/chính sách của công ty qua ingestion, schema, retrieval index và tool adapters. Không coi fine-tune LLM là nguồn sự thật cho catalog động.
 
 **Chunking Strategy** (per product):
-- Chunk 1: Product Overview — name + description + key specs + price
-- Chunk 2: Full Technical Specs — detailed specifications
-- Chunk 3: Reviews & Use-case Summary — user reviews + recommended use cases
-- Chunk 4: Warranty & Policy — warranty terms, return policy
+- Chunk 1: Product overview: name, category, brand, short description, key specs.
+- Chunk 2: Technical specs: normalized and raw specs, with unit normalization.
+- Chunk 3: Review/use-case summary: only if data source is reliable and labeled as summary.
+- Chunk 4: Policy/warranty: warranty terms, return policy, delivery caveats.
 
 **Embedding**: OpenAI `text-embedding-3-small` (1536 dims)
 
-**Search**: Hybrid search
+**Search**: Hybrid retrieval:
 - Vector similarity (semantic meaning)
 - Payload filter (price range, brand, category, stock status)
 - Re-rank + score fusion → Top-K results (K=5-10)
@@ -270,11 +280,11 @@ Dự án được grounded trên dữ liệu sản phẩm/chính sách của cô
 **File**: `backend/app/recommendation/`
 
 MVP recommendation phải rõ là Recommendation System / Personalization, dù chưa dùng login:
-- Session preference memory: budget, category, use case, preferred/rejected brands, location, urgency.
-- Lightweight reranker: semantic relevance + budget fit + stock + promotion + compatibility + explicit preferences.
-- Reason codes bắt buộc cho mỗi product card.
-- Event signals: product shown/clicked, compare opened, add-to-cart, negative feedback, handoff reason.
-- Không fine-tune LLM để nhớ facts sản phẩm. Nếu train sau này thì chỉ cho intent classifier/reranker ổn định.
+- Session preference memory: budget, category, use case, preferred brands, rejected brands, location, and urgency.
+- Rule/context reranker: combines semantic relevance, budget fit, stock availability, promotion fit, compatibility, and explicit user preferences.
+- Reason codes: every recommendation should explain why it was selected and what trade-off it makes.
+- Event signals: product card shown/clicked, compare opened, add-to-cart, negative feedback, and handoff reason.
+- Optional later model: train/fine-tune a small intent classifier or reranker using anonymized events and eval labels; do not train product facts into the LLM.
 
 ### 4. Frontend (Next.js)
 
@@ -300,7 +310,7 @@ MVP recommendation phải rõ là Recommendation System / Personalization, dù c
 - Quick Reply Chips (suggestion buttons: "So sánh thêm", "Xem giỏ hàng")
 - Promotion Banner (highlighted deal)
 - Voice Transcript (with waveform icon, editable)
-- Streaming response (SSE — real-time typing effect)
+- Streaming responses (SSE — real-time typing effect)
 
 **Chat Input Bar**:
 - Text input field
@@ -317,7 +327,7 @@ MVP recommendation phải rõ là Recommendation System / Personalization, dù c
 **Design System Tokens**:
 | Token | Value | Usage |
 |---|---|---|
-| Primary | `#1a73e8` (Phong Vũ blue) | CTA, links, active states |
+| Primary | `#1a73e8` (Phong Vu blue) | CTA, links, active states |
 | Secondary | `#ff6d00` (Orange) | Sale badges, promotions, urgency |
 | Background | `#f8f9fa` | Page background |
 | Surface | `#ffffff` | Cards, chat bubbles, panels |
@@ -334,28 +344,22 @@ MVP recommendation phải rõ là Recommendation System / Personalization, dù c
 **File**: `backend/app/handoff/`, `frontend/src/app/ops/handoff/`
 
 MVP cần surface tối giản cho ops/sales:
-- Queue các conversation cần người xử lý.
-- Hiển thị detected intent, user need, sản phẩm đã bàn, cart state, missing/failed tool evidence, handoff reason.
-- Agent-generated support summary phải có source/tool references.
-- Ops outcome labels: resolved, bad recommendation, wrong data, needs follow-up, lost sale.
-- Outcome được feed lại eval/reranker.
+- List conversations requiring human support.
+- Show detected intent, user need, products discussed, cart state, failed/missing tool evidence, and handoff reason.
+- Provide a concise agent-generated summary with source/tool references.
+- Let ops mark outcome: resolved, bad recommendation, wrong data, needs follow-up, or lost sale.
+- Feed outcomes back into evaluation and reranking signals.
 
-### 6. Observability & Evaluation
+### 6. Observability and Evaluation
 
 **File**: `backend/app/observability/`, `backend/app/evals/`
 
 **Required telemetry**:
-- Prompt version, model, token cost, latency, routing tier
-- Tool calls, tool inputs/outputs, retrieved source IDs
-- User feedback: helpful, not relevant, wrong price/stock, needs human
-- Funnel events: product card shown/clicked, compare opened, add-to-cart, checkout handoff
-
-**Eval sets**:
-- Vietnamese product search queries with expected product/category matches
-- Policy/warranty Q&A with expected source snippets
-- Price/stock/promotions cases that require tool use
-- Comparison/recommendation cases with expected reason quality
-- Regression tests for hallucinated product specs and stale data claims
+- Log prompt version, model, tool calls, latency, token cost, retrieved sources, and final answer.
+- Capture thumbs up/down, "not relevant", and "wrong price/stock" feedback.
+- Maintain an offline Vietnamese eval set for product search, comparison, policy, price/stock, and cart flows.
+- Track groundedness: every dynamic claim must map to a tool result or retrieved source.
+- Add regression tests for agent tools and RAG retrieval before changing prompts.
 
 ### 7. Voice AI (Agora RTC + ConvoAI)
 
@@ -369,11 +373,10 @@ User speaks → Agora RTC (audio capture) → ConvoAI STT (tiếng Việt)
 ```
 
 **UX**:
-- Toggle button trong chat input bar
-- Waveform animation khi đang nghe
-- Pulsing dot khi AI đang xử lý
-- Transcript hiện trong chat bubble (text + audio indicator)
-- Fallback: nếu STT không chính xác, hiện editable transcript
+- Push-to-talk or clear listening state, not always-on recording.
+- Editable transcript before important actions.
+- Vietnamese STT/TTS with fallback to text when confidence is low.
+- Consent notice before microphone use.
 
 ### 8. Data Pipeline (n8n + Scraping/Import)
 
@@ -381,7 +384,7 @@ User speaks → Agora RTC (audio capture) → ConvoAI STT (tiếng Việt)
 
 | Workflow | Schedule | Action |
 |---|---|---|
-| Product Sync | Daily | Approved source/API/scrape → clean → normalize → PostgreSQL + incremental re-embed → Qdrant |
+| Product Sync | Daily | Approved source/scraper/import → clean → normalize → PostgreSQL + incremental re-embed → Qdrant |
 | Price Monitor | Every 6 hours | Check price changes → update DB → flag promotions |
 | Promotion Sync | Manual/Webhook | Parse active promotions → update promotions table |
 | Data Quality | Weekly | Validate data integrity, flag missing fields |
@@ -490,36 +493,36 @@ CREATE INDEX idx_events_session_type ON events(session_id, event_type);
 
 ```
 AABW_RetailTrack/
-├── frontend/                          # Next.js App
+├── frontend/                    # Next.js App
 │   ├── src/
-│   │   ├── app/                       # App Router pages
-│   │   │   ├── page.tsx               # Homepage
-│   │   │   ├── layout.tsx             # Root layout
+│   │   ├── app/                 # App Router pages
+│   │   │   ├── page.tsx         # Homepage
+│   │   │   ├── layout.tsx       # Root layout
 │   │   │   ├── products/
-│   │   │   │   ├── page.tsx           # Product listing
-│   │   │   │   └── [id]/page.tsx      # Product detail
-│   │   │   ├── compare/page.tsx       # Comparison page
-│   │   │   ├── cart/page.tsx          # Cart page
-│   │   │   ├── chat/page.tsx          # Full-screen chat
-│   │   │   └── ops/handoff/page.tsx   # Minimal ops/sales handoff inbox
+│   │   │   │   ├── page.tsx     # Product listing
+│   │   │   │   └── [id]/page.tsx # Product detail
+│   │   │   ├── compare/page.tsx # Comparison page
+│   │   │   ├── cart/page.tsx    # Cart page
+│   │   │   ├── chat/page.tsx    # Full-screen chat
+│   │   │   └── ops/handoff/page.tsx # Minimal ops/sales handoff inbox
 │   │   ├── components/
 │   │   │   ├── chat/
-│   │   │   │   ├── ChatPanel.tsx      # Main chat container
-│   │   │   │   ├── ChatMessage.tsx    # Message bubble (text/product/compare)
-│   │   │   │   ├── ChatInput.tsx      # Input bar + voice toggle
-│   │   │   │   ├── ProductCard.tsx    # Inline product card in chat
-│   │   │   │   ├── CompareTable.tsx   # Inline comparison table
-│   │   │   │   ├── QuickReplies.tsx   # Suggestion chips
-│   │   │   │   └── VoiceChat.tsx      # Agora voice integration
+│   │   │   │   ├── ChatPanel.tsx # Main chat container
+│   │   │   │   ├── ChatMessage.tsx # Message bubble (text/product/compare)
+│   │   │   │   ├── ChatInput.tsx # Input bar + voice toggle
+│   │   │   │   ├── ProductCard.tsx # Inline product card in chat
+│   │   │   │   ├── CompareTable.tsx # Inline comparison table
+│   │   │   │   ├── QuickReplies.tsx # Suggestion chips
+│   │   │   │   └── VoiceChat.tsx # Agora voice integration
 │   │   │   ├── products/
-│   │   │   │   ├── ProductGrid.tsx    # Product listing grid
-│   │   │   │   ├── ProductFilter.tsx  # Filter sidebar
-│   │   │   │   ├── ProductCardFull.tsx# Full product card
-│   │   │   │   └── ProductDetail.tsx  # Detail view
+│   │   │   │   ├── ProductGrid.tsx # Product listing grid
+│   │   │   │   ├── ProductFilter.tsx # Filter sidebar
+│   │   │   │   ├── ProductCardFull.tsx # Full product card
+│   │   │   │   └── ProductDetail.tsx # Detail view
 │   │   │   ├── cart/
-│   │   │   │   ├── CartDrawer.tsx     # Cart slide-over
-│   │   │   │   └── CartItem.tsx       # Cart item row
-│   │   │   └── ui/                    # Shared UI primitives
+│   │   │   │   ├── CartDrawer.tsx # Cart slide-over
+│   │   │   │   └── CartItem.tsx # Cart item row
+│   │   │   └── ui/              # Shared design primitives
 │   │   │       ├── Button.tsx
 │   │   │       ├── Input.tsx
 │   │   │       ├── Badge.tsx
@@ -527,98 +530,91 @@ AABW_RetailTrack/
 │   │   │       └── Modal.tsx
 │   │   ├── agent/
 │   │   │   ├── client/
-│   │   │   │   └── agentClient.ts    # Only browser client for agent-managed flows
+│   │   │   │   └── agentClient.ts # Only browser client for agent-managed flows
 │   │   │   ├── hooks/
 │   │   │   │   ├── useAgentSession.ts
 │   │   │   │   ├── useAgentQuery.ts
 │   │   │   │   ├── useAgentAction.ts
 │   │   │   │   ├── useAgentRecommendations.ts
 │   │   │   │   └── useAgentCart.ts
-│   │   │   └── types.ts              # Structured agent payloads
+│   │   │   └── types.ts         # Structured agent payloads
 │   │   ├── hooks/
-│   │   │   ├── useChat.ts            # Thin wrapper over agent query stream
-│   │   │   ├── useVoice.ts           # Agora voice hooks
-│   │   │   ├── useCart.ts            # Thin wrapper over useAgentCart
-│   │   │   └── useProducts.ts        # Read-only hydration/helper only
-│   │   ├── lib/
-│   │   │   ├── api.ts                # Non-agent admin/health/static fetch only
-│   │   │   ├── agora.ts             # Agora SDK config
-│   │   │   └── utils.ts             # Helpers
-│   │   └── styles/
-│   │       ├── globals.css           # Design system tokens + base styles
-│   │       └── chat.module.css       # Chat-specific styles
-│   ├── public/
-│   │   └── assets/                   # Static assets, icons
-│   ├── next.config.js
-│   ├── package.json
-│   └── tsconfig.json
+│   │   │   ├── useChat.ts       # Thin wrapper over agent query stream
+│   │   │   ├── useVoice.ts      # Agora voice hooks
+│   │   │   ├── useCart.ts       # Thin wrapper over useAgentCart
+│   │   │   └── useProducts.ts   # Read-only hydration/helper only
+│   │   └── lib/
+│   │       ├── api.ts           # Non-agent admin/health/static fetch only
+│   │       ├── agora.ts         # Agora SDK config
+│   │       └── utils.ts         # Helpers
+│   └── public/                  # Static assets, icons
 │
-├── backend/                           # Python FastAPI
+├── backend/                     # Python FastAPI
 │   ├── app/
-│   │   ├── main.py                   # FastAPI app entry
-│   │   ├── config.py                 # Settings (env vars)
+│   │   ├── main.py              # FastAPI app entry
+│   │   ├── config.py            # Settings (env vars)
 │   │   ├── agent/
 │   │   │   ├── __init__.py
-│   │   │   ├── runtime.py            # Agent runtime entrypoint
-│   │   │   ├── planner.py            # Intent planning + routing
-│   │   │   ├── tool_registry.py      # Available internal tools
-│   │   │   ├── tool_executor.py      # Guarded tool execution
-│   │   │   ├── policies.py           # Confirmation, safety, handoff policies
-│   │   │   ├── grounding.py          # Evidence/citation enforcement
-│   │   │   ├── prompts.py            # System prompts + templates
-│   │   │   └── memory.py             # Conversation memory manager
+│   │   │   ├── runtime.py       # Agent runtime entrypoint
+│   │   │   ├── planner.py       # Intent planning + routing
+│   │   │   ├── tool_registry.py # Available internal tools
+│   │   │   ├── tool_executor.py # Guarded tool execution
+│   │   │   ├── policies.py      # Confirmation, safety, handoff policies
+│   │   │   ├── grounding.py     # Evidence/citation enforcement
+│   │   │   ├── prompts.py       # System prompts + templates
+│   │   │   └── memory.py        # Conversation memory manager
 │   │   ├── tools/
 │   │   │   ├── __init__.py
-│   │   │   ├── product_tools.py      # Internal agent tools
+│   │   │   ├── product_tools.py # Internal agent tools
 │   │   │   ├── cart_tools.py
 │   │   │   ├── stock_tools.py
 │   │   │   ├── promotion_tools.py
 │   │   │   └── policy_tools.py
 │   │   ├── catalog/
 │   │   │   ├── __init__.py
-│   │   │   ├── repository.py         # Company catalog data access
-│   │   │   ├── adapters.py           # Company/import/source adapters
-│   │   │   └── normalizer.py         # Typed specs + freshness metadata
+│   │   │   ├── repository.py    # Company catalog data access
+│   │   │   ├── adapters.py      # Company/import/source adapters
+│   │   │   └── normalizer.py    # Typed specs + freshness metadata
 │   │   ├── recommendation/
 │   │   │   ├── __init__.py
-│   │   │   ├── preferences.py        # Session preference memory
-│   │   │   ├── reranker.py           # Lightweight contextual reranker
-│   │   │   └── reason_codes.py       # Explainable recommendation reasons
+│   │   │   ├── preferences.py   # Session preference memory
+│   │   │   ├── reranker.py      # Lightweight contextual reranker
+│   │   │   └── reason_codes.py  # Explainable recommendation reasons
 │   │   ├── handoff/
 │   │   │   ├── __init__.py
-│   │   │   ├── inbox.py              # Ops/sales handoff queue
-│   │   │   └── summary.py            # Support summary with evidence
+│   │   │   ├── inbox.py         # Ops/sales handoff queue
+│   │   │   └── summary.py       # Support summary with evidence
 │   │   ├── rag/
 │   │   │   ├── __init__.py
-│   │   │   ├── embedder.py           # OpenAI embedding wrapper
-│   │   │   ├── indexer.py            # Chunk + index products
-│   │   │   ├── retriever.py          # Hybrid search (vector + filter)
-│   │   │   └── enhancer.py           # Query enhancement
+│   │   │   ├── embedder.py      # OpenAI embedding wrapper
+│   │   │   ├── indexer.py       # Chunk + index products
+│   │   │   ├── retriever.py     # Hybrid search (vector + filter)
+│   │   │   └── enhancer.py      # Query enhancement
 │   │   ├── api/
 │   │   │   ├── __init__.py
-│   │   │   ├── agent.py              # Agent runtime endpoints (SSE + payloads)
-│   │   │   ├── admin_products.py     # Internal/admin/debug only
-│   │   │   └── voice.py              # Voice token/session endpoints
+│   │   │   ├── agent.py         # Agent runtime endpoints (SSE + payloads)
+│   │   │   ├── admin_products.py # Internal/admin/debug only
+│   │   │   └── voice.py         # Voice token/session endpoints
 │   │   ├── models/
 │   │   │   ├── __init__.py
-│   │   │   ├── product.py            # Product SQLAlchemy model
-│   │   │   ├── conversation.py       # Conversation model
-│   │   │   ├── cart.py               # Cart model
-│   │   │   └── promotion.py          # Promotion model
+│   │   │   ├── product.py       # Product SQLAlchemy model
+│   │   │   ├── conversation.py  # Conversation model
+│   │   │   ├── cart.py          # Cart model
+│   │   │   └── promotion.py     # Promotion model
 │   │   ├── schemas/
 │   │   │   ├── __init__.py
-│   │   │   ├── chat.py               # Pydantic schemas for chat
-│   │   │   ├── product.py            # Product schemas
-│   │   │   └── cart.py               # Cart schemas
+│   │   │   ├── chat.py          # Pydantic schemas for chat
+│   │   │   ├── product.py       # Product schemas
+│   │   │   └── cart.py          # Cart schemas
 │   │   └── db/
 │   │       ├── __init__.py
-│   │       ├── database.py           # SQLAlchemy engine + session
-│   │       ├── redis.py              # Redis connection
-│   │       └── qdrant.py             # Qdrant client
+│   │       ├── database.py      # SQLAlchemy engine + session
+│   │       ├── redis.py         # Redis connection
+│   │       └── qdrant.py        # Qdrant client
 │   ├── scripts/
-│   │   ├── seed_data.py              # Seed mock data
-│   │   ├── build_index.py            # Build vector index
-│   │   └── scrape_products.py        # Scraping script
+│   │   ├── seed_data.py         # Seed mock data
+│   │   ├── build_index.py       # Build vector index
+│   │   └── scrape_products.py   # Scraping script
 │   ├── tests/
 │   │   ├── test_agent.py
 │   │   ├── test_rag.py
@@ -627,29 +623,14 @@ AABW_RetailTrack/
 │   ├── Dockerfile
 │   └── .env.example
 │
-├── data/                              # Mock data
-│   ├── products.json                 # Scraped product data
-│   ├── promotions.json               # Promotion data
-│   └── policies.json                 # Warranty & policy docs
-│
-├── infra/                             # AWS Infrastructure
-│   ├── docker-compose.yml            # Local dev (PostgreSQL, Redis, Qdrant)
-│   ├── Dockerfile.frontend
-│   ├── Dockerfile.backend
-│   └── aws/
-│       ├── ecs-task-definition.json
-│       └── cloudformation.yml
-│
-├── n8n/                               # n8n workflow exports
-│   ├── product-sync.json
-│   ├── price-monitor.json
-│   └── promotion-sync.json
-│
+├── data/                        # Mock product data (JSON)
+├── infra/                       # Docker, AWS deployment configs
+├── n8n/                         # Workflow export files
 ├── docs/
 │   └── superpowers/
-│       └── specs/                    # Design specs
+│       └── specs/               # Design specs
 │
-├── GEMINI.md                         # This file
+├── GEMINI.md                    # This file
 ├── README.md
 ├── .gitignore
 └── .env.example
@@ -690,7 +671,7 @@ PHẢI build theo thứ tự sau, hoàn thành từng phase trước khi chuyể
 1. Product chunking strategy
 2. OpenAI embedding generation
 3. Qdrant indexing
-4. Hybrid search (vector + payload filter)
+4. Hybrid search (vector + filter)
 5. Query enhancement
 6. Integration with Agent Runtime
 
@@ -776,7 +757,7 @@ PHẢI build theo thứ tự sau, hoàn thành từng phase trước khi chuyể
 - Streaming: response phải stream real-time, không delay toàn bộ
 - Groundedness: dynamic claims phải có tool result/source evidence
 - Grounded cache: Tier 1 FAQ/policy cache có source/version/TTL và invalidation
-- Bypass check: consumer flows không gọi trực tiếp product/search/cart adapters
+- Bypass check: consumer flows không gọi trực tiếp product/cart/search adapters
 - Recommendation check: product cards có reason codes và reranker inputs
 - Ops check: handoff inbox hiển thị summary + reason + outcome labels
 - Eval: chạy bộ câu hỏi tiếng Việt cho search, compare, policy, price/stock, cart
@@ -801,9 +782,3 @@ PHẢI build theo thứ tự sau, hoàn thành từng phase trước khi chuyể
 - [ ] Có observability cho prompt/tool/cost/latency
 - [ ] Có offline eval cơ bản và groundedness checks
 - [ ] Tất cả test pass
-
-
-
-
-
-

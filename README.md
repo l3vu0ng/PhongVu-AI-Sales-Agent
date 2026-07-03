@@ -168,8 +168,12 @@ PhongVu-AI-Sales-Agent/
 ├── data/                        # Mock product data (JSON)
 ├── infra/                       # Docker, AWS deployment configs
 ├── n8n/                         # Workflow export files
-├── docs/                        # Design specs and documentation
-├── GEMINI.md                    # AI agent development prompt
+├── docs/                        # Documentation
+│   ├── prds/                    # Product Requirements Documents
+│   │   └── 2026-07-03-phongvu-ai-sales-agent-prd.md  # Vietnamese hackathon PRD
+│   └── superpowers/             # Design specifications
+│       └── specs/
+│           └── 2026-07-03-phongvu-ai-sales-agent-design.md  # English design spec
 └── README.md                    # This file
 ```
 ---

@@ -1,8 +1,16 @@
 ﻿# Phong Vu AI Sales Agent - Design Specification
 
 **Date**: 2026-07-03  
-**Status**: Needs product/architecture review  
+**Status**: In Progress  
 **Scope**: Hackathon MVP that can grow into a real consumer product
+
+---
+
+## Liên kết nhanh
+- [Project Overview (Tiếng Việt)](../../project-overview.md)
+- [PRD (Tiếng Việt)](../../prds/2026-07-03-phongvu-ai-sales-agent-prd.md)
+- [Task Breakdowns](../../tasks/)  
+**PRD**: [Phong Vu AI Sales Agent PRD](../../prds/2026-07-03-phongvu-ai-sales-agent-prd.md) (Vietnamese)
 
 ---
 
