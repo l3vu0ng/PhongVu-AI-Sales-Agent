@@ -1,0 +1,387 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { CartItem, Conversation, ConversationMessage, Event, Product, Promotion } from '@/core/types'
+import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+
+type ProductRow = {
+  id: string
+  sku: string
+  name: string
+  brand: string | null
+  category: string
+  subcategory: string | null
+  price_original: number | string
+  price_sale: number | string | null
+  installment_available: boolean | null
+  specs: Record<string, unknown> | null
+  description: string | null
+  image_url: string | null
+  image_urls: string[] | null
+  rating: number | string | null
+  review_count: number | null
+  warranty_months: number | null
+  warranty_details: string | null
+  stock_status: Product['stockStatus'] | null
+  source_url: string | null
+  data_version: string | null
+  last_seen_at: string | null
+  confidence: number | string | null
+  url: string | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+type PromotionRow = {
+  id: string
+  title: string
+  description: string | null
+  discount_type: Promotion['discountType']
+  discount_value: number | string | null
+  product_ids: string[] | null
+  category: string | null
+  start_date: string | null
+  end_date: string | null
+  is_active: boolean | null
+}
+
+type CartItemRow = {
+  id: string
+  session_id: string
+  product_id: string
+  quantity: number | null
+  added_at: string | null
+}
+
+type EventRow = {
+  id: string
+  session_id: string
+  event_type: Event['eventType']
+  product_id: string | null
+  metadata: Record<string, unknown> | null
+  created_at: string | null
+}
+
+type ConversationRow = {
+  id: string
+  session_id: string
+  user_id: string | null
+  messages: ConversationMessage[] | null
+  summary: string | null
+  resolution_type: Conversation['resolutionType'] | null
+  inquiry_category: string | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+function toNumber(value: number | string | null | undefined, fallback = 0): number {
+  if (value === null || value === undefined) return fallback
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : fallback
+}
+
+function toDate(value: string | null | undefined): Date {
+  return value ? new Date(value) : new Date(0)
+}
+
+function mapProduct(row: ProductRow): Product {
+  const imageUrls = row.image_urls?.length
+    ? row.image_urls
+    : row.image_url
+      ? [row.image_url]
+      : []
+
+  return {
+    id: row.id,
+    sku: row.sku,
+    name: row.name,
+    brand: row.brand ?? 'Unknown',
+    category: row.category,
+    subcategory: row.subcategory ?? undefined,
+    priceOriginal: toNumber(row.price_original),
+    priceSale: row.price_sale === null ? undefined : toNumber(row.price_sale),
+    installmentAvailable: row.installment_available ?? false,
+    specs: row.specs ?? {},
+    description: row.description ?? undefined,
+    imageUrls,
+    rating: row.rating === null ? undefined : toNumber(row.rating),
+    reviewCount: row.review_count ?? undefined,
+    warrantyMonths: row.warranty_months ?? undefined,
+    warrantyDetails: row.warranty_details ?? undefined,
+    stockStatus: row.stock_status ?? 'out_of_stock',
+    sourceUrl: row.source_url ?? row.url ?? undefined,
+    dataVersion: row.data_version ?? 'unknown',
+    lastSeenAt: toDate(row.last_seen_at ?? row.updated_at),
+    confidence: toNumber(row.confidence, 0),
+    createdAt: toDate(row.created_at),
+    updatedAt: toDate(row.updated_at),
+  }
+}
+
+function mapPromotion(row: PromotionRow): Promotion {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description ?? undefined,
+    discountType: row.discount_type,
+    discountValue: toNumber(row.discount_value),
+    productIds: row.product_ids ?? undefined,
+    category: row.category ?? undefined,
+    startDate: row.start_date ? new Date(row.start_date) : undefined,
+    endDate: row.end_date ? new Date(row.end_date) : undefined,
+    isActive: row.is_active ?? false,
+  }
+}
+
+function mapCartItem(row: CartItemRow): CartItem {
+  return {
+    id: row.id,
+    sessionId: row.session_id,
+    productId: row.product_id,
+    quantity: row.quantity ?? 1,
+    addedAt: toDate(row.added_at),
+  }
+}
+
+function mapEvent(row: EventRow): Event {
+  return {
+    id: row.id,
+    sessionId: row.session_id,
+    eventType: row.event_type,
+    productId: row.product_id ?? undefined,
+    metadata: row.metadata ?? {},
+    createdAt: toDate(row.created_at),
+  }
+}
+
+function mapConversation(row: ConversationRow): Conversation {
+  return {
+    id: row.id,
+    sessionId: row.session_id,
+    userId: row.user_id ?? undefined,
+    messages: row.messages ?? [],
+    summary: row.summary ?? undefined,
+    resolutionType: row.resolution_type ?? undefined,
+    inquiryCategory: row.inquiry_category ?? undefined,
+    createdAt: toDate(row.created_at),
+    updatedAt: toDate(row.updated_at),
+  }
+}
+
+function assertSupabaseConfigured(client: SupabaseClient) {
+  if (!client) {
+    throw new Error('Supabase client is required')
+  }
+}
+
+function assertSupabaseRuntimeConfigured() {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase environment is required')
+  }
+}
+
+export interface CommerceAdapter {
+  searchProducts: (params?: {
+    category?: string
+    priceMin?: number
+    priceMax?: number
+    query?: string
+    brand?: string
+  }) => Promise<Product[]>
+  getProductById: (productId: string) => Promise<Product | null>
+  checkProductStock: (productId: string) => Promise<{ stockStatus: Product['stockStatus']; lastUpdated: Date }>
+  checkProductPrice: (productId: string) => Promise<{
+    originalPrice: number
+    salePrice?: number
+    lastUpdated: Date
+  } | null>
+  getActivePromotions: (params?: { productId?: string; category?: string }) => Promise<Promotion[]>
+  getCartBySession: (sessionId: string) => Promise<CartItem[]>
+  addToCart: (params: { sessionId: string; productId: string; quantity: number }) => Promise<CartItem>
+  recordEvent: (event: Omit<Event, 'id' | 'createdAt'>) => Promise<Event>
+  getEventsBySession: (sessionId: string) => Promise<Event[]>
+  getOrCreateConversation: (sessionId: string) => Promise<Conversation>
+  addMessage: (params: {
+    conversationId: string
+    message: Omit<ConversationMessage, 'id' | 'timestamp'>
+  }) => Promise<Conversation>
+}
+
+export function createSupabaseCommerceAdapter(client: SupabaseClient): CommerceAdapter {
+  assertSupabaseConfigured(client)
+
+  return {
+    async searchProducts(params = {}) {
+      assertSupabaseRuntimeConfigured()
+      let query = client.from('products').select('*').limit(12)
+
+      if (params.category) query = query.eq('category', params.category)
+      if (params.brand) query = query.ilike('brand', params.brand)
+      if (params.priceMin !== undefined) query = query.gte('price_sale', params.priceMin)
+      if (params.priceMax !== undefined) query = query.lte('price_sale', params.priceMax)
+      if (params.query?.trim()) {
+        const escaped = params.query.trim().replaceAll('%', '')
+        query = query.or(
+          `name.ilike.%${escaped}%,brand.ilike.%${escaped}%,category.ilike.%${escaped}%,description.ilike.%${escaped}%`
+        )
+      }
+
+      const { data, error } = await query
+      if (error) throw error
+      return ((data ?? []) as ProductRow[]).map(mapProduct)
+    },
+
+    async getProductById(productId) {
+      assertSupabaseRuntimeConfigured()
+      const { data, error } = await client.from('products').select('*').eq('id', productId).maybeSingle()
+      if (error) throw error
+      return data ? mapProduct(data as ProductRow) : null
+    },
+
+    async checkProductStock(productId) {
+      const product = await this.getProductById(productId)
+      return {
+        stockStatus: product?.stockStatus ?? 'out_of_stock',
+        lastUpdated: product?.lastSeenAt ?? new Date(0),
+      }
+    },
+
+    async checkProductPrice(productId) {
+      const product = await this.getProductById(productId)
+      if (!product) return null
+      return {
+        originalPrice: product.priceOriginal,
+        salePrice: product.priceSale,
+        lastUpdated: product.lastSeenAt,
+      }
+    },
+
+    async getActivePromotions(params = {}) {
+      let query = client.from('promotions').select('*').eq('is_active', true)
+      const now = new Date().toISOString()
+      query = query.or(`end_date.is.null,end_date.gte.${now}`)
+
+      if (params.category) {
+        query = query.or(`category.is.null,category.eq.${params.category}`)
+      }
+
+      const { data, error } = await query
+      if (error) throw error
+      const promotions = ((data ?? []) as PromotionRow[]).map(mapPromotion)
+
+      if (!params.productId) return promotions
+      return promotions.filter(
+        promotion => !promotion.productIds?.length || promotion.productIds.includes(params.productId as string)
+      )
+    },
+
+    async getCartBySession(sessionId) {
+      assertSupabaseRuntimeConfigured()
+      const { data, error } = await client.from('cart_items').select('*').eq('session_id', sessionId)
+      if (error) throw error
+      return ((data ?? []) as CartItemRow[]).map(mapCartItem)
+    },
+
+    async addToCart(params) {
+      assertSupabaseRuntimeConfigured()
+      const { data, error } = await client
+        .from('cart_items')
+        .insert({
+          session_id: params.sessionId,
+          product_id: params.productId,
+          quantity: params.quantity,
+        })
+        .select('*')
+        .single()
+      if (error) throw error
+      return mapCartItem(data as CartItemRow)
+    },
+
+    async recordEvent(event) {
+      assertSupabaseRuntimeConfigured()
+      const { data, error } = await client
+        .from('events')
+        .insert({
+          session_id: event.sessionId,
+          event_type: event.eventType,
+          product_id: event.productId,
+          metadata: event.metadata,
+        })
+        .select('*')
+        .single()
+      if (error) throw error
+      return mapEvent(data as EventRow)
+    },
+
+    async getEventsBySession(sessionId) {
+      assertSupabaseRuntimeConfigured()
+      const { data, error } = await client.from('events').select('*').eq('session_id', sessionId)
+      if (error) throw error
+      return ((data ?? []) as EventRow[]).map(mapEvent)
+    },
+
+    async getOrCreateConversation(sessionId) {
+      assertSupabaseRuntimeConfigured()
+      const existing = await client.from('conversations').select('*').eq('session_id', sessionId).maybeSingle()
+      if (existing.error) throw existing.error
+      if (existing.data) return mapConversation(existing.data as ConversationRow)
+
+      const { data, error } = await client
+        .from('conversations')
+        .insert({ session_id: sessionId, messages: [] })
+        .select('*')
+        .single()
+      if (error) throw error
+      return mapConversation(data as ConversationRow)
+    },
+
+    async addMessage({ conversationId, message }) {
+      assertSupabaseRuntimeConfigured()
+      const current = await client.from('conversations').select('*').eq('id', conversationId).maybeSingle()
+      if (current.error) throw current.error
+      if (!current.data) throw new Error('Conversation not found')
+
+      const conversation = mapConversation(current.data as ConversationRow)
+      const nextMessage: ConversationMessage = {
+        id: crypto.randomUUID(),
+        ...message,
+        timestamp: new Date(),
+      }
+
+      const { data, error } = await client
+        .from('conversations')
+        .update({
+          messages: [...conversation.messages, nextMessage],
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', conversationId)
+        .select('*')
+        .single()
+      if (error) throw error
+      return mapConversation(data as ConversationRow)
+    },
+  }
+}
+
+export const commerceAdapter = createSupabaseCommerceAdapter(supabase)
+
+export const productAdapter = {
+  getProducts: commerceAdapter.searchProducts,
+  getProductById: commerceAdapter.getProductById,
+  checkProductStock: commerceAdapter.checkProductStock,
+  checkProductPrice: commerceAdapter.checkProductPrice,
+  getActivePromotions: commerceAdapter.getActivePromotions,
+}
+
+export const cartAdapter = {
+  getCartBySession: commerceAdapter.getCartBySession,
+  addToCart: commerceAdapter.addToCart,
+}
+
+export const eventAdapter = {
+  recordEvent: commerceAdapter.recordEvent,
+  getEventsBySession: commerceAdapter.getEventsBySession,
+}
+
+export const conversationAdapter = {
+  getOrCreateConversation: commerceAdapter.getOrCreateConversation,
+  addMessage: commerceAdapter.addMessage,
+}

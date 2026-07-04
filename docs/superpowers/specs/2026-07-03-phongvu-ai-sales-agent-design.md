@@ -1,4 +1,4 @@
-﻿# Phong Vu AI Sales Agent - Design Specification
+﻿﻿# Phong Vu AI Sales Agent - Design Specification
 
 **Date**: 2026-07-03  
 **Status**: In Progress  
