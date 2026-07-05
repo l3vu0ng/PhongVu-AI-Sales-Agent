@@ -75,13 +75,13 @@ export async function generateResponse(
 
   const llmResponse = await traceOperation(
     {
-      name: "gemini_chat_completion",
+      name: "kimi_chat_completion",
       input: { sessionId, message: rawMessage, evidenceCount: evidence.length },
-      metadata: { provider: "gemini" },
+      metadata: { provider: "kimi" },
     },
     () =>
       llm.chat({
-        model: isComparison ? "gemini-2.0-flash" : "gemini-2.0-flash-lite",
+        model: "kimi-k2.6",
         systemPrompt: SALES_AGENT_SYSTEM_PROMPT,
         messages: [
           {

@@ -1,12 +1,12 @@
-import { mimoProvider } from "../src/server/ai/mimoProvider";
+import { kimiProvider } from "../src/server/ai/kimiProvider";
 import { langfuse } from "../src/lib/langfuse";
 
 async function main() {
-  console.log("Generating trace for Mimo...");
+  console.log("Generating trace for Kimi...");
 
   try {
-    const response = await mimoProvider.chat({
-      model: "mimo-v2.5pr",
+    const response = await kimiProvider.chat({
+      model: "moonshot-v1-8k",
       systemPrompt: "You are a helpful assistant.",
       messages: [
         {
@@ -18,7 +18,7 @@ async function main() {
       maxTokens: 100,
     });
 
-    console.log("Mimo Response:", response.content);
+    console.log("Kimi Response:", response.content);
     console.log("Tokens used:", response.usage);
   } catch (error) {
     console.error("Error generating trace:", error);

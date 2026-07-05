@@ -1,7 +1,7 @@
 import type { LLMProviderClient, LLMResponse } from "@/core/types";
 import { traceLLMGeneration } from "@/core/utils/tracing";
 
-type MimoResponse = {
+type KimiResponse = {
   choices?: Array<{
     message?: {
       content?: string;
@@ -13,23 +13,23 @@ type MimoResponse = {
   };
 };
 
-const DEFAULT_MODEL = "mimo-v2.5pr";
-const MIMO_API_BASE_URL = "https://api.mimo.com/v1";
+const DEFAULT_MODEL = "kimi-k2.6";
+const KIMI_API_BASE_URL = "https://api.moonshot.ai/v1";
 
-export function createMimoProvider(
+export function createKimiProvider(
   options: {
     apiKey?: string;
     baseUrl?: string;
   } = {},
 ): LLMProviderClient {
-  const apiKey = options.apiKey ?? process.env.MIMO_API_KEY ?? "";
+  const apiKey = options.apiKey ?? process.env.KIMI_API_KEY ?? "";
   const baseUrl =
-    options.baseUrl ?? process.env.MIMO_BASE_URL ?? MIMO_API_BASE_URL;
+    options.baseUrl ?? process.env.KIMI_BASE_URL ?? KIMI_API_BASE_URL;
 
   return {
     async chat(params): Promise<LLMResponse> {
       if (!apiKey) {
-        throw new Error("MIMO_API_KEY is required");
+        throw new Error("KIMI_API_KEY is required");
       }
 
       const model = params.model ?? DEFAULT_MODEL;
@@ -48,7 +48,7 @@ export function createMimoProvider(
       }
 
       return traceLLMGeneration(
-        "mimo",
+        "kimi",
         model,
         params.messages,
         systemPrompt,
@@ -75,11 +75,11 @@ export function createMimoProvider(
               // ignore
             }
             throw new Error(
-              `Mimo API request failed: ${response.status} ${response.statusText} - ${errorBody}`,
+              `Kimi API request failed: ${response.status} ${response.statusText} - ${errorBody}`,
             );
           }
 
-          const data = (await response.json()) as MimoResponse;
+          const data = (await response.json()) as KimiResponse;
           const content = data.choices?.[0]?.message?.content?.trim() ?? "";
 
           return {
@@ -96,4 +96,4 @@ export function createMimoProvider(
   };
 }
 
-export const mimoProvider = createMimoProvider();
+export const kimiProvider = createKimiProvider();

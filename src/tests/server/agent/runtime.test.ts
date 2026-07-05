@@ -47,14 +47,14 @@ function createLlm(): LLMProviderClient {
   return {
     chat: vi.fn().mockResolvedValue({
       content:
-        "Mau nay phu hop vi cau hinh manh, con hang va nam trong ngan sach.",
-      model: "gemini-2.0-flash",
+        "Mau nay phu hub vi cau hinh manh, con hang va nam trong ngan sach.",
+      model: "moonshot-v1-8k",
     }),
   };
 }
 
 describe("agent runtime", () => {
-  it("handles greetings without calling Gemini or commerce tools", async () => {
+  it("handles greetings without calling Kimi or commerce tools", async () => {
     const commerce = createCommerce();
     const llm = createLlm();
     const runtime = createAgentRuntime({ commerce, llm });
@@ -145,8 +145,8 @@ describe("agent runtime", () => {
     };
     const fallbackLlm = {
       chat: vi.fn().mockResolvedValue({
-        content: "Fallback response from Mimo",
-        model: "mimo-v2.5pr",
+        content: "Fallback response from Kimi",
+        model: "moonshot-v1-8k",
       }),
     };
     const runtime = createAgentRuntime({

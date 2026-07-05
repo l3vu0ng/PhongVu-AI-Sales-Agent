@@ -1,8 +1,7 @@
-export type LLMProvider = "openai" | "gemini" | "mimo";
-export type GeminiModel = "gemini-2.0-flash" | "gemini-2.0-flash-lite";
+export type LLMProvider = "openai" | "kimi";
+export type KimiModel = "moonshot-v1-8k" | "moonshot-v1-32k" | string;
 export type OpenAIModel = "gpt-4o" | "gpt-4o-mini";
-export type MimoModel = "mimo-v2.5pr" | string;
-export type LLMModel = GeminiModel | OpenAIModel | MimoModel;
+export type LLMModel = KimiModel | OpenAIModel;
 
 export interface LLMMessage {
   role: "user" | "assistant" | "system";

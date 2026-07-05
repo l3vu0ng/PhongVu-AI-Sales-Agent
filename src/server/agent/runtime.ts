@@ -1,7 +1,6 @@
 import type { LLMProviderClient } from "@/core/types";
 import { commerceAdapter, type CommerceAdapter } from "@/lib/supabase/adapter";
-import { geminiProvider } from "@/server/ai/geminiProvider";
-import { mimoProvider } from "@/server/ai/mimoProvider";
+import { kimiProvider } from "@/server/ai/kimiProvider";
 import { createToolRegistry } from "@/server/agent/toolRegistry";
 import { createRagRetriever } from "@/server/rag/retriever";
 import { routeIntent } from "./pipeline/intentRouter";
@@ -32,8 +31,8 @@ export function createAgentRuntime(
     ...commerceAdapter,
     ...params.commerce,
   } as CommerceAdapter;
-  const primaryLlm = params.llm ?? geminiProvider;
-  const fallbackLlm = params.fallbackLlm ?? mimoProvider;
+  const primaryLlm = params.llm ?? kimiProvider;
+  const fallbackLlm = params.fallbackLlm ?? kimiProvider;
   const ragRetriever = createRagRetriever({ commerce });
   const toolRegistry = createToolRegistry({ commerce, ragRetriever });
 

@@ -27,16 +27,16 @@ async function checkSupabase() {
   }
 }
 
-async function checkGemini() {
+async function checkKimi() {
   try {
     const client = new OpenAI({
-      apiKey: process.env.GEMINI_API_KEY,
-      baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+      apiKey: process.env.KIMI_API_KEY,
+      baseURL: "https://api.moonshot.cn/v1",
     });
     await client.models.list();
     return {
       status: "✅ PASS",
-      details: "Authenticated with Gemini (via OpenAI SDK)",
+      details: "Authenticated with Kimi (via OpenAI SDK)",
     };
   } catch (error: unknown) {
     return {
@@ -58,23 +58,6 @@ async function checkLangfuse() {
     return {
       status: "✅ PASS",
       details: "Initialized and flushed test trace to Langfuse",
-    };
-  } catch (error: unknown) {
-    return {
-      status: "❌ FAIL",
-      details: error instanceof Error ? error.message : String(error),
-    };
-  }
-}
-
-async function checkMimo() {
-  try {
-    const res = await fetch(`${process.env.MIMO_BASE_URL}/health`, {
-      headers: { Authorization: `Bearer ${process.env.MIMO_API_KEY}` },
-    });
-    return {
-      status: "✅ PASS",
-      details: `Reached Mimo host (Status: ${res.status})`,
     };
   } catch (error: unknown) {
     return {
@@ -159,14 +142,11 @@ async function runAll() {
     checkSupabase().then((res) =>
       console.log(`[Supabase]  ${res.status} - ${res.details}`),
     ),
-    checkGemini().then((res) =>
-      console.log(`[Gemini]    ${res.status} - ${res.details}`),
+    checkKimi().then((res) =>
+      console.log(`[Kimi]      ${res.status} - ${res.details}`),
     ),
     checkLangfuse().then((res) =>
       console.log(`[Langfuse]  ${res.status} - ${res.details}`),
-    ),
-    checkMimo().then((res) =>
-      console.log(`[Mimo]      ${res.status} - ${res.details}`),
     ),
     checkTerminal3().then((res) =>
       console.log(`[Terminal3] ${res.status} - ${res.details}`),
