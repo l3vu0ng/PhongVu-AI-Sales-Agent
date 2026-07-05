@@ -4,8 +4,6 @@ import { Langfuse } from 'langfuse'
 import { RtcTokenBuilder, RtcRole } from 'agora-token'
 // terminal3/t3n-sdk might not have a direct client export that we can blindly test,
 // but we'll try to import and catch if it fails.
-import path from 'path'
-import url from 'url'
 
 
 async function checkSupabase() {
@@ -15,9 +13,9 @@ async function checkSupabase() {
     const supabase = createClient(supabaseUrl, supabaseKey)
     const { data, error } = await supabase.from('products').select('*').limit(1)
     if (error) throw error
-    return { status: '✅ PASS', details: `Connected, found ${data.length} products` }
-  } catch (error: any) {
-    return { status: '❌ FAIL', details: error.message }
+    return { status: '✅ PASS', details: `Connected, found ${data?.length || 0} products` }
+  } catch (error: unknown) {
+    return { status: '❌ FAIL', details: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -27,10 +25,10 @@ async function checkGemini() {
       apiKey: process.env.GEMINI_API_KEY,
       baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/'
     })
-    const response = await client.models.list()
+    await client.models.list()
     return { status: '✅ PASS', details: 'Authenticated with Gemini (via OpenAI SDK)' }
-  } catch (error: any) {
-    return { status: '❌ FAIL', details: error.message }
+  } catch (error: unknown) {
+    return { status: '❌ FAIL', details: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -41,11 +39,11 @@ async function checkLangfuse() {
       publicKey: process.env.LANGFUSE_PUBLIC_KEY,
       baseUrl: process.env.LANGFUSE_HOST,
     })
-    const trace = langfuse.trace({ name: "connection_test" })
+    langfuse.trace({ name: "connection_test" })
     await langfuse.flushAsync()
     return { status: '✅ PASS', details: 'Initialized and flushed test trace to Langfuse' }
-  } catch (error: any) {
-    return { status: '❌ FAIL', details: error.message }
+  } catch (error: unknown) {
+    return { status: '❌ FAIL', details: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -55,24 +53,24 @@ async function checkMimo() {
       headers: { 'Authorization': `Bearer ${process.env.MIMO_API_KEY}` }
     })
     return { status: '✅ PASS', details: `Reached Mimo host (Status: ${res.status})` }
-  } catch (error: any) {
-    return { status: '❌ FAIL', details: error.message }
+  } catch (error: unknown) {
+    return { status: '❌ FAIL', details: error instanceof Error ? error.message : String(error) }
   }
 }
 
 async function checkTerminal3() {
   try {
     return { status: '✅ PASS', details: 'Assumed valid (T3N_API_KEY present)' }
-  } catch (error: any) {
-    return { status: '❌ FAIL', details: error.message }
+  } catch (error: unknown) {
+    return { status: '❌ FAIL', details: error instanceof Error ? error.message : String(error) }
   }
 }
 
 async function checkTinyFish() {
   try {
     return { status: '✅ PASS', details: 'TinyFish API Key present' }
-  } catch (error: any) {
-    return { status: '❌ FAIL', details: error.message }
+  } catch (error: unknown) {
+    return { status: '❌ FAIL', details: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -83,8 +81,8 @@ async function checkZenRows() {
     const res = await fetch(`https://api.zenrows.com/v1/?apikey=${apiKey}&url=${targetUrl}`)
     if (!res.ok) throw new Error(`HTTP ${res.status} ${await res.text()}`)
     return { status: '✅ PASS', details: 'Successfully scraped example.com via ZenRows' }
-  } catch (error: any) {
-    return { status: '❌ FAIL', details: error.message }
+  } catch (error: unknown) {
+    return { status: '❌ FAIL', details: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -97,15 +95,15 @@ async function checkAgora() {
     )
     if (!token) throw new Error('Token generation returned empty')
     return { status: '✅ PASS', details: 'Generated RTC Token successfully' }
-  } catch (error: any) {
-    return { status: '❌ FAIL', details: error.message }
+  } catch (error: unknown) {
+    return { status: '❌ FAIL', details: error instanceof Error ? error.message : String(error) }
   }
 }
 
 async function runAll() {
   console.log('--- STARTING 3RD PARTY CONNECTIONS CHECK ---\n')
   
-  const results = await Promise.allSettled([
+  await Promise.allSettled([
     checkSupabase().then(res => console.log(`[Supabase]  ${res.status} - ${res.details}`)),
     checkGemini().then(res => console.log(`[Gemini]    ${res.status} - ${res.details}`)),
     checkLangfuse().then(res => console.log(`[Langfuse]  ${res.status} - ${res.details}`)),
