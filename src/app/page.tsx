@@ -1,66 +1,34 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import React, { Suspense } from "react";
+import { StoreShell } from "@/components/layout/StoreShell";
+import { HomeHero } from "@/components/home/HomeHero";
+import { ProductSection } from "@/components/home/ProductSection";
 
 export default function Home() {
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <StoreShell>
+      <main style={{ backgroundColor: "#f4f4f4", paddingBottom: "40px", paddingTop: "1px" }}>
+        <HomeHero />
+        
+        <Suspense fallback={<div className="pv-container" style={{ padding: "20px", textAlign: "center" }}>Đang tải Flash Sale...</div>}>
+           <ProductSection title="⚡ Flash Sale" category="Flash Sale" limit={5} />
+        </Suspense>
+
+        <Suspense fallback={<div className="pv-container" style={{ padding: "20px", textAlign: "center" }}>Đang tải Laptop Nổi Bật...</div>}>
+           <ProductSection title="💻 Laptop Nổi Bật" category="Laptop" limit={5} />
+        </Suspense>
+
+        <Suspense fallback={<div className="pv-container" style={{ padding: "20px", textAlign: "center" }}>Đang tải PC - Máy tính để bàn...</div>}>
+           <ProductSection title="🖧 PC - Máy tính để bàn" category="PC - Máy tính bàn" limit={5} />
+        </Suspense>
+
+        <Suspense fallback={<div className="pv-container" style={{ padding: "20px", textAlign: "center" }}>Đang tải Màn Hình Máy Tính...</div>}>
+           <ProductSection title="🖥️ Màn Hình Máy Tính" category="Màn hình máy tính" limit={5} />
+        </Suspense>
+        
+        <Suspense fallback={<div className="pv-container" style={{ padding: "20px", textAlign: "center" }}>Đang tải Phụ Kiện...</div>}>
+           <ProductSection title="🎧 Phụ Kiện Chính Hãng" category="Phụ kiện" limit={5} />
+        </Suspense>
       </main>
-    </div>
+    </StoreShell>
   );
 }
