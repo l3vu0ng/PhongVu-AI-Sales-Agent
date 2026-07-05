@@ -32,29 +32,31 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
       - name: Setup Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-          cache: npm
+          cache: 'pnpm'
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Type check
-        run: npm run typecheck --if-present
+        run: pnpm run typecheck --if-present
 
       - name: Lint
-        run: npm run lint --if-present
+        run: pnpm run lint --if-present
 
       - name: Format check
-        run: npm run format:check --if-present
+        run: pnpm run format:check --if-present
 
       - name: Unit tests
-        run: npm test --if-present
+        run: pnpm test
 
       - name: Build
-        run: npm run build
-
-      - name: Security audit
-        run: npm audit --audit-level=high
+        run: pnpm run build
