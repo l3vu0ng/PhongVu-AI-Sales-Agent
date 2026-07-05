@@ -1,6 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { createTinyFishOrchestrator } from '@/server/agent/orchestrators/tinyfish'
-import * as tinyFishSdk from '@tiny-fish/sdk'
 
 vi.mock('@tiny-fish/sdk', () => {
   return {
@@ -33,7 +32,7 @@ describe('createTinyFishOrchestrator', () => {
     const result = await orchestrator.orchestrate('Extract products', { url: 'https://test.com' })
     
     expect(result).toHaveProperty('products')
-    expect((result as any).products[0].name).toBe('Test Product')
+    expect((result as { products: { name: string; price: string }[] }).products[0].name).toBe('Test Product')
   })
 
   it('should throw error if url is not provided in context', async () => {

@@ -1,4 +1,4 @@
-import type { AgentPayload, CartItem, Event, Evidence, Product, Promotion } from '@/core/types'
+import type { CartItem, Evidence, Product, Promotion } from '@/core/types'
 import type { CommerceAdapter } from '@/lib/supabase/adapter'
 import { createSearchProductsTool } from './tools/searchProductsTool'
 import { createRecommendProductsTool } from './tools/recommendProductsTool'

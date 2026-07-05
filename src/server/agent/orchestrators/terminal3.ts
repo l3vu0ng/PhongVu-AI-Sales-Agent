@@ -16,7 +16,7 @@ export interface Terminal3Config {
 }
 
 export function createTerminal3Orchestrator(config: Terminal3Config) {
-  let tenantClient: any = null
+  let tenantClient: InstanceType<typeof TenantClient> | null = null
 
   return {
     async init() {

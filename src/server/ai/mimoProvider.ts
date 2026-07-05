@@ -1,4 +1,4 @@
-import type { LLMMessage, LLMProviderClient, LLMResponse } from '@/core/types'
+import type { LLMProviderClient, LLMResponse } from '@/core/types'
 
 type MimoResponse = {
   choices?: Array<{
@@ -61,7 +61,7 @@ export function createMimoProvider(options: {
         let errorBody = ''
         try {
           errorBody = await response.text()
-        } catch (e) {
+        } catch {
           // ignore
         }
         throw new Error(`Mimo API request failed: ${response.status} ${response.statusText} - ${errorBody}`)

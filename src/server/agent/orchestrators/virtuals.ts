@@ -6,9 +6,9 @@ export interface VirtualsConfig {
   endpoint?: string
 }
 
-export function createVirtualsOrchestrator(config: VirtualsConfig) {
+export function createVirtualsOrchestrator(_config: VirtualsConfig) {
   return {
-    async orchestrate(intent: string, context: Record<string, unknown>) {
+    async orchestrate(_intent: string, _context: Record<string, unknown>) {
       throw new Error('Virtuals orchestrator not implemented yet.')
     },
   }
