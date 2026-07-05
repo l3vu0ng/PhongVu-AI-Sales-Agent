@@ -3,7 +3,14 @@ import type {
   CartItem,
   Conversation,
   ConversationMessage,
+  CreateOrderInput,
+  CreateOrderItemInput,
+  CreatePaymentInput,
   Event,
+  Order,
+  OrderConfirmation,
+  OrderItem,
+  Payment,
   Product,
   Promotion,
 } from "@/core/types";
@@ -77,6 +84,39 @@ type ConversationRow = {
   inquiry_category: string | null;
   created_at: string | null;
   updated_at: string | null;
+};
+
+type OrderRow = {
+  id: string;
+  session_id: string;
+  customer_name: string;
+  customer_email: string | null;
+  customer_phone: string | null;
+  shipping_address: string;
+  subtotal: number | string;
+  status: Order["status"];
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+type OrderItemRow = {
+  id: string;
+  order_id: string;
+  product_id: string;
+  quantity: number | null;
+  unit_price: number | string;
+  product_snapshot: Product;
+  created_at: string | null;
+};
+
+type PaymentRow = {
+  id: string;
+  order_id: string;
+  provider: Payment["provider"];
+  amount: number | string;
+  status: Payment["status"];
+  mock_transaction_id: string;
+  created_at: string | null;
 };
 
 function toNumber(
@@ -176,6 +216,45 @@ function mapConversation(row: ConversationRow): Conversation {
   };
 }
 
+function mapOrder(row: OrderRow): Order {
+  return {
+    id: row.id,
+    sessionId: row.session_id,
+    customerName: row.customer_name,
+    customerEmail: row.customer_email ?? undefined,
+    customerPhone: row.customer_phone ?? undefined,
+    shippingAddress: row.shipping_address,
+    subtotal: toNumber(row.subtotal),
+    status: row.status,
+    createdAt: toDate(row.created_at),
+    updatedAt: toDate(row.updated_at),
+  };
+}
+
+function mapOrderItem(row: OrderItemRow): OrderItem {
+  return {
+    id: row.id,
+    orderId: row.order_id,
+    productId: row.product_id,
+    quantity: row.quantity ?? 1,
+    unitPrice: toNumber(row.unit_price),
+    productSnapshot: row.product_snapshot,
+    createdAt: toDate(row.created_at),
+  };
+}
+
+function mapPayment(row: PaymentRow): Payment {
+  return {
+    id: row.id,
+    orderId: row.order_id,
+    provider: row.provider,
+    amount: toNumber(row.amount),
+    status: row.status,
+    mockTransactionId: row.mock_transaction_id,
+    createdAt: toDate(row.created_at),
+  };
+}
+
 function assertSupabaseConfigured(client: SupabaseClient) {
   if (!client) {
     throw new Error("Supabase client is required");
@@ -222,6 +301,15 @@ export interface CommerceAdapter {
     conversationId: string;
     message: Omit<ConversationMessage, "id" | "timestamp">;
   }) => Promise<Conversation>;
+  createOrder: (input: CreateOrderInput) => Promise<Order>;
+  createOrderItems: (
+    orderId: string,
+    items: CreateOrderItemInput[],
+  ) => Promise<OrderItem[]>;
+  createMockPayment: (input: CreatePaymentInput) => Promise<Payment>;
+  getOrderConfirmation: (
+    orderId: string,
+  ) => Promise<OrderConfirmation | null>;
 }
 
 export function createSupabaseCommerceAdapter(
@@ -401,6 +489,93 @@ export function createSupabaseCommerceAdapter(
         .single();
       if (error) throw error;
       return mapConversation(data as ConversationRow);
+    },
+
+    async createOrder(input) {
+      assertSupabaseRuntimeConfigured();
+      const { data, error } = await client
+        .from("orders")
+        .insert({
+          session_id: input.sessionId,
+          customer_name: input.customerName,
+          customer_email: input.customerEmail,
+          customer_phone: input.customerPhone,
+          shipping_address: input.shippingAddress,
+          subtotal: input.subtotal,
+          status: input.status,
+        })
+        .select("*")
+        .single();
+      if (error) throw error;
+      return mapOrder(data as OrderRow);
+    },
+
+    async createOrderItems(orderId, items) {
+      assertSupabaseRuntimeConfigured();
+      if (!items.length) return [];
+      const { data, error } = await client
+        .from("order_items")
+        .insert(
+          items.map((item) => ({
+            order_id: orderId,
+            product_id: item.productId,
+            quantity: item.quantity,
+            unit_price: item.unitPrice,
+            product_snapshot: item.productSnapshot,
+          })),
+        )
+        .select("*");
+      if (error) throw error;
+      return ((data ?? []) as OrderItemRow[]).map(mapOrderItem);
+    },
+
+    async createMockPayment(input) {
+      assertSupabaseRuntimeConfigured();
+      const { data, error } = await client
+        .from("payments")
+        .insert({
+          order_id: input.orderId,
+          provider: input.provider,
+          amount: input.amount,
+          status: input.status,
+          mock_transaction_id: input.mockTransactionId,
+        })
+        .select("*")
+        .single();
+      if (error) throw error;
+      return mapPayment(data as PaymentRow);
+    },
+
+    async getOrderConfirmation(orderId) {
+      assertSupabaseRuntimeConfigured();
+      const orderResult = await client
+        .from("orders")
+        .select("*")
+        .eq("id", orderId)
+        .maybeSingle();
+      if (orderResult.error) throw orderResult.error;
+      if (!orderResult.data) return null;
+
+      const itemsResult = await client
+        .from("order_items")
+        .select("*")
+        .eq("order_id", orderId);
+      if (itemsResult.error) throw itemsResult.error;
+
+      const paymentResult = await client
+        .from("payments")
+        .select("*")
+        .eq("order_id", orderId)
+        .maybeSingle();
+      if (paymentResult.error) throw paymentResult.error;
+
+      return {
+        order: mapOrder(orderResult.data as OrderRow),
+        items: ((itemsResult.data ?? []) as OrderItemRow[]).map(mapOrderItem),
+        payment: paymentResult.data
+          ? mapPayment(paymentResult.data as PaymentRow)
+          : null,
+      };
     },
   };
 }
