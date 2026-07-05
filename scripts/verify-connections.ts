@@ -93,7 +93,7 @@ async function checkAgora() {
     const appId = process.env.NEXT_PUBLIC_AGORA_APP_ID!
     const appCertificate = process.env.AGORA_APP_CERTIFICATE!
     const token = RtcTokenBuilder.buildTokenWithUid(
-      appId, appCertificate, 'test', 0, RtcRole.PUBLISHER, Math.floor(Date.now() / 1000) + 3600
+      appId, appCertificate, 'test', 0, RtcRole.PUBLISHER, Math.floor(Date.now() / 1000) + 3600, Math.floor(Date.now() / 1000) + 3600
     )
     if (!token) throw new Error('Token generation returned empty')
     return { status: '✅ PASS', details: 'Generated RTC Token successfully' }

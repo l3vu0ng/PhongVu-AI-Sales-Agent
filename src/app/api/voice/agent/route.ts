@@ -38,6 +38,7 @@ export async function POST(request: Request) {
       channelName,
       agentUid,
       role,
+      privilegeExpiredTs,
       privilegeExpiredTs
     )
 
