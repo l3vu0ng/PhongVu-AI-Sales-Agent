@@ -27,6 +27,7 @@
 ## Hành động khi thiếu dữ liệu
 
 Nếu không có dữ liệu:
+
 1. Call `handoff_to_human` tool
 2. Thông báo cho người dùng: "Xin lỗi, tôi hiện không có thông tin này. Đang kết nối bạn với nhân viên hỗ trợ..."
 3. Ghi log vào events table + Langfuse

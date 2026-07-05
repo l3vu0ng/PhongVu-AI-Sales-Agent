@@ -64,17 +64,19 @@ Pass to LLM
 ## Chunking Strategy
 
 ### Product Chunks
-| Chunk Type | Content |
-|---|---|
-| 1 | Product Overview: name + brand + category + price + short description |
-| 2 | Technical Specs: full specs JSON |
-| 3 | Reviews/Use Cases: review summary + recommended use |
-| 4 | Warranty/Policy: warranty terms + return policy |
+
+| Chunk Type | Content                                                               |
+| ---------- | --------------------------------------------------------------------- |
+| 1          | Product Overview: name + brand + category + price + short description |
+| 2          | Technical Specs: full specs JSON                                      |
+| 3          | Reviews/Use Cases: review summary + recommended use                   |
+| 4          | Warranty/Policy: warranty terms + return policy                       |
 
 ### Policy Chunks
-| Chunk Type | Content |
-|---|---|
-| 1 | Warranty Policy by category |
-| 2 | Return Policy |
-| 3 | Shipping Policy |
-| 4 | Promotion Terms |
+
+| Chunk Type | Content                     |
+| ---------- | --------------------------- |
+| 1          | Warranty Policy by category |
+| 2          | Return Policy               |
+| 3          | Shipping Policy             |
+| 4          | Promotion Terms             |

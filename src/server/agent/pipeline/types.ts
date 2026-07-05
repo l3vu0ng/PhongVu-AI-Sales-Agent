@@ -1,23 +1,38 @@
-import type { AgentAction, Evidence, Product } from '@/core/types'
-import type { RankedProduct } from '@/server/recommendation/reranker'
+import type { AgentAction, Evidence, Product } from "@/core/types";
+import type { RankedProduct } from "@/server/recommendation/reranker";
 
 export type Intent =
-  | { type: 'greeting'; message: string }
-  | { type: 'product_discovery'; query: string; priceMax?: number; category?: string }
-  | { type: 'comparison'; query: string; productIds?: string[]; priceMax?: number }
-  | { type: 'cart_action'; action: 'add_to_cart'; productId: string; quantity: number }
-  | { type: 'knowledge_search'; query: string }
-  | { type: 'handoff'; reason: string; query: string }
+  | { type: "greeting"; message: string }
+  | {
+      type: "product_discovery";
+      query: string;
+      priceMax?: number;
+      category?: string;
+    }
+  | {
+      type: "comparison";
+      query: string;
+      productIds?: string[];
+      priceMax?: number;
+    }
+  | {
+      type: "cart_action";
+      action: "add_to_cart";
+      productId: string;
+      quantity: number;
+    }
+  | { type: "knowledge_search"; query: string }
+  | { type: "handoff"; reason: string; query: string };
 
 export type ActionResult = {
-  products?: Product[]
-  rankedProducts?: RankedProduct[]
-  evidence?: Evidence[]
+  products?: Product[];
+  rankedProducts?: RankedProduct[];
+  evidence?: Evidence[];
   pendingAction?: {
-    action: AgentAction
-    risk: 'low' | 'medium' | 'high'
-    explanation: string
-  }
-  handoffReason?: string
-  handoffSummary?: string
-}
+    action: AgentAction;
+    risk: "low" | "medium" | "high";
+    explanation: string;
+  };
+  handoffReason?: string;
+  handoffSummary?: string;
+};

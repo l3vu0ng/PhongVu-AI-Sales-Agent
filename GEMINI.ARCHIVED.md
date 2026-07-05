@@ -31,21 +31,21 @@ Mục tiêu: xây dựng sản phẩm thực tế có thể có người dùng t
 
 ### Sponsor credits khả dụng
 
-| Nhà tài trợ | Credits | Dùng cho |
-|---|---|---|
-| AWS | $1,000 | Infra: ECS, RDS, ElastiCache, S3, CloudFront |
-| AWS Kiro | $100 | AI dev IDE |
-| OpenAI | $150 + ChatGPT Plus | GPT-4o, GPT-4o-mini, Embeddings API |
-| Agora RTC + ConvoAI | 10,000 min + 300 credits | Voice AI pipeline |
-| n8n Cloud Pro | 1 tháng | Workflow orchestration |
-| Bright Data | $100 | Web scraping Phong Vu |
-| Apify | $25 | Web scraping backup |
-| BytePlus / V-START | $15,000 | Recommendation/Search (khám phá thêm) |
-| Antitech API | $12,000 | AI API (khám phá thêm) |
-| TRAE Pro | $50 | Dev tool |
-| Notion Business | $6,000+ | Project management |
-| Langfuse | $14.99 | LLM observability (optional) |
-| Kimi (Moonshot) | $10 | Backup LLM |
+| Nhà tài trợ         | Credits                  | Dùng cho                                     |
+| ------------------- | ------------------------ | -------------------------------------------- |
+| AWS                 | $1,000                   | Infra: ECS, RDS, ElastiCache, S3, CloudFront |
+| AWS Kiro            | $100                     | AI dev IDE                                   |
+| OpenAI              | $150 + ChatGPT Plus      | GPT-4o, GPT-4o-mini, Embeddings API          |
+| Agora RTC + ConvoAI | 10,000 min + 300 credits | Voice AI pipeline                            |
+| n8n Cloud Pro       | 1 tháng                  | Workflow orchestration                       |
+| Bright Data         | $100                     | Web scraping Phong Vu                        |
+| Apify               | $25                      | Web scraping backup                          |
+| BytePlus / V-START  | $15,000                  | Recommendation/Search (khám phá thêm)        |
+| Antitech API        | $12,000                  | AI API (khám phá thêm)                       |
+| TRAE Pro            | $50                      | Dev tool                                     |
+| Notion Business     | $6,000+                  | Project management                           |
+| Langfuse            | $14.99                   | LLM observability (optional)                 |
+| Kimi (Moonshot)     | $10                      | Backup LLM                                   |
 
 ---
 
@@ -106,7 +106,11 @@ type AgentPayload =
   | { type: "product_cards"; products: ProductCard[]; reasons: ReasonCode[] }
   | { type: "comparison"; products: ProductComparison[] }
   | { type: "clarification"; question: string; options?: string[] }
-  | { type: "action_confirmation"; action: AgentAction; risk: "low" | "medium" | "high" }
+  | {
+      type: "action_confirmation";
+      action: AgentAction;
+      risk: "low" | "medium" | "high";
+    }
   | { type: "handoff"; reason: string; summary: string };
 ```
 
@@ -116,13 +120,14 @@ type AgentPayload =
 
 Phase 0 phải chọn một mode trước khi build:
 
-| Mode | Data Source | Action Source | Ghi chú |
-|---|---|---|---|
-| A. Official backend integration | Phong Vu API/feed/DB export | Real cart/checkout API hoặc checkout deep link được duyệt | Preferred production path |
-| B. Structured dataset import | CSV/DB export từ BTC/công ty | Simulated cart plus checkout deep link | Hackathon-safe nếu không có write API |
-| C. Simulated backend | Controlled mock/scraped demo dataset | Local cart store and simulated checkout handoff | Must be labeled clearly in pitch/demo as simulated backend |
+| Mode                            | Data Source                          | Action Source                                             | Ghi chú                                                    |
+| ------------------------------- | ------------------------------------ | --------------------------------------------------------- | ---------------------------------------------------------- |
+| A. Official backend integration | Phong Vu API/feed/DB export          | Real cart/checkout API hoặc checkout deep link được duyệt | Preferred production path                                  |
+| B. Structured dataset import    | CSV/DB export từ BTC/công ty         | Simulated cart plus checkout deep link                    | Hackathon-safe nếu không có write API                      |
+| C. Simulated backend            | Controlled mock/scraped demo dataset | Local cart store and simulated checkout handoff           | Must be labeled clearly in pitch/demo as simulated backend |
 
 Luật:
+
 - Agent-core contract không đổi giữa các mode.
 - Chỉ `backend/app/catalog/adapters.py` và `backend/app/tools/*` thay đổi theo mode.
 - Scraping là fallback cho Mode C, không phải production default.
@@ -222,6 +227,7 @@ User Input → Intent Router (GPT-4o-mini) → Route:
 ```
 
 **Tier 1 Grounded Cache Rules**:
+
 - FAQ/policy cache phải lưu `source_ids`, `tool_name`, `data_version`, `created_at`, `ttl`, and invalidation rules.
 - Warranty, return policy, delivery, promotion, price, and stock answers are not allowed to be model-only cached text.
 - Cache invalidates when policy documents, promotion windows, product data version, or price/stock snapshots change.
@@ -229,24 +235,25 @@ User Input → Intent Router (GPT-4o-mini) → Route:
 
 **Internal Agent Tools (Function Calling, không public trực tiếp)**:
 
-| Tool | Input | Output | Trigger |
-|---|---|---|---|
-| `search_products` | query, filters (category, price_range, brand) | Product list + relevance scores | "Tìm laptop gaming dưới 20 triệu" |
-| `get_product_details` | product_id | Full specs, reviews, stock | "Cho xem chi tiết con này" |
-| `compare_products` | product_ids[] (max 4) | Side-by-side comparison | "So sánh 2 con laptop này" |
-| `check_stock` | product_id, location (optional) | Availability by store | "Còn hàng không?" |
-| `check_price` | product_id | Current price + active promotions | "Giá bao nhiêu?" |
-| `get_promotions` | category (optional) | Active deals list | "Có khuyến mãi gì?" |
-| `recommend_products` | user_need, filters, context | Ranked product cards + reason codes | "Laptop cho sinh viên IT dưới 20 triệu" |
-| `recommend_bundle` | product_id, use_case | Compatible accessories / bundles | "Mua laptop này cần thêm gì?" |
-| `add_to_cart` | product_id, quantity | Cart confirmation + cart summary | Chỉ sau khi user xác nhận rõ |
-| `get_warranty_policy` | product_id or category | Warranty terms & conditions | "Bảo hành bao lâu?" |
-| `handoff_to_human` | reason, summary | Support handoff payload | Thiếu dữ liệu, user bực, case phức tạp |
-| `rag_knowledge_search` | query | Relevant product docs/specs | Internal retrieval (not user-facing) |
+| Tool                   | Input                                         | Output                              | Trigger                                 |
+| ---------------------- | --------------------------------------------- | ----------------------------------- | --------------------------------------- |
+| `search_products`      | query, filters (category, price_range, brand) | Product list + relevance scores     | "Tìm laptop gaming dưới 20 triệu"       |
+| `get_product_details`  | product_id                                    | Full specs, reviews, stock          | "Cho xem chi tiết con này"              |
+| `compare_products`     | product_ids[] (max 4)                         | Side-by-side comparison             | "So sánh 2 con laptop này"              |
+| `check_stock`          | product_id, location (optional)               | Availability by store               | "Còn hàng không?"                       |
+| `check_price`          | product_id                                    | Current price + active promotions   | "Giá bao nhiêu?"                        |
+| `get_promotions`       | category (optional)                           | Active deals list                   | "Có khuyến mãi gì?"                     |
+| `recommend_products`   | user_need, filters, context                   | Ranked product cards + reason codes | "Laptop cho sinh viên IT dưới 20 triệu" |
+| `recommend_bundle`     | product_id, use_case                          | Compatible accessories / bundles    | "Mua laptop này cần thêm gì?"           |
+| `add_to_cart`          | product_id, quantity                          | Cart confirmation + cart summary    | Chỉ sau khi user xác nhận rõ            |
+| `get_warranty_policy`  | product_id or category                        | Warranty terms & conditions         | "Bảo hành bao lâu?"                     |
+| `handoff_to_human`     | reason, summary                               | Support handoff payload             | Thiếu dữ liệu, user bực, case phức tạp  |
+| `rag_knowledge_search` | query                                         | Relevant product docs/specs         | Internal retrieval (not user-facing)    |
 
 **System Prompt Persona**: "Trợ lý bán hàng Phong Vu" — thân thiện, am hiểu công nghệ, proactive suggest, nói tiếng Việt tự nhiên. Biết khi nào cần upsell và khi nào cần tôn trọng budget.
 
 **Conversation Memory**:
+
 - Short-term: Redis — last 20 messages per session
 - Long-term: PostgreSQL — user preferences, interaction history
 - Context management: Sliding window + summary compression
@@ -258,6 +265,7 @@ User Input → Intent Router (GPT-4o-mini) → Route:
 Dự án được grounded trên dữ liệu sản phẩm/chính sách của công ty qua ingestion, schema, retrieval index và tool adapters. Không coi fine-tune LLM là nguồn sự thật cho catalog động.
 
 **Chunking Strategy** (per product):
+
 - Chunk 1: Product overview: name, category, brand, short description, key specs.
 - Chunk 2: Technical specs: normalized and raw specs, with unit normalization.
 - Chunk 3: Review/use-case summary: only if data source is reliable and labeled as summary.
@@ -266,11 +274,13 @@ Dự án được grounded trên dữ liệu sản phẩm/chính sách của cô
 **Embedding**: OpenAI `text-embedding-3-small` (1536 dims)
 
 **Search**: Hybrid retrieval:
+
 - Vector similarity (semantic meaning)
 - Payload filter (price range, brand, category, stock status)
 - Re-rank + score fusion → Top-K results (K=5-10)
 
 **Query Enhancement**:
+
 - Expand Vietnamese abbreviations
 - Extract structured filters from natural language
 - Add category synonyms
@@ -280,6 +290,7 @@ Dự án được grounded trên dữ liệu sản phẩm/chính sách của cô
 **File**: `backend/app/recommendation/`
 
 MVP recommendation phải rõ là Recommendation System / Personalization, dù chưa dùng login:
+
 - Session preference memory: budget, category, use case, preferred brands, rejected brands, location, and urgency.
 - Rule/context reranker: combines semantic relevance, budget fit, stock availability, promotion fit, compatibility, and explicit user preferences.
 - Reason codes: every recommendation should explain why it was selected and what trade-off it makes.
@@ -293,6 +304,7 @@ MVP recommendation phải rõ là Recommendation System / Personalization, dù c
 **QUAN TRỌNG**: Dùng taste-skills (design-taste-frontend, high-end-visual-design) để đạt chất lượng premium. KHÔNG làm UI generic.
 
 **Pages**:
+
 ```
 /                     → Homepage + featured products + chat widget (floating)
 /products             → Product grid with filters + chat panel (side)
@@ -304,6 +316,7 @@ MVP recommendation phải rõ là Recommendation System / Personalization, dù c
 ```
 
 **Chat UI Components**:
+
 - Text message bubbles (markdown rendered, code blocks, tables)
 - Product Card (inline trong chat — image, name, price, "Add to Cart" button)
 - Comparison Table (side-by-side specs)
@@ -313,37 +326,41 @@ MVP recommendation phải rõ là Recommendation System / Personalization, dù c
 - Streaming responses (SSE — real-time typing effect)
 
 **Chat Input Bar**:
+
 - Text input field
 - Voice toggle button (🎤) — switch text/voice mode
 - Attachment button (📎) — upload ảnh sản phẩm để hỏi
 - Quick suggestion chips phía trên input
 
 **Responsive Strategy**:
+
 - Desktop: Split layout — product grid (left) + chat panel (right, resizable)
 - Tablet: Chat drawer từ phải
 - Mobile: Bottom sheet chat → expandable to full screen
 - Breakpoints: 375px / 768px / 1024px / 1440px
 
 **Design System Tokens**:
-| Token | Value | Usage |
-|---|---|---|
-| Primary | `#1a73e8` (Phong Vu blue) | CTA, links, active states |
-| Secondary | `#ff6d00` (Orange) | Sale badges, promotions, urgency |
-| Background | `#f8f9fa` | Page background |
-| Surface | `#ffffff` | Cards, chat bubbles, panels |
-| AI Bubble | `#e8f0fe` (Light blue tint) | AI message background |
-| User Bubble | `#1a73e8` | User message background |
-| Text Primary | `#1f1f1f` | Body text |
-| Text Secondary | `#5f6368` | Captions, metadata |
-| Success | `#34a853` | In stock, success states |
-| Error | `#ea4335` | Out of stock, errors |
-| Font Stack | `'Be Vietnam Pro', 'Inter', sans-serif` | Vietnamese-optimized typography |
+
+| Token          | Value                                   | Usage                            |
+| -------------- | --------------------------------------- | -------------------------------- |
+| Primary        | `#1a73e8` (Phong Vu blue)               | CTA, links, active states        |
+| Secondary      | `#ff6d00` (Orange)                      | Sale badges, promotions, urgency |
+| Background     | `#f8f9fa`                               | Page background                  |
+| Surface        | `#ffffff`                               | Cards, chat bubbles, panels      |
+| AI Bubble      | `#e8f0fe` (Light blue tint)             | AI message background            |
+| User Bubble    | `#1a73e8`                               | User message background          |
+| Text Primary   | `#1f1f1f`                               | Body text                        |
+| Text Secondary | `#5f6368`                               | Captions, metadata               |
+| Success        | `#34a853`                               | In stock, success states         |
+| Error          | `#ea4335`                               | Out of stock, errors             |
+| Font Stack     | `'Be Vietnam Pro', 'Inter', sans-serif` | Vietnamese-optimized typography  |
 
 ### 5. Ops/Sales Handoff Inbox
 
 **File**: `backend/app/handoff/`, `frontend/src/app/ops/handoff/`
 
 MVP cần surface tối giản cho ops/sales:
+
 - List conversations requiring human support.
 - Show detected intent, user need, products discussed, cart state, failed/missing tool evidence, and handoff reason.
 - Provide a concise agent-generated summary with source/tool references.
@@ -355,6 +372,7 @@ MVP cần surface tối giản cho ops/sales:
 **File**: `backend/app/observability/`, `backend/app/evals/`
 
 **Required telemetry**:
+
 - Log prompt version, model, tool calls, latency, token cost, retrieved sources, and final answer.
 - Capture thumbs up/down, "not relevant", and "wrong price/stock" feedback.
 - Maintain an offline Vietnamese eval set for product search, comparison, policy, price/stock, and cart flows.
@@ -366,6 +384,7 @@ MVP cần surface tối giản cho ops/sales:
 **File**: `frontend/components/VoiceChat/`
 
 **Flow**:
+
 ```
 User speaks → Agora RTC (audio capture) → ConvoAI STT (tiếng Việt)
 → Text sent to FastAPI AI Agent → Response text
@@ -373,6 +392,7 @@ User speaks → Agora RTC (audio capture) → ConvoAI STT (tiếng Việt)
 ```
 
 **UX**:
+
 - Push-to-talk or clear listening state, not always-on recording.
 - Editable transcript before important actions.
 - Vietnamese STT/TTS with fallback to text when confidence is low.
@@ -382,26 +402,27 @@ User speaks → Agora RTC (audio capture) → ConvoAI STT (tiếng Việt)
 
 **Workflows (n8n Cloud Pro orchestration + Python workers)**:
 
-| Workflow | Schedule | Action |
-|---|---|---|
-| Product Sync | Daily | Approved source/scraper/import → clean → normalize → PostgreSQL + incremental re-embed → Qdrant |
-| Price Monitor | Every 6 hours | Check price changes → update DB → flag promotions |
-| Promotion Sync | Manual/Webhook | Parse active promotions → update promotions table |
-| Data Quality | Weekly | Validate data integrity, flag missing fields |
+| Workflow       | Schedule       | Action                                                                                          |
+| -------------- | -------------- | ----------------------------------------------------------------------------------------------- |
+| Product Sync   | Daily          | Approved source/scraper/import → clean → normalize → PostgreSQL + incremental re-embed → Qdrant |
+| Price Monitor  | Every 6 hours  | Check price changes → update DB → flag promotions                                               |
+| Promotion Sync | Manual/Webhook | Parse active promotions → update promotions table                                               |
+| Data Quality   | Weekly         | Validate data integrity, flag missing fields                                                    |
 
 **Scraping Targets** (Bright Data $100 / Apify $25):
+
 - phongvu.vn product pages
 - Categories: Laptop, PC Components, Monitors, Peripherals, Networking, Accessories
 - Data points: name, brand, category, price (original/sale), specs (JSONB), images, stock, ratings, warranty
 - Target volume: ~5,000-10,000 products
 - Required metadata: `source_url`, `last_seen_at`, `data_version`, `confidence`, `terms_checked`
 
-
 ## Thứ tự Build (Execution Order)
 
 PHẢI build theo thứ tự sau, hoàn thành từng phase trước khi chuyển sang phase tiếp:
 
 ### Phase 0: Product/Data Contract
+
 1. Chọn Backend Integration Mode A/B/C và ghi rõ trong pitch/demo
 2. Chọn category MVP chính (khuyến nghị: laptop + màn hình hoặc laptop-only để demo sâu)
 3. Định nghĩa product taxonomy, typed specs, freshness metadata
@@ -409,6 +430,7 @@ PHẢI build theo thứ tự sau, hoàn thành từng phase trước khi chuyể
 5. Tạo offline eval seed set bằng tiếng Việt
 
 ### Phase 1: Foundation (Backend Core)
+
 1. Setup FastAPI project structure
 2. Database models + migrations (SQLAlchemy + Alembic)
 3. Docker Compose (PostgreSQL, Redis, Qdrant)
@@ -417,6 +439,7 @@ PHẢI build theo thứ tự sau, hoàn thành từng phase trước khi chuyể
 6. Basic health check + CORS setup
 
 ### Phase 2: AI Agent
+
 1. OpenAI integration (GPT-4o + GPT-4o-mini)
 2. Agent Runtime API (`/api/agent/*`) with SSE + structured payloads
 3. Intent Router/Planner
@@ -427,6 +450,7 @@ PHẢI build theo thứ tự sau, hoàn thành từng phase trước khi chuyể
 8. Conversation memory (Redis + PostgreSQL)
 
 ### Phase 3: RAG Pipeline
+
 1. Product chunking strategy
 2. OpenAI embedding generation
 3. Qdrant indexing
@@ -435,6 +459,7 @@ PHẢI build theo thứ tự sau, hoàn thành từng phase trước khi chuyể
 6. Integration with Agent Runtime
 
 ### Phase 4: Frontend — PHẢI DÙNG TASTE-SKILLS
+
 1. Next.js project setup (App Router)
 2. Design system (globals.css — tokens, typography, spacing)
 3. Agent client + hooks (`useAgentSession`, `useAgentQuery`, `useAgentAction`, `useAgentRecommendations`, `useAgentCart`)
@@ -446,6 +471,7 @@ PHẢI build theo thứ tự sau, hoàn thành từng phase trước khi chuyể
 9. Premium polish — animations, transitions, micro-interactions
 
 ### Phase 5: Observability, Eval, Guardrails & Ops Handoff
+
 1. Prompt/tool tracing
 2. Feedback capture
 3. Offline eval runner
@@ -455,6 +481,7 @@ PHẢI build theo thứ tự sau, hoàn thành từng phase trước khi chuyể
 7. Lightweight reranker outcome feedback
 
 ### Phase 6: Voice AI
+
 1. Agora RTC SDK integration
 2. ConvoAI STT/TTS setup
 3. Voice toggle in ChatInput
@@ -462,12 +489,14 @@ PHẢI build theo thứ tự sau, hoàn thành từng phase trước khi chuyể
 5. Transcript display in chat
 
 ### Phase 7: Data Pipeline
+
 1. Bright Data/Apify scraping scripts
 2. n8n workflow: product sync
 3. n8n workflow: price monitor
 4. Automated re-embedding on data update
 
 ### Phase 8: Deploy & Polish
+
 1. Dockerize frontend + backend
 2. AWS ECS deployment
 3. RDS + ElastiCache setup
@@ -505,11 +534,13 @@ PHẢI build theo thứ tự sau, hoàn thành từng phase trước khi chuyể
 ## Verification Plan
 
 ### Automated
+
 - `pytest` cho backend (agent runtime, tool registry/executor, RAG, API)
 - `npm run build` cho frontend (no errors)
 - `npm run lint` (clean output)
 
 ### Manual
+
 - Chat flow: hỏi sản phẩm → nhận recommendation → so sánh → add to cart
 - Voice: nói tiếng Việt → agent hiểu → trả lời bằng voice
 - Responsive: kiểm tra 375px, 768px, 1024px, 1440px qua browser agent

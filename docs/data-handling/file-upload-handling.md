@@ -50,17 +50,17 @@ async def upload_file(file: UploadFile = File(...)):
     allowed_types = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/jpeg", "image/png", "image/gif"]
     if file.content_type not in allowed_types:
         raise HTTPException(status_code=400, detail="File type not allowed")
-    
+
     # Validate file size (10MB)
     content = await file.read()
     if len(content) > 10 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="File too large (max 10MB)")
-    
+
     # Save to S3
     file_id = str(uuid4())
     file_ext = file.filename.split('.')[-1]
     s3_key = f"uploads/{file_id}.{file_ext}"
     s3.put_object(Bucket=S3_BUCKET, Key=s3_key, Body=content, ContentType=file.content_type)
-    
+
     return {"file_id": file_id, "file_type": file.content_type, "s3_key": s3_key}
 ```

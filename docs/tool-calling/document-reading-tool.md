@@ -17,12 +17,14 @@
 ## Tool Definitions
 
 ### `read_document`
+
 - **Mục đích**: Đọc nội dung tài liệu upload (PDF/DOCX)
 - **Input**: `file_path: str | UploadFile, file_type: str (pdf/docx)`
 - **Output**: `text: str, metadata: dict (page_count, word_count, etc.)`
 - **Logic**: Extract text from document, chunk for RAG
 
 ### `analyze_image`
+
 - **Mục đích**: Phân tích hình ảnh (sản phẩm, barcode, etc.)
 - **Input**: `image_path: str | UploadFile, prompt: Optional[str]`
 - **Output**: `analysis: str (text description from GPT-4o)`

@@ -1,39 +1,57 @@
 # 🤖 Phong Vu AI Sales Agent
+
 > **An intelligent conversational sales assistant for Phong Vu e-commerce — powered by OpenAI, RAG, and Voice AI.**
-[![Built for Hackathon](https://img.shields.io/badge/Hackathon-Retail%20Track-blue)](#)
-[![Next.js](https://img.shields.io/badge/Frontend-Next.js-black?logo=next.js)](#)
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi)](#)
-[![OpenAI](https://img.shields.io/badge/AI-OpenAI-412991?logo=openai)](#)
-[![AWS](https://img.shields.io/badge/Deploy-AWS-FF9900?logo=amazonaws)](#)
+> [![Built for Hackathon](https://img.shields.io/badge/Hackathon-Retail%20Track-blue)](#)
+> [![Next.js](https://img.shields.io/badge/Frontend-Next.js-black?logo=next.js)](#)
+> [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi)](#)
+> [![OpenAI](https://img.shields.io/badge/AI-OpenAI-412991?logo=openai)](#)
+> [![AWS](https://img.shields.io/badge/Deploy-AWS-FF9900?logo=amazonaws)](#)
+
 ---
+
 ## 📋 About
+
 Phong Vu AI Sales Agent is a production-ready conversational AI assistant designed for the Phong Vu e-commerce platform. Unlike traditional chatbots, this agent serves as a **guided buying assistant** — it understands customer intent, retrieves real-time product data, compares options, and walks shoppers through to checkout.
+
 ### Problem
+
 Online shoppers on Phong Vu lack real-time assistance during product discovery, resulting in:
+
 - Low conversion rates on the website/app
 - High drop-off during the product discovery phase
 - Overloaded support teams handling basic product inquiries (specs, warranty, pricing)
+
 ### Solution
+
 A multi-modal AI sales agent that provides:
+
 - **Smart Product Consultation** — Understands natural language queries in Vietnamese, recommends products based on budget, use case, and preferences
 - **Real-time Data Retrieval** — Queries live pricing, stock availability, and active promotions via function calling
 - **Product Comparison** — Side-by-side spec comparison with AI-powered trade-off analysis
 - **Voice Interaction** — Speak naturally in Vietnamese using Agora RTC + ConvoAI
 - **Guided Checkout** — Add to cart, review orders, and receive bundle suggestions through conversation
+
 ### Target Metrics
+
 | Metric                                          | Target                 |
 | ----------------------------------------------- | ---------------------- |
 | Website/App conversion rate increase            | 15–20% within 6 months |
 | Customer drop-off reduction (product discovery) | 20%                    |
 | Basic inquiry offload from human support        | 40%                    |
+
 ---
+
 ## 👥 Authors
+
 | Name                            | Role         |
 | ------------------------------- | ------------ |
 | **Thai Tran Le** (Trần Lê Thái) | Co-developer |
 | **Vuong Vo Le** (Võ Lê Vương)   | Co-developer |
+
 ---
+
 ## 🏗️ Architecture
+
 ```
 ┌─────────────────────────────────────────────────────┐
 │                 FRONTEND — Next.js                   │
@@ -55,7 +73,9 @@ A multi-modal AI sales agent that provides:
 │  PostgreSQL (RDS) · Qdrant (Vector DB) · Redis       │
 └─────────────────────────────────────────────────────┘
 ```
+
 ### Tech Stack
+
 | Layer           | Technology                          | Purpose                                           |
 | --------------- | ----------------------------------- | ------------------------------------------------- |
 | Frontend        | Next.js (App Router)                | SSR, responsive UI, streaming chat                |
@@ -70,45 +90,65 @@ A multi-modal AI sales agent that provides:
 | Workflows       | n8n Cloud Pro                       | Data pipeline orchestration                       |
 | Scraping        | Bright Data / Apify                 | Product catalog collection                        |
 | Deploy          | AWS (ECS Fargate + S3 + CloudFront) | Production infrastructure                         |
+
 ---
+
 ## ✨ Features
+
 ### AI Chat Agent
+
 - 🧠 **3-tier smart routing** — Automatically routes queries by complexity to optimize cost and speed
 - 🔧 **Function calling** — 9 specialized tools for product search, comparison, stock check, pricing, cart management
 - 🇻🇳 **Vietnamese-native** — Natural conversation in Vietnamese with tech-savvy sales persona
 - 📡 **Streaming responses** — Real-time SSE streaming for instant feedback
 - 💬 **Conversation memory** — Remembers context within and across sessions
+
 ### Product Discovery
+
 - 🔍 **Semantic search** — "Laptop cho sinh viên IT dưới 20 triệu" → finds the right products
 - 📊 **Side-by-side comparison** — Compare up to 4 products with AI trade-off analysis
 - 🏷️ **Live promotions** — Active deals surfaced contextually during conversation
 - 🛒 **Cart management** — Add/remove products via chat or UI
+
 ### Voice Chat
+
 - 🎤 **Voice input** — Speak in Vietnamese, agent understands and responds
 - 🔊 **Voice output** — AI responses played back as natural speech
 - 📝 **Live transcript** — Editable transcript for correction if needed
+
 ### Data Pipeline
+
 - 🔄 **Automated sync** — Daily product catalog updates via n8n workflows
 - 💰 **Price monitoring** — 6-hourly price change detection
 - 📦 **Stock tracking** — Real-time availability updates
+
 ---
+
 ## 🚀 Getting Started
+
 ### Prerequisites
+
 - **Node.js** ≥ 18
 - **Python** ≥ 3.11
 - **Docker** & Docker Compose
 - **OpenAI API Key**
 - **Agora App ID** (for voice features)
+
 ### 1. Clone the repository
+
 ```bash
 git clone https://github.com/l3vu0ng/PhongVu-AI-Sales-Agent.git
 cd PhongVu-AI-Sales-Agent
 ```
+
 ### 2. Start infrastructure services
+
 ```bash
 docker compose up -d  # PostgreSQL, Redis, Qdrant
 ```
+
 ### 3. Setup Backend
+
 ```bash
 cd backend
 python -m venv .venv
@@ -124,7 +164,9 @@ python scripts/build_index.py
 # Start the server
 uvicorn app.main:app --reload --port 8000
 ```
+
 ### 4. Setup Frontend
+
 ```bash
 cd frontend
 npm install
@@ -134,12 +176,17 @@ cp .env.example .env.local
 # Start development server
 npm run dev
 ```
+
 ### 5. Open in browser
+
 ```
 http://localhost:3000
 ```
+
 ---
+
 ## 📁 Project Structure
+
 ```
 PhongVu-AI-Sales-Agent/
 ├── frontend/                    # Next.js application
@@ -176,8 +223,11 @@ PhongVu-AI-Sales-Agent/
 │           └── 2026-07-03-phongvu-ai-sales-agent-design.md  # English design spec
 └── README.md                    # This file
 ```
+
 ---
+
 ## 🧪 Running Tests
+
 ```bash
 # Backend tests
 cd backend
@@ -187,9 +237,13 @@ cd frontend
 npm run build
 npm run lint
 ```
+
 ---
+
 ## 🌐 Deployment (AWS)
+
 The project deploys on AWS using the $1,000 hackathon credits:
+
 | Service     | AWS Resource           | Purpose                        |
 | ----------- | ---------------------- | ------------------------------ |
 | Backend API | ECS Fargate            | Containerized FastAPI          |
@@ -197,9 +251,13 @@ The project deploys on AWS using the $1,000 hackathon credits:
 | Database    | RDS PostgreSQL         | Product catalog, conversations |
 | Cache       | ElastiCache Redis      | Session memory, chat history   |
 | Vector DB   | ECS (Qdrant container) | Semantic search                |
+
 ---
+
 ## 🤝 Sponsor Credits
+
 This project leverages hackathon sponsor credits:
+
 | Sponsor     | Credits                  | Usage                                      |
 | ----------- | ------------------------ | ------------------------------------------ |
 | AWS         | $1,000                   | Infrastructure (ECS, RDS, ElastiCache, S3) |
@@ -209,10 +267,14 @@ This project leverages hackathon sponsor credits:
 | Bright Data | $100                     | Web scraping for product data              |
 | Apify       | $25                      | Backup scraping                            |
 | Langfuse    | $14.99                   | LLM observability                          |
+
 ---
+
 ## 📄 License
+
 This project was built for the Phong Vu Retail Track Hackathon.
 ---
+
 <p align="center">
   Built with ❤️ by <strong>Thai Tran Le</strong> & <strong>Vuong Vo Le</strong>
 </p>

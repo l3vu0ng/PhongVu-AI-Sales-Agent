@@ -1,9 +1,9 @@
-import { langfuse } from '@/lib/langfuse'
-import type { ToolDefinition } from '@/core/types'
+import { langfuse } from "@/lib/langfuse";
+import type { ToolDefinition } from "@/core/types";
 
 // Tracing wrapper for any tool
 export function traceTool<TInput = Record<string, unknown>, TOutput = unknown>(
-  tool: ToolDefinition<TInput, TOutput>
+  tool: ToolDefinition<TInput, TOutput>,
 ): ToolDefinition<TInput, TOutput> {
   return {
     ...tool,
@@ -14,16 +14,16 @@ export function traceTool<TInput = Record<string, unknown>, TOutput = unknown>(
         metadata: {
           toolDescription: tool.description,
         },
-      })
+      });
 
       try {
-        const output = await tool.execute(input)
-        span.end({ output })
-        return output
+        const output = await tool.execute(input);
+        span.end({ output });
+        return output;
       } catch (error) {
-        span.end({ statusMessage: String(error), level: 'ERROR' })
-        throw error
+        span.end({ statusMessage: String(error), level: "ERROR" });
+        throw error;
       }
     },
-  }
+  };
 }

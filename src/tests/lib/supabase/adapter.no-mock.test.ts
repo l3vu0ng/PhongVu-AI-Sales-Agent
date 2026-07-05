@@ -1,13 +1,18 @@
-import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
-describe('Supabase production adapter', () => {
-  it('does not hardcode product, promotion, cart, event, or conversation data', () => {
-    const source = readFileSync(resolve(process.cwd(), 'src/lib/supabase/adapter.ts'), 'utf8')
+describe("Supabase production adapter", () => {
+  it("does not hardcode product, promotion, cart, event, or conversation data", () => {
+    const source = readFileSync(
+      resolve(process.cwd(), "src/lib/supabase/adapter.ts"),
+      "utf8",
+    );
 
-    expect(source).not.toMatch(/mockProducts|mockCartItems|mockEvents|mockConversations/)
-    expect(source).not.toContain('PHONGVU-LAP-001')
-    expect(source).not.toContain('Giáº£m giÃ¡ mÃ¹a hÃ¨')
-  })
-})
+    expect(source).not.toMatch(
+      /mockProducts|mockCartItems|mockEvents|mockConversations/,
+    );
+    expect(source).not.toContain("PHONGVU-LAP-001");
+    expect(source).not.toContain("Giáº£m giÃ¡ mÃ¹a hÃ¨");
+  });
+});

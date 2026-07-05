@@ -24,15 +24,15 @@ The business problem is not only "add chat". The desired product is an AI sales 
 
 ### Expected Outcomes
 
-| Outcome | Target | How Measured |
-|---|---:|---|
-| Conversion rate uplift | 15-20% within first 6 months | A/B test agent-assisted sessions vs non-agent sessions |
-| Product discovery drop-off reduction | 20% | Funnel tracking from search/listing/product detail to cart |
-| Support deflection | 40% of basic product inquiries | Tagged conversation outcomes: specs, warranty, promotions, stock |
-| Add-to-cart assist rate | >= 5% of agent sessions | `add_to_cart` events after agent recommendation |
-| Recommendation engagement | >= 12% CTR | Product card clicks from agent responses |
-| Grounded answer rate | >= 90% | Offline evaluation with tool/source evidence |
-| Hallucinated price/stock/promo claims | < 2% | Manual review plus automated evidence checks |
+| Outcome                               |                         Target | How Measured                                                     |
+| ------------------------------------- | -----------------------------: | ---------------------------------------------------------------- |
+| Conversion rate uplift                |   15-20% within first 6 months | A/B test agent-assisted sessions vs non-agent sessions           |
+| Product discovery drop-off reduction  |                            20% | Funnel tracking from search/listing/product detail to cart       |
+| Support deflection                    | 40% of basic product inquiries | Tagged conversation outcomes: specs, warranty, promotions, stock |
+| Add-to-cart assist rate               |        >= 5% of agent sessions | `add_to_cart` events after agent recommendation                  |
+| Recommendation engagement             |                     >= 12% CTR | Product card clicks from agent responses                         |
+| Grounded answer rate                  |                         >= 90% | Offline evaluation with tool/source evidence                     |
+| Hallucinated price/stock/promo claims |                           < 2% | Manual review plus automated evidence checks                     |
 
 ## 3. Product Vision
 
@@ -91,66 +91,66 @@ We will know we are right when agent-assisted sessions show higher conversion, l
 
 ### Must Have
 
-| Capability | Rationale |
-|---|---|
-| Agent Runtime API | Central entry point for all agent-assisted buying flows |
-| Tool registry and guarded executor | Ensures dynamic claims and actions go through controlled tools |
-| Supabase product/search/cart adapters | Uses prepared mock data while preserving production adapter boundary |
-| Product recommendation and comparison | Core shopper value and required AI technology pillar |
-| Search and knowledge retrieval | Required for product discovery and grounded answers |
-| Simulated add-to-cart | Demonstrates commerce action safely without real order placement |
-| Langfuse or equivalent tracing | Required to debug, evaluate, and pitch reliability |
-| Structured frontend payloads | Product cards, comparison tables, confirmations, and handoff states |
-| Sponsor utilization map | Makes hackathon/sponsor story explicit without corrupting the architecture |
+| Capability                            | Rationale                                                                  |
+| ------------------------------------- | -------------------------------------------------------------------------- |
+| Agent Runtime API                     | Central entry point for all agent-assisted buying flows                    |
+| Tool registry and guarded executor    | Ensures dynamic claims and actions go through controlled tools             |
+| Supabase product/search/cart adapters | Uses prepared mock data while preserving production adapter boundary       |
+| Product recommendation and comparison | Core shopper value and required AI technology pillar                       |
+| Search and knowledge retrieval        | Required for product discovery and grounded answers                        |
+| Simulated add-to-cart                 | Demonstrates commerce action safely without real order placement           |
+| Langfuse or equivalent tracing        | Required to debug, evaluate, and pitch reliability                         |
+| Structured frontend payloads          | Product cards, comparison tables, confirmations, and handoff states        |
+| Sponsor utilization map               | Makes hackathon/sponsor story explicit without corrupting the architecture |
 
 ### Should Have
 
-| Capability | Rationale |
-|---|---|
-| ClickHouse event analytics | Strong event tracking and recommendation analytics path |
-| BytePlus recommendation adapter | Sponsor-backed personalization/recommendation showcase if integration is feasible |
-| n8n ingestion workflow | Useful sponsor-backed data pipeline orchestration |
-| Bright Data / ZenRows / Apify import path | Sponsor-backed data acquisition path for demo data expansion |
-| Ops/sales handoff inbox | Shows business workflow beyond shopper chat |
-| Model gateway fallback | Allows OpenAI primary with Kimi/Virtuals/Antitech/Featherless fallback experiments |
+| Capability                                | Rationale                                                                          |
+| ----------------------------------------- | ---------------------------------------------------------------------------------- |
+| ClickHouse event analytics                | Strong event tracking and recommendation analytics path                            |
+| BytePlus recommendation adapter           | Sponsor-backed personalization/recommendation showcase if integration is feasible  |
+| n8n ingestion workflow                    | Useful sponsor-backed data pipeline orchestration                                  |
+| Bright Data / ZenRows / Apify import path | Sponsor-backed data acquisition path for demo data expansion                       |
+| Ops/sales handoff inbox                   | Shows business workflow beyond shopper chat                                        |
+| Model gateway fallback                    | Allows OpenAI primary with Kimi/Virtuals/Antitech/Featherless fallback experiments |
 
 ### Could Have
 
-| Capability | Rationale |
-|---|---|
-| Agora voice agent | High-impact demo but should not block text-first flow |
-| Tencent RTC backup | Alternative RTC path if useful for sponsor coverage |
-| Notion handoff workspace | Fast ops/sales workflow integration |
-| Terminal3 / TinyFish orchestration showcase | Useful if SDKs are accessible and stable |
-| AWS deployment | Production-like deployment using sponsor credits |
+| Capability                                  | Rationale                                             |
+| ------------------------------------------- | ----------------------------------------------------- |
+| Agora voice agent                           | High-impact demo but should not block text-first flow |
+| Tencent RTC backup                          | Alternative RTC path if useful for sponsor coverage   |
+| Notion handoff workspace                    | Fast ops/sales workflow integration                   |
+| Terminal3 / TinyFish orchestration showcase | Useful if SDKs are accessible and stable              |
+| AWS deployment                              | Production-like deployment using sponsor credits      |
 
 ## 10. Sponsor Utilization Strategy
 
 This PRD uses a hybrid approach: sponsor services are maximized in the solution story, but each sponsor dependency sits behind an interface or adapter unless it is foundational.
 
-| Sponsor | Role | Core Or Showcase | Implementation Position |
-|---|---|---|---|
-| OpenAI | Primary reasoning, tool calling, embeddings, response generation | Core | Model gateway primary provider |
-| AWS / Kiro | Deployment, infra, developer workflow | Core for production path | Deploy/runtime environment after local/Supabase slice |
-| Supabase | Prepared product/cart/event data source | Core for first slice | PostgreSQL source adapter |
-| Langfuse | Tracing, evaluation, prompt/tool observability | Core | Agent runtime tracing wrapper |
-| ClickHouse | Event analytics, funnel tracking, recommendation signals | Core-later | Event sink adapter after Supabase events |
-| BytePlus | Recommendation/search enhancement | Showcase/core-later | Recommendation provider adapter |
-| Bright Data | Data acquisition | Showcase | Ingestion source adapter |
-| ZenRows | Data acquisition | Showcase | Ingestion source adapter |
-| Apify | Scraping/automation/data import | Showcase | Ingestion source adapter |
-| n8n | Ingestion and handoff orchestration | Showcase | Workflow orchestrator for imports and handoffs |
-| Agora | Voice and real-time conversational layer | Showcase | Voice channel adapter |
-| Tencent Cloud RTC | RTC backup/alternative | Showcase | Optional voice channel adapter |
-| Terminal3 | Agent orchestration/network credits | Showcase | Orchestration provider adapter if SDK available |
-| TinyFish | Agent platform/credits | Showcase | Orchestration provider adapter if SDK available |
-| Kimi / Moonshot | Model fallback | Showcase | Model gateway fallback provider |
-| Virtuals | Inference credits | Showcase | Model gateway fallback provider |
-| Antitech | API credits / backup inference | Showcase | Model or tool provider fallback |
-| Featherless | Premium model access | Showcase | Model gateway fallback experiment |
-| Notion | Ops/sales handoff workspace | Showcase | Handoff destination adapter |
-| Daytona | Cloud development environment | Support | Dev environment if needed |
-| TRAE | Dev workflow | Support | Coding/demo workflow if useful |
+| Sponsor           | Role                                                             | Core Or Showcase         | Implementation Position                               |
+| ----------------- | ---------------------------------------------------------------- | ------------------------ | ----------------------------------------------------- |
+| OpenAI            | Primary reasoning, tool calling, embeddings, response generation | Core                     | Model gateway primary provider                        |
+| AWS / Kiro        | Deployment, infra, developer workflow                            | Core for production path | Deploy/runtime environment after local/Supabase slice |
+| Supabase          | Prepared product/cart/event data source                          | Core for first slice     | PostgreSQL source adapter                             |
+| Langfuse          | Tracing, evaluation, prompt/tool observability                   | Core                     | Agent runtime tracing wrapper                         |
+| ClickHouse        | Event analytics, funnel tracking, recommendation signals         | Core-later               | Event sink adapter after Supabase events              |
+| BytePlus          | Recommendation/search enhancement                                | Showcase/core-later      | Recommendation provider adapter                       |
+| Bright Data       | Data acquisition                                                 | Showcase                 | Ingestion source adapter                              |
+| ZenRows           | Data acquisition                                                 | Showcase                 | Ingestion source adapter                              |
+| Apify             | Scraping/automation/data import                                  | Showcase                 | Ingestion source adapter                              |
+| n8n               | Ingestion and handoff orchestration                              | Showcase                 | Workflow orchestrator for imports and handoffs        |
+| Agora             | Voice and real-time conversational layer                         | Showcase                 | Voice channel adapter                                 |
+| Tencent Cloud RTC | RTC backup/alternative                                           | Showcase                 | Optional voice channel adapter                        |
+| Terminal3         | Agent orchestration/network credits                              | Showcase                 | Orchestration provider adapter if SDK available       |
+| TinyFish          | Agent platform/credits                                           | Showcase                 | Orchestration provider adapter if SDK available       |
+| Kimi / Moonshot   | Model fallback                                                   | Showcase                 | Model gateway fallback provider                       |
+| Virtuals          | Inference credits                                                | Showcase                 | Model gateway fallback provider                       |
+| Antitech          | API credits / backup inference                                   | Showcase                 | Model or tool provider fallback                       |
+| Featherless       | Premium model access                                             | Showcase                 | Model gateway fallback experiment                     |
+| Notion            | Ops/sales handoff workspace                                      | Showcase                 | Handoff destination adapter                           |
+| Daytona           | Cloud development environment                                    | Support                  | Dev environment if needed                             |
+| TRAE              | Dev workflow                                                     | Support                  | Coding/demo workflow if useful                        |
 
 ## 11. Data Requirements
 
@@ -220,48 +220,48 @@ The repository already contains a Next.js frontend scaffold and documentation de
 
 ### Recommended System Boundaries
 
-| Module | Responsibility |
-|---|---|
-| Frontend Agent Client | Streaming requests, structured payload rendering, confirmation UX |
-| Agent Runtime API | Session handling, routing, orchestration, policy enforcement |
-| Model Gateway | OpenAI primary, optional fallback providers |
-| Tool Registry | Defines typed internal tools and schemas |
-| Guarded Tool Executor | Enforces evidence, freshness, action confirmation, and logging |
-| Supabase Adapters | Product, promotion, event, conversation, and cart access |
-| Recommendation Layer | Rule/context reranking first; BytePlus adapter later |
-| Retrieval Layer | Product/policy search and evidence payloads |
-| Observability Layer | Langfuse traces, tool logs, costs, latency, eval outcomes |
-| Sponsor Adapters | BytePlus, Terminal3, TinyFish, Bright Data, ZenRows, Apify, n8n, Agora, Notion |
+| Module                | Responsibility                                                                 |
+| --------------------- | ------------------------------------------------------------------------------ |
+| Frontend Agent Client | Streaming requests, structured payload rendering, confirmation UX              |
+| Agent Runtime API     | Session handling, routing, orchestration, policy enforcement                   |
+| Model Gateway         | OpenAI primary, optional fallback providers                                    |
+| Tool Registry         | Defines typed internal tools and schemas                                       |
+| Guarded Tool Executor | Enforces evidence, freshness, action confirmation, and logging                 |
+| Supabase Adapters     | Product, promotion, event, conversation, and cart access                       |
+| Recommendation Layer  | Rule/context reranking first; BytePlus adapter later                           |
+| Retrieval Layer       | Product/policy search and evidence payloads                                    |
+| Observability Layer   | Langfuse traces, tool logs, costs, latency, eval outcomes                      |
+| Sponsor Adapters      | BytePlus, Terminal3, TinyFish, Bright Data, ZenRows, Apify, n8n, Agora, Notion |
 
 ### Internal Tools
 
-| Tool | Purpose | Source |
-|---|---|---|
-| `search_products` | Product discovery with filters and semantic intent | Supabase first, search adapter later |
-| `get_product_details` | Specs, warranty, images, metadata | Supabase |
-| `compare_products` | Side-by-side comparison | Supabase + agent composer |
-| `check_price` | Current price and promotion summary | Supabase |
-| `check_stock` | Stock status and freshness | Supabase |
-| `get_promotions` | Active promotion lookup | Supabase |
-| `recommend_products` | Ranked recommendations with reason codes | Rule reranker first, BytePlus later |
-| `add_to_cart` | Simulated cart mutation after confirmation | Supabase `cart_items` |
-| `record_event` | Analytics and behavior tracking | Supabase first, ClickHouse later |
-| `handoff_to_human` | Escalate unresolved cases | Local table first, Notion/n8n later |
-| `rag_knowledge_search` | Product/policy evidence search | Supabase/vector index later |
+| Tool                   | Purpose                                            | Source                               |
+| ---------------------- | -------------------------------------------------- | ------------------------------------ |
+| `search_products`      | Product discovery with filters and semantic intent | Supabase first, search adapter later |
+| `get_product_details`  | Specs, warranty, images, metadata                  | Supabase                             |
+| `compare_products`     | Side-by-side comparison                            | Supabase + agent composer            |
+| `check_price`          | Current price and promotion summary                | Supabase                             |
+| `check_stock`          | Stock status and freshness                         | Supabase                             |
+| `get_promotions`       | Active promotion lookup                            | Supabase                             |
+| `recommend_products`   | Ranked recommendations with reason codes           | Rule reranker first, BytePlus later  |
+| `add_to_cart`          | Simulated cart mutation after confirmation         | Supabase `cart_items`                |
+| `record_event`         | Analytics and behavior tracking                    | Supabase first, ClickHouse later     |
+| `handoff_to_human`     | Escalate unresolved cases                          | Local table first, Notion/n8n later  |
+| `rag_knowledge_search` | Product/policy evidence search                     | Supabase/vector index later          |
 
 ## 15. Implementation Phases
 
-| # | Phase | Description | Status | Parallel | Depends | PRP Plan |
-|---|---|---|---|---|---|---|
-| 0 | Product/Data Foundation | Finalize data contract, Supabase schema, seed strategy, agent boundaries | pending | - | - | - |
-| 1 | Agent Runtime Core | Build API, session handling, model gateway, tool registry, guarded executor | pending | - | 0 | - |
-| 2 | Supabase Commerce Tools | Implement product/search/detail/price/stock/promo/cart/event adapters | pending | with 3 | 1 | - |
-| 3 | Frontend Agent Experience | Build chat/search UI, product cards, compare payloads, confirmation UX | pending | with 2 | 1 | - |
-| 4 | Recommendation And Personalization | Add rule reranker, session memory, reason codes, event-driven ranking | pending | - | 2, 3 | - |
-| 5 | Observability And Evaluation | Add Langfuse traces, eval seed set, groundedness checks, bypass tests | pending | with 4 | 1 | - |
-| 6 | Sponsor Showcase Integrations | Add BytePlus/ClickHouse/n8n/ingestion/model fallback adapters as feasible | pending | - | 2, 5 | - |
-| 7 | Voice And Handoff | Add Agora voice path and ops/sales handoff workflow | pending | - | 3, 5 | - |
-| 8 | AWS Deployment And Demo Readiness | Deploy production-like demo, cost guardrails, pitch instrumentation | pending | - | 5, 6 | - |
+| #   | Phase                              | Description                                                                 | Status  | Parallel | Depends | PRP Plan |
+| --- | ---------------------------------- | --------------------------------------------------------------------------- | ------- | -------- | ------- | -------- |
+| 0   | Product/Data Foundation            | Finalize data contract, Supabase schema, seed strategy, agent boundaries    | pending | -        | -       | -        |
+| 1   | Agent Runtime Core                 | Build API, session handling, model gateway, tool registry, guarded executor | pending | -        | 0       | -        |
+| 2   | Supabase Commerce Tools            | Implement product/search/detail/price/stock/promo/cart/event adapters       | pending | with 3   | 1       | -        |
+| 3   | Frontend Agent Experience          | Build chat/search UI, product cards, compare payloads, confirmation UX      | pending | with 2   | 1       | -        |
+| 4   | Recommendation And Personalization | Add rule reranker, session memory, reason codes, event-driven ranking       | pending | -        | 2, 3    | -        |
+| 5   | Observability And Evaluation       | Add Langfuse traces, eval seed set, groundedness checks, bypass tests       | pending | with 4   | 1       | -        |
+| 6   | Sponsor Showcase Integrations      | Add BytePlus/ClickHouse/n8n/ingestion/model fallback adapters as feasible   | pending | -        | 2, 5    | -        |
+| 7   | Voice And Handoff                  | Add Agora voice path and ops/sales handoff workflow                         | pending | -        | 3, 5    | -        |
+| 8   | AWS Deployment And Demo Readiness  | Deploy production-like demo, cost guardrails, pitch instrumentation         | pending | -        | 5, 6    | -        |
 
 ### Phase Details
 
@@ -349,16 +349,16 @@ The repository already contains a Next.js frontend scaffold and documentation de
 
 ## 17. Risks And Mitigations
 
-| Risk | Likelihood | Impact | Mitigation |
-|---|---|---:|---|
-| Scope expands into too many sponsor integrations | High | High | Core first, sponsor adapters phased, each integration has fallback |
-| Mock data feels too shallow for all categories | Medium | High | Seed representative products across categories, add data confidence and freshness |
-| Price/stock hallucination | Medium | High | Tool-only dynamic claims, answer abstention, trace evidence |
-| Cart action feels unsafe | Low | High | Explicit confirmation, simulated cart, no real checkout in first slice |
-| Sponsor SDK availability is unclear | Medium | Medium | Keep SDKs behind interfaces and mark unsupported providers as TBD |
-| Voice distracts from buying flow | Medium | Medium | Text-first core; voice after recommendation/cart flow is stable |
-| Frontend bypasses agent contract | Medium | High | Tests/checks and strict client boundary |
-| Supabase schema drifts from production backend | Medium | Medium | Adapter boundary and typed data contracts |
+| Risk                                             | Likelihood | Impact | Mitigation                                                                        |
+| ------------------------------------------------ | ---------- | -----: | --------------------------------------------------------------------------------- |
+| Scope expands into too many sponsor integrations | High       |   High | Core first, sponsor adapters phased, each integration has fallback                |
+| Mock data feels too shallow for all categories   | Medium     |   High | Seed representative products across categories, add data confidence and freshness |
+| Price/stock hallucination                        | Medium     |   High | Tool-only dynamic claims, answer abstention, trace evidence                       |
+| Cart action feels unsafe                         | Low        |   High | Explicit confirmation, simulated cart, no real checkout in first slice            |
+| Sponsor SDK availability is unclear              | Medium     | Medium | Keep SDKs behind interfaces and mark unsupported providers as TBD                 |
+| Voice distracts from buying flow                 | Medium     | Medium | Text-first core; voice after recommendation/cart flow is stable                   |
+| Frontend bypasses agent contract                 | Medium     |   High | Tests/checks and strict client boundary                                           |
+| Supabase schema drifts from production backend   | Medium     | Medium | Adapter boundary and typed data contracts                                         |
 
 ## 18. Open Questions
 
@@ -373,14 +373,14 @@ The repository already contains a Next.js frontend scaffold and documentation de
 
 ## 19. Decisions Log
 
-| Decision | Choice | Alternatives | Rationale |
-|---|---|---|---|
-| Product direction | Full-solution AI sales agent | Small chatbot MVP | User explicitly wants real business solution |
-| Sponsor strategy | Hybrid sponsor-heavy | Pure core only, sponsor-heavy hard dependencies | Maximizes sponsor story while preserving reliability |
-| Initial data source | Supabase mock data | Official backend, CSV only, scraper first | User provided Supabase/PostgreSQL schema direction |
-| Product scope | All products/categories | Laptop-only MVP | User requested prioritizing all products |
-| Cart integration | Simulated add-to-cart | Real checkout, no cart | Demonstrates commerce action safely |
-| PRD orientation | Implementation-first | Pitch-only | User requested implementation-focused PRD |
+| Decision            | Choice                       | Alternatives                                    | Rationale                                            |
+| ------------------- | ---------------------------- | ----------------------------------------------- | ---------------------------------------------------- |
+| Product direction   | Full-solution AI sales agent | Small chatbot MVP                               | User explicitly wants real business solution         |
+| Sponsor strategy    | Hybrid sponsor-heavy         | Pure core only, sponsor-heavy hard dependencies | Maximizes sponsor story while preserving reliability |
+| Initial data source | Supabase mock data           | Official backend, CSV only, scraper first       | User provided Supabase/PostgreSQL schema direction   |
+| Product scope       | All products/categories      | Laptop-only MVP                                 | User requested prioritizing all products             |
+| Cart integration    | Simulated add-to-cart        | Real checkout, no cart                          | Demonstrates commerce action safely                  |
+| PRD orientation     | Implementation-first         | Pitch-only                                      | User requested implementation-focused PRD            |
 
 ## 20. Research Summary
 
@@ -410,5 +410,5 @@ The main implementation gap is runtime code: backend agent runtime, typed tool a
 
 ---
 
-*Generated: 2026-07-04*  
-*Status: Draft - ready for review before implementation planning*
+_Generated: 2026-07-04_  
+_Status: Draft - ready for review before implementation planning_

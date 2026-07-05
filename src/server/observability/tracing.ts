@@ -1,21 +1,21 @@
-type TraceMetadata = Record<string, unknown>
+type TraceMetadata = Record<string, unknown>;
 
 type TraceEvent = {
-  name: string
-  input?: unknown
-  output?: unknown
-  metadata?: TraceMetadata
-  error?: unknown
-}
+  name: string;
+  input?: unknown;
+  output?: unknown;
+  metadata?: TraceMetadata;
+  error?: unknown;
+};
 
 export async function traceOperation<T>(
-  event: Omit<TraceEvent, 'output' | 'error'>,
-  operation: () => Promise<T>
+  event: Omit<TraceEvent, "output" | "error">,
+  operation: () => Promise<T>,
 ): Promise<T> {
-  const startedAt = Date.now()
+  const startedAt = Date.now();
 
   try {
-    const output = await operation()
+    const output = await operation();
     await recordTrace({
       ...event,
       output,
@@ -23,8 +23,8 @@ export async function traceOperation<T>(
         ...event.metadata,
         latencyMs: Date.now() - startedAt,
       },
-    })
-    return output
+    });
+    return output;
   } catch (error) {
     await recordTrace({
       ...event,
@@ -33,13 +33,13 @@ export async function traceOperation<T>(
         ...event.metadata,
         latencyMs: Date.now() - startedAt,
       },
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
 async function recordTrace(_event: TraceEvent): Promise<void> {
-  void _event
+  void _event;
   // Langfuse is wired through env in production. Tests and local dev should not fail
   // when tracing credentials are absent, so this function is intentionally best-effort.
 }

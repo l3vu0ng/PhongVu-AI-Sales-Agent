@@ -1,52 +1,62 @@
-import type { CartItem, Evidence, Product, Promotion } from '@/core/types'
-import type { CommerceAdapter } from '@/lib/supabase/adapter'
-import { createSearchProductsTool } from './tools/searchProductsTool'
-import { createRecommendProductsTool } from './tools/recommendProductsTool'
-import { createCompareProductsTool } from './tools/compareProductsTool'
-import { createAddToCartTool } from './tools/cartTools'
-import { createGetProductDetailsTool, createCheckPriceTool, createCheckStockTool, createGetPromotionsTool } from './tools/productInfoTools'
-import { createRecordEventTool, createHandoffToHumanTool, createRagKnowledgeSearchTool, type RagRetriever } from './tools/systemTools'
-import { createScrapeCompetitorPriceTool } from './tools/zenrows'
+import type { CartItem, Evidence, Product, Promotion } from "@/core/types";
+import type { CommerceAdapter } from "@/lib/supabase/adapter";
+import { createSearchProductsTool } from "./tools/searchProductsTool";
+import { createRecommendProductsTool } from "./tools/recommendProductsTool";
+import { createCompareProductsTool } from "./tools/compareProductsTool";
+import { createAddToCartTool } from "./tools/cartTools";
+import {
+  createGetProductDetailsTool,
+  createCheckPriceTool,
+  createCheckStockTool,
+  createGetPromotionsTool,
+} from "./tools/productInfoTools";
+import {
+  createRecordEventTool,
+  createHandoffToHumanTool,
+  createRagKnowledgeSearchTool,
+  type RagRetriever,
+} from "./tools/systemTools";
+import { createScrapeCompetitorPriceTool } from "./tools/zenrows";
 
 export type ToolName =
-  | 'search_products'
-  | 'get_product_details'
-  | 'compare_products'
-  | 'check_price'
-  | 'check_stock'
-  | 'get_promotions'
-  | 'recommend_products'
-  | 'add_to_cart'
-  | 'record_event'
-  | 'handoff_to_human'
-  | 'rag_knowledge_search'
-  | 'scrape_competitor_prices'
+  | "search_products"
+  | "get_product_details"
+  | "compare_products"
+  | "check_price"
+  | "check_stock"
+  | "get_promotions"
+  | "recommend_products"
+  | "add_to_cart"
+  | "record_event"
+  | "handoff_to_human"
+  | "rag_knowledge_search"
+  | "scrape_competitor_prices";
 
 export type AgentTool<TInput = Record<string, unknown>, TOutput = unknown> = {
-  name: ToolName
-  description: string
-  execute: (input: TInput) => Promise<TOutput>
-  requiresConfirmation?: boolean
-}
+  name: ToolName;
+  description: string;
+  execute: (input: TInput) => Promise<TOutput>;
+  requiresConfirmation?: boolean;
+};
 
-export type AgentToolRegistry = Record<ToolName, AgentTool>
+export type AgentToolRegistry = Record<ToolName, AgentTool>;
 
 type CommerceForTools = Pick<
   CommerceAdapter,
-  | 'searchProducts'
-  | 'getProductById'
-  | 'checkProductPrice'
-  | 'checkProductStock'
-  | 'getActivePromotions'
-  | 'addToCart'
-  | 'recordEvent'
->
+  | "searchProducts"
+  | "getProductById"
+  | "checkProductPrice"
+  | "checkProductStock"
+  | "getActivePromotions"
+  | "addToCart"
+  | "recordEvent"
+>;
 
 export function createToolRegistry(params: {
-  commerce: CommerceForTools
-  ragRetriever?: RagRetriever
+  commerce: CommerceForTools;
+  ragRetriever?: RagRetriever;
 }): AgentToolRegistry {
-  const { commerce, ragRetriever } = params
+  const { commerce, ragRetriever } = params;
 
   return {
     search_products: createSearchProductsTool({ commerce }),
@@ -61,12 +71,7 @@ export function createToolRegistry(params: {
     handoff_to_human: createHandoffToHumanTool(commerce),
     rag_knowledge_search: createRagKnowledgeSearchTool(ragRetriever),
     scrape_competitor_prices: createScrapeCompetitorPriceTool() as AgentTool,
-  }
+  };
 }
 
-export type {
-  CartItem,
-  Evidence,
-  Product,
-  Promotion,
-}
+export type { CartItem, Evidence, Product, Promotion };

@@ -9,10 +9,12 @@
 The project is still documentation/spec-first. No application code has been scaffolded yet.
 
 Primary artifacts to read instead of duplicating here:
+
 - `GEMINI.md`
 - `docs/superpowers/specs/2026-07-03-phongvu-ai-sales-agent-design.md`
 
 Current git state at handoff time:
+
 - `GEMINI.md` is untracked/modified in the working tree.
 - `docs/` is untracked and contains the design spec plus this handoff.
 - `.agent/` and `.codegraph/` are also untracked; treat them as local/generated unless the user says otherwise.
@@ -23,6 +25,7 @@ Current git state at handoff time:
 The user wanted the project to be positioned as a real consumer-capable AI sales agent, not a simple hackathon chatbot.
 
 Key decisions captured in the docs:
+
 - Agent is the core runtime, not a side chatbot.
 - Consumer buying flows must go through frontend agent hooks/client and backend Agent Runtime API.
 - Product/search/cart/stock/promotion modules are internal tool adapters, not public consumer bypass APIs.
@@ -37,6 +40,7 @@ Key decisions captured in the docs:
 ## Important Review Context
 
 The user supplied an external-style assessment comparing the problem statement with the docs. The useful takeaways were incorporated:
+
 - Clarify seamless backend integration risk.
 - Make API/feed/CSV/simulated backend modes explicit.
 - Explain auto-add-to-cart as action after confirmation for trust/safety.
@@ -48,6 +52,7 @@ The user supplied an external-style assessment comparing the problem statement w
 ## Suggested Skills
 
 For the next session, consider invoking:
+
 - `superpowers:writing-plans` if the user wants an implementation plan from the updated spec.
 - `superpowers:test-driven-development` before implementing backend/agent/tool behavior.
 - `superpowers:systematic-debugging` if scaffold/build/test failures appear.

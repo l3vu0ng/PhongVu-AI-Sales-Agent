@@ -1,28 +1,28 @@
-import { describe, expect, it, vi } from 'vitest'
-import type { CartItem, LLMProviderClient, Product } from '@/core/types'
-import { createAgentRuntime } from '@/server/agent/runtime'
+import { describe, expect, it, vi } from "vitest";
+import type { CartItem, LLMProviderClient, Product } from "@/core/types";
+import { createAgentRuntime } from "@/server/agent/runtime";
 
 const product: Product = {
-  id: '11111111-1111-4111-8111-111111111111',
-  sku: 'PV-LAP-001',
-  name: 'Laptop AI Pro 14',
-  brand: 'PhongVu',
-  category: 'Laptop',
+  id: "11111111-1111-4111-8111-111111111111",
+  sku: "PV-LAP-001",
+  name: "Laptop AI Pro 14",
+  brand: "PhongVu",
+  category: "Laptop",
   priceOriginal: 25000000,
   priceSale: 22990000,
   installmentAvailable: true,
-  specs: { cpu: 'Core Ultra 7', ram: '32GB', storage: '1TB SSD' },
-  description: 'Laptop cho AI, lap trinh va do hoa nhe.',
-  imageUrls: ['https://example.com/laptop.jpg'],
+  specs: { cpu: "Core Ultra 7", ram: "32GB", storage: "1TB SSD" },
+  description: "Laptop cho AI, lap trinh va do hoa nhe.",
+  imageUrls: ["https://example.com/laptop.jpg"],
   warrantyMonths: 24,
-  stockStatus: 'in_stock',
-  sourceUrl: 'https://phongvu.vn/p/pv-lap-001',
-  dataVersion: 'supabase-v1',
-  lastSeenAt: new Date('2026-07-04T00:00:00.000Z'),
+  stockStatus: "in_stock",
+  sourceUrl: "https://phongvu.vn/p/pv-lap-001",
+  dataVersion: "supabase-v1",
+  lastSeenAt: new Date("2026-07-04T00:00:00.000Z"),
   confidence: 0.98,
-  createdAt: new Date('2026-07-04T00:00:00.000Z'),
-  updatedAt: new Date('2026-07-04T00:00:00.000Z'),
-}
+  createdAt: new Date("2026-07-04T00:00:00.000Z"),
+  updatedAt: new Date("2026-07-04T00:00:00.000Z"),
+};
 
 function createCommerce(overrides = {}) {
   return {
@@ -31,142 +31,170 @@ function createCommerce(overrides = {}) {
     getActivePromotions: vi.fn().mockResolvedValue([]),
     getCartBySession: vi.fn().mockResolvedValue([]),
     addToCart: vi.fn().mockResolvedValue({
-      id: '22222222-2222-4222-8222-222222222222',
-      sessionId: 'session-1',
+      id: "22222222-2222-4222-8222-222222222222",
+      sessionId: "session-1",
       productId: product.id,
       quantity: 1,
-      addedAt: new Date('2026-07-04T00:00:00.000Z'),
+      addedAt: new Date("2026-07-04T00:00:00.000Z"),
     } satisfies CartItem),
     recordEvent: vi.fn().mockResolvedValue(undefined),
     addMessage: vi.fn().mockResolvedValue(undefined),
     ...overrides,
-  }
+  };
 }
 
 function createLlm(): LLMProviderClient {
   return {
     chat: vi.fn().mockResolvedValue({
-      content: 'Mau nay phu hop vi cau hinh manh, con hang va nam trong ngan sach.',
-      model: 'gemini-2.0-flash',
+      content:
+        "Mau nay phu hop vi cau hinh manh, con hang va nam trong ngan sach.",
+      model: "gemini-2.0-flash",
     }),
-  }
+  };
 }
 
-describe('agent runtime', () => {
-  it('handles greetings without calling Gemini or commerce tools', async () => {
-    const commerce = createCommerce()
-    const llm = createLlm()
-    const runtime = createAgentRuntime({ commerce, llm })
-
-    const response = await runtime.chat({ sessionId: 'session-1', message: 'xin chao' })
-
-    expect(response.message).toContain('Phong Vu')
-    expect(response.payloads[0]).toMatchObject({ type: 'message' })
-    expect(llm.chat).not.toHaveBeenCalled()
-    expect(commerce.searchProducts).not.toHaveBeenCalled()
-  })
-
-  it('searches products and returns grounded product cards for buying questions', async () => {
-    const commerce = createCommerce()
-    const llm = createLlm()
-    const runtime = createAgentRuntime({ commerce, llm })
+describe("agent runtime", () => {
+  it("handles greetings without calling Gemini or commerce tools", async () => {
+    const commerce = createCommerce();
+    const llm = createLlm();
+    const runtime = createAgentRuntime({ commerce, llm });
 
     const response = await runtime.chat({
-      sessionId: 'session-1',
-      message: 'Tu van laptop hoc AI duoi 25 trieu',
-    })
+      sessionId: "session-1",
+      message: "xin chao",
+    });
+
+    expect(response.message).toContain("Phong Vu");
+    expect(response.payloads[0]).toMatchObject({ type: "message" });
+    expect(llm.chat).not.toHaveBeenCalled();
+    expect(commerce.searchProducts).not.toHaveBeenCalled();
+  });
+
+  it("searches products and returns grounded product cards for buying questions", async () => {
+    const commerce = createCommerce();
+    const llm = createLlm();
+    const runtime = createAgentRuntime({ commerce, llm });
+
+    const response = await runtime.chat({
+      sessionId: "session-1",
+      message: "Tu van laptop hoc AI duoi 25 trieu",
+    });
 
     expect(commerce.searchProducts).toHaveBeenCalledWith(
-      expect.objectContaining({ query: 'Tu van laptop hoc AI duoi 25 trieu', priceMax: 25000000 })
-    )
+      expect.objectContaining({
+        query: "Tu van laptop hoc AI duoi 25 trieu",
+        priceMax: 25000000,
+      }),
+    );
     expect(response.payloads).toContainEqual(
       expect.objectContaining({
-        type: 'product_cards',
-        products: [expect.objectContaining({ product, reasonCodes: expect.arrayContaining(['budget_fit', 'in_stock']) })],
-      })
-    )
+        type: "product_cards",
+        products: [
+          expect.objectContaining({
+            product,
+            reasonCodes: expect.arrayContaining(["budget_fit", "in_stock"]),
+          }),
+        ],
+      }),
+    );
     expect(response.evidence[0]).toMatchObject({
-      source: 'products',
-      dataVersion: 'supabase-v1',
-    })
-  })
+      source: "products",
+      dataVersion: "supabase-v1",
+    });
+  });
 
-  it('returns handoff instead of inventing facts when no product data exists', async () => {
-    const commerce = createCommerce({ searchProducts: vi.fn().mockResolvedValue([]) })
-    const runtime = createAgentRuntime({ commerce, llm: createLlm() })
-
-    const response = await runtime.chat({ sessionId: 'session-1', message: 'Co may nao duoi 5 trieu?' })
-
-    expect(response.payloads[0]).toMatchObject({ type: 'handoff' })
-    expect(response.message).toContain('khong co du lieu')
-  })
-
-  it('asks for confirmation before add-to-cart and does not mutate cart in chat', async () => {
-    const commerce = createCommerce()
-    const runtime = createAgentRuntime({ commerce, llm: createLlm() })
+  it("returns handoff instead of inventing facts when no product data exists", async () => {
+    const commerce = createCommerce({
+      searchProducts: vi.fn().mockResolvedValue([]),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
 
     const response = await runtime.chat({
-      sessionId: 'session-1',
+      sessionId: "session-1",
+      message: "Co may nao duoi 5 trieu?",
+    });
+
+    expect(response.payloads[0]).toMatchObject({ type: "handoff" });
+    expect(response.message).toContain("khong co du lieu");
+  });
+
+  it("asks for confirmation before add-to-cart and does not mutate cart in chat", async () => {
+    const commerce = createCommerce();
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    const response = await runtime.chat({
+      sessionId: "session-1",
       message: `Them san pham ${product.id} vao gio hang`,
-    })
+    });
 
     expect(response.payloads[0]).toMatchObject({
-      type: 'action_confirmation',
-      action: { type: 'add_to_cart', productId: product.id, quantity: 1 },
-    })
-    expect(commerce.addToCart).not.toHaveBeenCalled()
-  })
+      type: "action_confirmation",
+      action: { type: "add_to_cart", productId: product.id, quantity: 1 },
+    });
+    expect(commerce.addToCart).not.toHaveBeenCalled();
+  });
 
   // --- EDGE CASES ---
 
-  it('falls back to secondary LLM if primary LLM fails', async () => {
-    const commerce = createCommerce()
+  it("falls back to secondary LLM if primary LLM fails", async () => {
+    const commerce = createCommerce();
     const primaryLlm = {
-      chat: vi.fn().mockRejectedValue(new Error('Primary LLM timeout or 500 error')),
-    }
+      chat: vi
+        .fn()
+        .mockRejectedValue(new Error("Primary LLM timeout or 500 error")),
+    };
     const fallbackLlm = {
       chat: vi.fn().mockResolvedValue({
-        content: 'Fallback response from Mimo',
-        model: 'mimo-v2.5pr',
+        content: "Fallback response from Mimo",
+        model: "mimo-v2.5pr",
       }),
-    }
-    const runtime = createAgentRuntime({ commerce, llm: primaryLlm, fallbackLlm })
+    };
+    const runtime = createAgentRuntime({
+      commerce,
+      llm: primaryLlm,
+      fallbackLlm,
+    });
 
     const response = await runtime.chat({
-      sessionId: 'session-1',
-      message: 'Tu van laptop hoc AI duoi 25 trieu',
-    })
+      sessionId: "session-1",
+      message: "Tu van laptop hoc AI duoi 25 trieu",
+    });
 
-    expect(primaryLlm.chat).toHaveBeenCalled()
-    expect(fallbackLlm.chat).toHaveBeenCalled()
-    expect(response.message).toContain('Fallback response')
-  })
+    expect(primaryLlm.chat).toHaveBeenCalled();
+    expect(fallbackLlm.chat).toHaveBeenCalled();
+    expect(response.message).toContain("Fallback response");
+  });
 
-  it('handles empty or whitespace-only input safely', async () => {
-    const commerce = createCommerce()
-    const llm = createLlm()
-    const runtime = createAgentRuntime({ commerce, llm })
+  it("handles empty or whitespace-only input safely", async () => {
+    const commerce = createCommerce();
+    const llm = createLlm();
+    const runtime = createAgentRuntime({ commerce, llm });
 
-    const response = await runtime.chat({ sessionId: 'session-1', message: '   \n  ' })
-    
+    const response = await runtime.chat({
+      sessionId: "session-1",
+      message: "   \n  ",
+    });
+
     // Intent router should probably classify empty as unknown or greeting
-    expect(llm.chat).not.toHaveBeenCalled()
-    expect(response.payloads[0].type).toBe('message')
-  })
+    expect(llm.chat).not.toHaveBeenCalled();
+    expect(response.payloads[0].type).toBe("message");
+  });
 
-  it('handles tool execution failures safely without crashing', async () => {
+  it("handles tool execution failures safely without crashing", async () => {
     const commerce = createCommerce({
-      searchProducts: vi.fn().mockRejectedValue(new Error('Supabase connection error')),
-    })
-    const llm = createLlm()
-    const runtime = createAgentRuntime({ commerce, llm })
+      searchProducts: vi
+        .fn()
+        .mockRejectedValue(new Error("Supabase connection error")),
+    });
+    const llm = createLlm();
+    const runtime = createAgentRuntime({ commerce, llm });
 
     const response = await runtime.chat({
-      sessionId: 'session-1',
-      message: 'Tim laptop sinh vien',
-    })
+      sessionId: "session-1",
+      message: "Tim laptop sinh vien",
+    });
 
     // It should handoff or return a safe error message, not crash
-    expect(response.payloads[0].type).toBe('handoff')
-  })
-})
+    expect(response.payloads[0].type).toBe("handoff");
+  });
+});
