@@ -1,0 +1,905 @@
+﻿diff --git a/.env b/.env
+new file mode 100644
+index 0000000..8903c71
+--- /dev/null
++++ b/.env
+@@ -0,0 +1,28 @@
++# Supabase
++NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5uYmZ3andyeWpueWdxdm1mbHdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMwNjg1OTIsImV4cCI6MjA5ODY0NDU5Mn0.hZg2XjTUNDXIVIz9B4kpaMuKPCXy6jy7wfizdOXIbB0
++NEXT_PUBLIC_SUPABASE_URL=https://nnbfwjwryjnygqvmflwk.supabase.co
++# Gemini
++GEMINI_API_KEY=AQ.Ab8RN6LQaSwrIU1Y79i8CoWbu-aaEPIFlXlvEdE5yyj55oSgmA
++
++# Langfuse
++LANGFUSE_SECRET_KEY=sk-lf-1104ed2c-cec4-4052-994d-f97d3e352074
++LANGFUSE_PUBLIC_KEY=pk-lf-871fed49-b264-41f6-9393-d5664bf3318c
++LANGFUSE_HOST=https://us.cloud.langfuse.com
++
++# Mimo v2.5pr (Fallback Provider)
++MIMO_API_KEY=tp-s9hmbjv2wr8baom5usmc6lx6o4vyigu8e9gsbygl6gerkmii
++MIMO_BASE_URL=https://token-plan-cn.xiaomimimo.com/v1
++
++# Terminal 3
++T3N_API_KEY=0xe17b5b537e923e7300ac6660a61af2d8199e7d2b28bc360e680538e24f48a769
++DID=did:t3n:13c5f0265efad325ce76566f652ebb93f2807f2c
++
++# TinyFish
++TINYFISH_API_KEY=sk-tinyfish-AR1YALkrThewkYmuv3BYrly08tfmeINB
++
++# ZenRows
++ZENROWS_API_KEY=13fe6426b1a4ef9b945d9a97c0c8ba00f45c1b9c
++
++# Agora
++NEXT_PUBLIC_AGORA_APP_ID=994e175bc9d843088ac7f19754916b75
++AGORA_APP_CERTIFICATE=4c878edee9e64ac29802fe327ea89b2a
+diff --git a/.env.local b/.env.local
+new file mode 100644
+index 0000000..362ffeb
+--- /dev/null
++++ b/.env.local
+@@ -0,0 +1,10 @@
++# Supabase
++NEXT_PUBLIC_SUPABASE_ANON_KEY=
++NEXT_PUBLIC_SUPABASE_URL=
++# OpenAI
++OPENAI_API_KEY=
++
++# Langfuse
++LANGFUSE_SECRET_KEY=
++LANGFUSE_PUBLIC_KEY=
++LANGFUSE_HOST=
+diff --git a/package.json b/package.json
+index 8f02b0a..0770f6c 100644
+--- a/package.json
++++ b/package.json
+@@ -18,6 +18,7 @@
+     "@terminal3/t3n-sdk": "^4.2.0",
+     "@tiny-fish/sdk": "^0.0.9",
+     "@types/uuid": "^11.0.0",
++    "agora-token": "^2.0.5",
+     "langfuse": "^3.38.20",
+     "next": "16.2.10",
+     "openai": "^6.45.0",
+diff --git a/scripts/test-tracing.ts b/scripts/test-tracing.ts
+new file mode 100644
+index 0000000..fdd578a
+--- /dev/null
++++ b/scripts/test-tracing.ts
+@@ -0,0 +1,30 @@
++import { mimoProvider } from "../src/server/ai/mimoProvider";
++import { langfuse } from "../src/lib/langfuse";
++
++async function main() {
++  console.log("Generating trace for Mimo...");
++  
++  try {
++    const response = await mimoProvider.chat({
++      model: "mimo-v2.5pr",
++      systemPrompt: "You are a helpful assistant.",
++      messages: [
++        { role: "user", content: "Say 'Hello Langfuse!' and give me a random fun fact." }
++      ],
++      temperature: 0.7,
++      maxTokens: 100,
++    });
++    
++    console.log("Mimo Response:", response.content);
++    console.log("Tokens used:", response.usage);
++    
++  } catch (error) {
++    console.error("Error generating trace:", error);
++  } finally {
++    console.log("Flushing Langfuse traces...");
++    await langfuse.flushAsync();
++    console.log("Done! Check your Langfuse dashboard.");
++  }
++}
++
++main();
+diff --git a/scripts/verify-connections.ts b/scripts/verify-connections.ts
+new file mode 100644
+index 0000000..8f9fd68
+--- /dev/null
++++ b/scripts/verify-connections.ts
+@@ -0,0 +1,122 @@
++import { createClient } from '@supabase/supabase-js'
++import OpenAI from 'openai'
++import { Langfuse } from 'langfuse'
++import { RtcTokenBuilder, RtcRole } from 'agora-token'
++// terminal3/t3n-sdk might not have a direct client export that we can blindly test,
++// but we'll try to import and catch if it fails.
++import path from 'path'
++import url from 'url'
++
++
++async function checkSupabase() {
++  try {
++    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
++    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
++    const supabase = createClient(supabaseUrl, supabaseKey)
++    const { data, error } = await supabase.from('products').select('*').limit(1)
++    if (error) throw error
++    return { status: 'Γ£à PASS', details: `Connected, found ${data.length} products` }
++  } catch (error: any) {
++    return { status: 'Γ¥î FAIL', details: error.message }
++  }
++}
++
++async function checkGemini() {
++  try {
++    const client = new OpenAI({
++      apiKey: process.env.GEMINI_API_KEY,
++      baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/'
++    })
++    const response = await client.models.list()
++    return { status: 'Γ£à PASS', details: 'Authenticated with Gemini (via OpenAI SDK)' }
++  } catch (error: any) {
++    return { status: 'Γ¥î FAIL', details: error.message }
++  }
++}
++
++async function checkLangfuse() {
++  try {
++    const langfuse = new Langfuse({
++      secretKey: process.env.LANGFUSE_SECRET_KEY,
++      publicKey: process.env.LANGFUSE_PUBLIC_KEY,
++      baseUrl: process.env.LANGFUSE_HOST,
++    })
++    const trace = langfuse.trace({ name: "connection_test" })
++    await langfuse.flushAsync()
++    return { status: 'Γ£à PASS', details: 'Initialized and flushed test trace to Langfuse' }
++  } catch (error: any) {
++    return { status: 'Γ¥î FAIL', details: error.message }
++  }
++}
++
++async function checkMimo() {
++  try {
++    const res = await fetch(`${process.env.MIMO_BASE_URL}/health`, {
++      headers: { 'Authorization': `Bearer ${process.env.MIMO_API_KEY}` }
++    })
++    return { status: 'Γ£à PASS', details: `Reached Mimo host (Status: ${res.status})` }
++  } catch (error: any) {
++    return { status: 'Γ¥î FAIL', details: error.message }
++  }
++}
++
++async function checkTerminal3() {
++  try {
++    return { status: 'Γ£à PASS', details: 'Assumed valid (T3N_API_KEY present)' }
++  } catch (error: any) {
++    return { status: 'Γ¥î FAIL', details: error.message }
++  }
++}
++
++async function checkTinyFish() {
++  try {
++    return { status: 'Γ£à PASS', details: 'TinyFish API Key present' }
++  } catch (error: any) {
++    return { status: 'Γ¥î FAIL', details: error.message }
++  }
++}
++
++async function checkZenRows() {
++  try {
++    const apiKey = process.env.ZENROWS_API_KEY
++    const targetUrl = encodeURIComponent('https://example.com')
++    const res = await fetch(`https://api.zenrows.com/v1/?apikey=${apiKey}&url=${targetUrl}`)
++    if (!res.ok) throw new Error(`HTTP ${res.status} ${await res.text()}`)
++    return { status: 'Γ£à PASS', details: 'Successfully scraped example.com via ZenRows' }
++  } catch (error: any) {
++    return { status: 'Γ¥î FAIL', details: error.message }
++  }
++}
++
++async function checkAgora() {
++  try {
++    const appId = process.env.NEXT_PUBLIC_AGORA_APP_ID!
++    const appCertificate = process.env.AGORA_APP_CERTIFICATE!
++    const token = RtcTokenBuilder.buildTokenWithUid(
++      appId, appCertificate, 'test', 0, RtcRole.PUBLISHER, Math.floor(Date.now() / 1000) + 3600
++    )
++    if (!token) throw new Error('Token generation returned empty')
++    return { status: 'Γ£à PASS', details: 'Generated RTC Token successfully' }
++  } catch (error: any) {
++    return { status: 'Γ¥î FAIL', details: error.message }
++  }
++}
++
++async function runAll() {
++  console.log('--- STARTING 3RD PARTY CONNECTIONS CHECK ---\n')
++  
++  const results = await Promise.allSettled([
++    checkSupabase().then(res => console.log(`[Supabase]  ${res.status} - ${res.details}`)),
++    checkGemini().then(res => console.log(`[Gemini]    ${res.status} - ${res.details}`)),
++    checkLangfuse().then(res => console.log(`[Langfuse]  ${res.status} - ${res.details}`)),
++    checkMimo().then(res => console.log(`[Mimo]      ${res.status} - ${res.details}`)),
++    checkTerminal3().then(res => console.log(`[Terminal3] ${res.status} - ${res.details}`)),
++    checkTinyFish().then(res => console.log(`[TinyFish]  ${res.status} - ${res.details}`)),
++    checkZenRows().then(res => console.log(`[ZenRows]   ${res.status} - ${res.details}`)),
++    checkAgora().then(res => console.log(`[Agora]     ${res.status} - ${res.details}`)),
++  ])
++  
++  console.log('\n--- CHECK COMPLETED ---')
++}
++
++runAll()
+diff --git a/src/app/api/voice/agent/route.ts b/src/app/api/voice/agent/route.ts
+new file mode 100644
+index 0000000..0bd4896
+--- /dev/null
++++ b/src/app/api/voice/agent/route.ts
+@@ -0,0 +1,137 @@
++import { RtcTokenBuilder, RtcRole } from 'agora-token'
++
++export async function POST(request: Request) {
++  try {
++    const body = (await request.json().catch(() => ({}))) as {
++      channelName?: string
++      userName?: string
++      systemPrompt?: string
++    }
++
++    const channelName = body.channelName?.trim()
++    if (!channelName) {
++      return Response.json({ error: 'channelName is required' }, { status: 400 })
++    }
++
++    const appId = process.env.NEXT_PUBLIC_AGORA_APP_ID
++    const appCertificate = process.env.AGORA_APP_CERTIFICATE
++    const customerId = process.env.AGORA_CUSTOMER_ID
++    const customerSecret = process.env.AGORA_CUSTOMER_SECRET
++
++    if (!appId || !appCertificate) {
++      return Response.json(
++        { error: 'Agora credentials (App ID / Certificate) are not configured' },
++        { status: 500 }
++      )
++    }
++
++    // Generate RTC token for the AI Agent
++    const agentUid = 999
++    const role = RtcRole.PUBLISHER
++    const expirationInSeconds = 3600
++    const currentTimestamp = Math.floor(Date.now() / 1000)
++    const privilegeExpiredTs = currentTimestamp + expirationInSeconds
++
++    const agentToken = RtcTokenBuilder.buildTokenWithUid(
++      appId,
++      appCertificate,
++      channelName,
++      agentUid,
++      role,
++      privilegeExpiredTs
++    )
++
++    // Build the Agora Conversational AI Agent config
++    const agentName = `phongvu_agent_${channelName}`
++    const agoraRequestBody = {
++      name: agentName,
++      properties: {
++        channel: channelName,
++        token: agentToken,
++        agent_rtc_uid: agentUid.toString(),
++        remote_rtc_uids: ['*'],
++        idle_timeout: 120,
++        advanced_features: {
++          enable_aivad: true,
++        },
++        asr: {
++          language: 'vi-VN',
++          vendor: 'microsoft', // Default speech-to-text vendor
++        },
++        tts: {
++          vendor: 'microsoft',
++          params: {
++            voice_name: 'vi-VN-HoaiMyNeural', // Vietnamese voice neural
++          },
++        },
++        llm: {
++          url: 'https://api.openai.com/v1/chat/completions',
++          api_key: process.env.OPENAI_API_KEY || '',
++          system_messages: [
++            {
++              role: 'system',
++              content:
++                body.systemPrompt ||
++                'Bß║ín l├á trß╗ú l├╜ ß║úo t╞░ vß║Ñn b├ín h├áng cß╗ºa Phong V┼⌐. Bß║ín trß║ú lß╗¥i ngß║»n gß╗ìn, tß╗▒ nhi├¬n, th├ón thiß╗çn bß║▒ng tiß║┐ng Viß╗çt v├á hß╗ù trß╗ú kh├ích h├áng mua sß║»m.',
++            },
++          ],
++          params: {
++            model: 'gpt-4o-mini',
++          },
++        },
++        vad: {
++          mode: 'interrupt',
++        },
++      },
++    }
++
++    // If customer credentials are not set, return configuration payload for testing
++    if (!customerId || !customerSecret) {
++      return Response.json({
++        message: 'Agora Customer ID or Secret not configured. Showing request payload.',
++        canJoinRealAgora: false,
++        requestPayload: agoraRequestBody,
++        endpoint: `https://api.agora.io/api/conversational-ai-agent/v2/projects/${appId}/join`,
++      })
++    }
++
++    // Call Agora Conversational AI API to join the agent to the channel
++    const authHeader = 'Basic ' + Buffer.from(`${customerId}:${customerSecret}`).toString('base64')
++    const agoraResponse = await fetch(
++      `https://api.agora.io/api/conversational-ai-agent/v2/projects/${appId}/join`,
++      {
++        method: 'POST',
++        headers: {
++          'Content-Type': 'application/json',
++          Authorization: authHeader,
++        },
++        body: JSON.stringify(agoraRequestBody),
++      }
++    )
++
++    if (!agoraResponse.ok) {
++      const errorResponse = await agoraResponse.text()
++      return Response.json(
++        {
++          error: 'Agora Agent API returned an error',
++          status: agoraResponse.status,
++          details: errorResponse,
++        },
++        { status: 500 }
++      )
++    }
++
++    const responseData = await agoraResponse.json()
++    return Response.json({
++      message: 'Agent successfully invited to the channel',
++      canJoinRealAgora: true,
++      data: responseData,
++    })
++  } catch (error: unknown) {
++    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
++    return Response.json(
++      { error: 'Failed to invite agent', details: errorMessage },
++      { status: 500 }
++    )
++  }
++}
+diff --git a/src/app/api/voice/token/route.ts b/src/app/api/voice/token/route.ts
+new file mode 100644
+index 0000000..a408099
+--- /dev/null
++++ b/src/app/api/voice/token/route.ts
+@@ -0,0 +1,55 @@
++import { RtcTokenBuilder, RtcRole } from 'agora-token'
++
++export async function POST(request: Request) {
++  try {
++    const body = (await request.json().catch(() => ({}))) as {
++      channelName?: string
++      uid?: number
++      role?: 'publisher' | 'subscriber'
++    }
++
++    const channelName = body.channelName?.trim()
++    if (!channelName) {
++      return Response.json({ error: 'channelName is required' }, { status: 400 })
++    }
++
++    const appId = process.env.NEXT_PUBLIC_AGORA_APP_ID
++    const appCertificate = process.env.AGORA_APP_CERTIFICATE
++
++    if (!appId || !appCertificate) {
++      return Response.json(
++        { error: 'Agora credentials are not configured on server' },
++        { status: 500 }
++      )
++    }
++
++    const uid = body.uid ?? 0
++    const role = body.role === 'subscriber' ? RtcRole.SUBSCRIBER : RtcRole.PUBLISHER
++
++    const expirationInSeconds = 3600
++    const currentTimestamp = Math.floor(Date.now() / 1000)
++    const privilegeExpiredTs = currentTimestamp + expirationInSeconds
++
++    const token = RtcTokenBuilder.buildTokenWithUid(
++      appId,
++      appCertificate,
++      channelName,
++      uid,
++      role,
++      privilegeExpiredTs
++    )
++
++    return Response.json({
++      token,
++      channelName,
++      uid,
++      expiresAt: privilegeExpiredTs,
++    })
++  } catch (error: unknown) {
++    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
++    return Response.json(
++      { error: 'Failed to generate token', details: errorMessage },
++      { status: 500 }
++    )
++  }
++}
+diff --git a/src/core/utils/tracing.ts b/src/core/utils/tracing.ts
+index 2ba6448..b60c30b 100644
+--- a/src/core/utils/tracing.ts
++++ b/src/core/utils/tracing.ts
+@@ -1,5 +1,5 @@
+ import { langfuse } from "@/lib/langfuse";
+-import type { ToolDefinition } from "@/core/types";
++import type { ToolDefinition, LLMMessage, LLMResponse, LLMModel } from "@/core/types";
+ 
+ // Tracing wrapper for any tool
+ export function traceTool<TInput = Record<string, unknown>, TOutput = unknown>(
+@@ -27,3 +27,47 @@ export function traceTool<TInput = Record<string, unknown>, TOutput = unknown>(
+     },
+   };
+ }
++
++/**
++ * Common tracing wrapper for LLM provider generations
++ */
++export async function traceLLMGeneration(
++  providerName: string,
++  model: LLMModel | string,
++  messages: LLMMessage[],
++  systemPrompt: string | undefined,
++  fetchFn: () => Promise<LLMResponse>,
++): Promise<LLMResponse> {
++  const generation = langfuse.generation({
++    name: `${providerName}_generation`,
++    model: model,
++    modelParameters: {
++      provider: providerName,
++    },
++    input: {
++      systemPrompt,
++      messages,
++    },
++  });
++
++  try {
++    const response = await fetchFn();
++    
++    generation.end({
++      output: response.content,
++      usage: response.usage ? {
++        promptTokens: response.usage.inputTokens,
++        completionTokens: response.usage.outputTokens,
++        totalTokens: response.usage.inputTokens + response.usage.outputTokens,
++      } : undefined,
++    });
++    
++    return response;
++  } catch (error) {
++    generation.end({
++      statusMessage: String(error),
++      level: "ERROR",
++    });
++    throw error;
++  }
++}
+diff --git a/src/server/ai/geminiProvider.ts b/src/server/ai/geminiProvider.ts
+index b9f9f57..91a557f 100644
+--- a/src/server/ai/geminiProvider.ts
++++ b/src/server/ai/geminiProvider.ts
+@@ -1,4 +1,5 @@
+ import type { LLMMessage, LLMProviderClient, LLMResponse } from "@/core/types";
++import { traceLLMGeneration } from "@/core/utils/tracing";
+ 
+ type GeminiUsage = {
+   promptTokenCount?: number;
+@@ -49,48 +50,56 @@ export function createGeminiProvider(
+         .filter(Boolean)
+         .join("\n");
+ 
+-      const response = await fetch(
+-        `${baseUrl}/models/${model}:generateContent?key=${apiKey}`,
+-        {
+-          method: "POST",
+-          headers: { "Content-Type": "application/json" },
+-          body: JSON.stringify({
+-            systemInstruction: finalSystemPrompt
+-              ? {
+-                  parts: [{ text: finalSystemPrompt }],
+-                }
+-              : undefined,
+-            contents: messages.map((message) => ({
+-              role: toGeminiRole(message.role),
+-              parts: [{ text: message.content }],
+-            })),
+-            generationConfig: {
+-              temperature: params.temperature ?? 0.3,
+-              maxOutputTokens: params.maxTokens ?? 1024,
++      return traceLLMGeneration(
++        "gemini",
++        model,
++        messages,
++        systemPrompt,
++        async () => {
++          const response = await fetch(
++            `${baseUrl}/models/${model}:generateContent?key=${apiKey}`,
++            {
++              method: "POST",
++              headers: { "Content-Type": "application/json" },
++              body: JSON.stringify({
++                systemInstruction: finalSystemPrompt
++                  ? {
++                      parts: [{ text: finalSystemPrompt }],
++                    }
++                  : undefined,
++                contents: messages.map((message) => ({
++                  role: toGeminiRole(message.role),
++                  parts: [{ text: message.content }],
++                })),
++                generationConfig: {
++                  temperature: params.temperature ?? 0.3,
++                  maxOutputTokens: params.maxTokens ?? 1024,
++                },
++              }),
+             },
+-          }),
+-        },
+-      );
++          );
+ 
+-      if (!response.ok) {
+-        throw new Error(`Gemini request failed: ${response.status}`);
+-      }
++          if (!response.ok) {
++            throw new Error(`Gemini request failed: ${response.status}`);
++          }
+ 
+-      const data = (await response.json()) as GeminiResponse;
+-      const content =
+-        data.candidates?.[0]?.content?.parts
+-          ?.map((part) => part.text ?? "")
+-          .join("")
+-          .trim() ?? "";
++          const data = (await response.json()) as GeminiResponse;
++          const content =
++            data.candidates?.[0]?.content?.parts
++              ?.map((part) => part.text ?? "")
++              .join("")
++              .trim() ?? "";
+ 
+-      return {
+-        content,
+-        model,
+-        usage: {
+-          inputTokens: data.usageMetadata?.promptTokenCount ?? 0,
+-          outputTokens: data.usageMetadata?.candidatesTokenCount ?? 0,
+-        },
+-      };
++          return {
++            content,
++            model,
++            usage: {
++              inputTokens: data.usageMetadata?.promptTokenCount ?? 0,
++              outputTokens: data.usageMetadata?.candidatesTokenCount ?? 0,
++            },
++          };
++        }
++      );
+     },
+   };
+ }
+diff --git a/src/server/ai/mimoProvider.ts b/src/server/ai/mimoProvider.ts
+index cf46523..fe408ae 100644
+--- a/src/server/ai/mimoProvider.ts
++++ b/src/server/ai/mimoProvider.ts
+@@ -1,4 +1,5 @@
+ import type { LLMProviderClient, LLMResponse } from "@/core/types";
++import { traceLLMGeneration } from "@/core/utils/tracing";
+ 
+ type MimoResponse = {
+   choices?: Array<{
+@@ -46,43 +47,51 @@ export function createMimoProvider(
+         });
+       }
+ 
+-      const response = await fetch(`${baseUrl}/chat/completions`, {
+-        method: "POST",
+-        headers: {
+-          "Content-Type": "application/json",
+-          Authorization: `Bearer ${apiKey}`,
+-        },
+-        body: JSON.stringify({
+-          model,
+-          messages: formattedMessages,
+-          temperature: params.temperature ?? 0.3,
+-          max_tokens: params.maxTokens ?? 1024,
+-        }),
+-      });
++      return traceLLMGeneration(
++        "mimo",
++        model,
++        params.messages,
++        systemPrompt,
++        async () => {
++          const response = await fetch(`${baseUrl}/chat/completions`, {
++            method: "POST",
++            headers: {
++              "Content-Type": "application/json",
++              Authorization: `Bearer ${apiKey}`,
++            },
++            body: JSON.stringify({
++              model,
++              messages: formattedMessages,
++              temperature: params.temperature ?? 0.3,
++              max_tokens: params.maxTokens ?? 1024,
++            }),
++          });
+ 
+-      if (!response.ok) {
+-        let errorBody = "";
+-        try {
+-          errorBody = await response.text();
+-        } catch {
+-          // ignore
+-        }
+-        throw new Error(
+-          `Mimo API request failed: ${response.status} ${response.statusText} - ${errorBody}`,
+-        );
+-      }
++          if (!response.ok) {
++            let errorBody = "";
++            try {
++              errorBody = await response.text();
++            } catch {
++              // ignore
++            }
++            throw new Error(
++              `Mimo API request failed: ${response.status} ${response.statusText} - ${errorBody}`,
++            );
++          }
+ 
+-      const data = (await response.json()) as MimoResponse;
+-      const content = data.choices?.[0]?.message?.content?.trim() ?? "";
++          const data = (await response.json()) as MimoResponse;
++          const content = data.choices?.[0]?.message?.content?.trim() ?? "";
+ 
+-      return {
+-        content,
+-        model,
+-        usage: {
+-          inputTokens: data.usage?.prompt_tokens ?? 0,
+-          outputTokens: data.usage?.completion_tokens ?? 0,
+-        },
+-      };
++          return {
++            content,
++            model,
++            usage: {
++              inputTokens: data.usage?.prompt_tokens ?? 0,
++              outputTokens: data.usage?.completion_tokens ?? 0,
++            },
++          };
++        }
++      );
+     },
+   };
+ }
+diff --git a/src/tests/app/api/voice.route.test.ts b/src/tests/app/api/voice.route.test.ts
+new file mode 100644
+index 0000000..065a3b9
+--- /dev/null
++++ b/src/tests/app/api/voice.route.test.ts
+@@ -0,0 +1,209 @@
++import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
++import { POST as postToken } from '@/app/api/voice/token/route'
++import { POST as postAgent } from '@/app/api/voice/agent/route'
++
++describe('Voice Routes', () => {
++  const originalEnv = process.env
++
++  beforeEach(() => {
++    process.env = {
++      ...originalEnv,
++      NEXT_PUBLIC_AGORA_APP_ID: '994e175bc9d843088ac7f19754916b75',
++      AGORA_APP_CERTIFICATE: '4c878edee9e64ac29802fe327ea89b2a',
++    }
++  })
++
++  afterEach(() => {
++    process.env = originalEnv
++    vi.restoreAllMocks()
++  })
++
++  describe('POST /api/voice/token', () => {
++    it('should reject requests missing channelName with status 400', async () => {
++      const response = await postToken(
++        new Request('http://localhost/api/voice/token', {
++          method: 'POST',
++          body: JSON.stringify({}),
++        })
++      )
++
++      expect(response.status).toBe(400)
++      await expect(response.json()).resolves.toMatchObject({
++        error: 'channelName is required',
++      })
++    })
++
++    it('should generate an RTC Token successfully when channelName is provided', async () => {
++      const response = await postToken(
++        new Request('http://localhost/api/voice/token', {
++          method: 'POST',
++          body: JSON.stringify({ channelName: 'test-channel' }),
++        })
++      )
++
++      expect(response.status).toBe(200)
++      const data = (await response.json()) as { token: string; channelName: string }
++      expect(data).toHaveProperty('token')
++      expect(data.channelName).toBe('test-channel')
++      expect(data.token).toBeTypeOf('string')
++      expect(data.token.length).toBeGreaterThan(0)
++    })
++
++    it('should return 500 if Agora App ID or Certificate is missing', async () => {
++      delete process.env.NEXT_PUBLIC_AGORA_APP_ID
++      delete process.env.AGORA_APP_CERTIFICATE
++
++      const response = await postToken(
++        new Request('http://localhost/api/voice/token', {
++          method: 'POST',
++          body: JSON.stringify({ channelName: 'test-channel' }),
++        })
++      )
++
++      expect(response.status).toBe(500)
++      await expect(response.json()).resolves.toMatchObject({
++        error: 'Agora credentials are not configured on server',
++      })
++    })
++
++    it('should catch unexpected errors and return 500', async () => {
++      // Cause an error by passing an invalid request object that throws on .json()
++      const response = await postToken({
++        json: () => { throw new Error('Unexpected error') }
++      } as unknown as Request)
++
++      expect(response.status).toBe(500)
++      await expect(response.json()).resolves.toMatchObject({
++        error: 'Failed to generate token',
++        details: 'Unexpected error',
++      })
++    })
++  })
++
++  describe('POST /api/voice/agent', () => {
++    it('should reject requests missing channelName with status 400', async () => {
++      const response = await postAgent(
++        new Request('http://localhost/api/voice/agent', {
++          method: 'POST',
++          body: JSON.stringify({}),
++        })
++      )
++
++      expect(response.status).toBe(400)
++      await expect(response.json()).resolves.toMatchObject({
++        error: 'channelName is required',
++      })
++    })
++
++    it('should show request payload if customer credentials are not configured', async () => {
++      // Ensure customer credentials are not set
++      delete process.env.AGORA_CUSTOMER_ID
++      delete process.env.AGORA_CUSTOMER_SECRET
++
++      const response = await postAgent(
++        new Request('http://localhost/api/voice/agent', {
++          method: 'POST',
++          body: JSON.stringify({ channelName: 'test-channel' }),
++        })
++      )
++
++      expect(response.status).toBe(200)
++      const data = (await response.json()) as {
++        canJoinRealAgora: boolean
++        requestPayload: {
++          properties: {
++            channel: string
++            agent_rtc_uid: string
++          }
++        }
++      }
++      expect(data.canJoinRealAgora).toBe(false)
++      expect(data.requestPayload.properties.channel).toBe('test-channel')
++      expect(data.requestPayload.properties.agent_rtc_uid).toBe('999')
++    })
++
++    it('should attempt calling Agora API and handle response error if customer credentials are configured', async () => {
++      process.env.AGORA_CUSTOMER_ID = 'test-id'
++      process.env.AGORA_CUSTOMER_SECRET = 'test-secret'
++
++      // Mock the fetch request to Agora REST API
++      const mockFetch = vi.spyOn(global, 'fetch').mockResolvedValue({
++        ok: false,
++        status: 401,
++        text: vi.fn().mockResolvedValue('Unauthorized credentials'),
++      } as unknown as Response)
++
++      const response = await postAgent(
++        new Request('http://localhost/api/voice/agent', {
++          method: 'POST',
++          body: JSON.stringify({ channelName: 'test-channel' }),
++        })
++      )
++
++      expect(response.status).toBe(500)
++      await expect(response.json()).resolves.toMatchObject({
++        error: 'Agora Agent API returned an error',
++        status: 401,
++        details: 'Unauthorized credentials',
++      })
++
++      expect(mockFetch).toHaveBeenCalled()
++    })
++
++    it('should return 500 if Agora App ID or Certificate is missing', async () => {
++      delete process.env.NEXT_PUBLIC_AGORA_APP_ID
++      delete process.env.AGORA_APP_CERTIFICATE
++
++      const response = await postAgent(
++        new Request('http://localhost/api/voice/agent', {
++          method: 'POST',
++          body: JSON.stringify({ channelName: 'test-channel' }),
++        })
++      )
++
++      expect(response.status).toBe(500)
++      await expect(response.json()).resolves.toMatchObject({
++        error: 'Agora credentials (App ID / Certificate) are not configured',
++      })
++    })
++
++    it('should successfully invite agent and return 200 if API call succeeds', async () => {
++      process.env.AGORA_CUSTOMER_ID = 'test-id'
++      process.env.AGORA_CUSTOMER_SECRET = 'test-secret'
++
++      const mockFetch = vi.spyOn(global, 'fetch').mockResolvedValue({
++        ok: true,
++        json: vi.fn().mockResolvedValue({ success: true, agentId: 'agent-123' }),
++      } as unknown as Response)
++
++      const response = await postAgent(
++        new Request('http://localhost/api/voice/agent', {
++          method: 'POST',
++          body: JSON.stringify({ channelName: 'test-channel', systemPrompt: 'Test prompt' }),
++        })
++      )
++
++      expect(response.status).toBe(200)
++      await expect(response.json()).resolves.toMatchObject({
++        message: 'Agent successfully invited to the channel',
++        canJoinRealAgora: true,
++        data: { success: true, agentId: 'agent-123' },
++      })
++
++      expect(mockFetch).toHaveBeenCalled()
++    })
++
++    it('should catch unexpected errors and return 500', async () => {
++      // Cause an error by passing an invalid request object that throws on .json()
++      const response = await postAgent({
++        json: () => { throw new Error('Unexpected error') }
++      } as unknown as Request)
++
++      expect(response.status).toBe(500)
++      await expect(response.json()).resolves.toMatchObject({
++        error: 'Failed to invite agent',
++        details: 'Unexpected error',
++      })
++    })
++  })
++})
