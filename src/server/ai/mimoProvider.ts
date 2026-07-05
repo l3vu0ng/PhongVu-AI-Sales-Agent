@@ -1,4 +1,5 @@
 import type { LLMProviderClient, LLMResponse } from "@/core/types";
+import { traceLLMGeneration } from "@/core/utils/tracing";
 
 type MimoResponse = {
   choices?: Array<{
@@ -46,43 +47,51 @@ export function createMimoProvider(
         });
       }
 
-      const response = await fetch(`${baseUrl}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          messages: formattedMessages,
-          temperature: params.temperature ?? 0.3,
-          max_tokens: params.maxTokens ?? 1024,
-        }),
-      });
-
-      if (!response.ok) {
-        let errorBody = "";
-        try {
-          errorBody = await response.text();
-        } catch {
-          // ignore
-        }
-        throw new Error(
-          `Mimo API request failed: ${response.status} ${response.statusText} - ${errorBody}`,
-        );
-      }
-
-      const data = (await response.json()) as MimoResponse;
-      const content = data.choices?.[0]?.message?.content?.trim() ?? "";
-
-      return {
-        content,
+      return traceLLMGeneration(
+        "mimo",
         model,
-        usage: {
-          inputTokens: data.usage?.prompt_tokens ?? 0,
-          outputTokens: data.usage?.completion_tokens ?? 0,
-        },
-      };
+        params.messages,
+        systemPrompt,
+        async () => {
+          const response = await fetch(`${baseUrl}/chat/completions`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              model,
+              messages: formattedMessages,
+              temperature: params.temperature ?? 0.3,
+              max_tokens: params.maxTokens ?? 1024,
+            }),
+          });
+
+          if (!response.ok) {
+            let errorBody = "";
+            try {
+              errorBody = await response.text();
+            } catch {
+              // ignore
+            }
+            throw new Error(
+              `Mimo API request failed: ${response.status} ${response.statusText} - ${errorBody}`,
+            );
+          }
+
+          const data = (await response.json()) as MimoResponse;
+          const content = data.choices?.[0]?.message?.content?.trim() ?? "";
+
+          return {
+            content,
+            model,
+            usage: {
+              inputTokens: data.usage?.prompt_tokens ?? 0,
+              outputTokens: data.usage?.completion_tokens ?? 0,
+            },
+          };
+        }
+      );
     },
   };
 }
