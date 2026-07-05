@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     }
 
     // Generate RTC token for the AI Agent
-    const agentUid = 999
+    const agentUid = Math.floor(Math.random() * (999999 - 10000 + 1)) + 10000
     const role = RtcRole.PUBLISHER
     const expirationInSeconds = 3600
     const currentTimestamp = Math.floor(Date.now() / 1000)
