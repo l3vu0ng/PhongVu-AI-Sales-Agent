@@ -60,7 +60,7 @@ export function createToolRegistry(params: {
     record_event: createRecordEventTool(commerce),
     handoff_to_human: createHandoffToHumanTool(commerce),
     rag_knowledge_search: createRagKnowledgeSearchTool(ragRetriever),
-    scrape_competitor_prices: createScrapeCompetitorPriceTool(),
+    scrape_competitor_prices: createScrapeCompetitorPriceTool() as AgentTool,
   }
 }
 
