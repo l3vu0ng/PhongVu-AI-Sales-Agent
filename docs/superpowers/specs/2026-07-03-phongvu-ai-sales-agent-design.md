@@ -1,4 +1,4 @@
-﻿#  Phong Vu AI Sales Agent - Design Specificatio
+﻿# Phong Vu AI Sales Agent - Design Specificatio
 
 **\*Dat***: 2026-07-0\
 **\*Statu***: In Progres\
@@ -6,16 +6,16 @@
 
 ---
 
-##  Liên kết nhan
+## Liên kết nhan
 
--  [Project Overview (Tiếng Việt)](../../project-overview.md
--  [PRD (Tiếng Việt)](../../prds/2026-07-03-phongvu-ai-sales-agent-prd.md
--  [Task Breakdowns](../../tasks/\
+- [Project Overview (Tiếng Việt)](../../project-overview.md
+- [PRD (Tiếng Việt)](../../prds/2026-07-03-phongvu-ai-sales-agent-prd.md
+- [Task Breakdowns](../../tasks/\
   **\*PR***: [Phong Vu AI Sales Agent PRD](../../prds/2026-07-03-phongvu-ai-sales-agent-prd.md) (Vietnamese
 
 ---
 
-##  Problem Statemen
+## Problem Statemen
 
 Online shoppers on Phong Vu often need timely guidance while comparing products, checking stock, understanding promotions, and deciding whether a product fits their use case. The current opportunity is not only "add a chatbot", but to reduce uncertainty during product discovery and checkout
 
@@ -26,7 +26,7 @@ Core problems
 - Support teams spend time on repetitive questions about specs, warranty, promotions, delivery, and stock
 - Product data, price, promotions, and stock can become stale, so AI answers must be grounded in live or freshness-labeled sources
 
-##  Product Directio
+## Product Directio
 
 Build a**\*guided buying assistan***, not a generic support chatbot. The agent is the core runtime of the product: it owns intent understanding, planning, tool selection, grounding, recommendation, and high-impact action policy. Browse, product detail, compare, cart, and mobile chat flows should be agent-aware surfaces rather than separate CRUD screens with a chat widget attached
 
@@ -44,7 +44,7 @@ Out of scope for MVP
 - Fully autonomous order placement
 - Claims about medical, financial, or legally sensitive advice
 
-##  Agent-Core Contrac
+## Agent-Core Contrac
 
 This project must be implemented as an**\*agent-centered commerce runtim***, not as a normal e-commerce UI that calls CRUD APIs and displays a chatbot beside it
 
@@ -80,15 +80,15 @@ Implementation implication
 - The frontend product UI renders structured payloads from the agent: product cards, comparison tables, clarification questions, action confirmations, and handoff states
 - Tests must include bypass checks that fail if consumer flows call product/cart/search adapters directly instead of going through the agent API
 
-##  Backend Integration Mode
+## Backend Integration Mode
 
 The brief asks for seamless integration with the existing e-commerce backend. Because the actual Phong Vu backend access is not confirmed, the project must support three explicit data/action modes
 
-|  Mod                            |  Data Sourc                                  |  Action Sourc                                         |  Use Whe                                                 |  Note                                                      |
-| ------------------------------- | -------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------- |
-|  A. Official backend integratio |  Phong Vu API/feed/DB expor                  |  Real cart/checkout API or approved checkout deep lin |  Organizers provide credentials or documented integratio |  Highest fidelity; preferred production pat                |
-|  B. Structured dataset impor    |  CSV/DB export provided by organizers/compan |  Simulated cart plus checkout deep lin                |  Dataset exists but no write API is availabl             |  Best hackathon-safe path if official API is read-onl      |
-|  C. Simulated backen            |  Controlled mock/scraped demo datase         |  Local cart store and simulated checkout handof       |  No official data access is availabl                     |  Must be labeled clearly in pitch/demo as simulated backen |
+| Mod                            | Data Sourc                                  | Action Sourc                                         | Use Whe                                                 | Note                                                      |
+| ------------------------------ | ------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------- |
+| A. Official backend integratio | Phong Vu API/feed/DB expor                  | Real cart/checkout API or approved checkout deep lin | Organizers provide credentials or documented integratio | Highest fidelity; preferred production pat                |
+| B. Structured dataset impor    | CSV/DB export provided by organizers/compan | Simulated cart plus checkout deep lin                | Dataset exists but no write API is availabl             | Best hackathon-safe path if official API is read-onl      |
+| C. Simulated backen            | Controlled mock/scraped demo datase         | Local cart store and simulated checkout handof       | No official data access is availabl                     | Must be labeled clearly in pitch/demo as simulated backen |
 
 Rules
 
@@ -97,37 +97,37 @@ Rules
 - Scraping is a fallback for Mode C, not the assumed production source
 - The pitch must state which mode is used so judges understand whether live backend integration is real, imported, or simulated
 
-##  Success Metric
+## Success Metric
 
-|  Metri                               |                   Targe |  Measurement Requiremen                            |
-| ------------------------------------ | ----------------------: | -------------------------------------------------- |
-|  Conversion rate uplif               |   15-20% within 6 month |  A/B test against non-agent session                |
-|  Product discovery drop-off reductio |                      20 |  Funnel tracking from search/listing/PDP to car    |
-|  Basic inquiry deflectio             |                      40 |  Tagged chat intents resolved without human handof |
-|  Recommendation click-throug         |                   >= 12 |  Product card clicks from chat recommendation      |
-|  Add-to-cart assist rat              |  >= 5% of agent session |  Cart additions after agent recommendatio          |
-|  Grounded answer rat                 |                   >= 90 |  Offline eval set with source/tool evidenc         |
-|  P95 first token latenc              |    <= 2.5s for text cha |  Production telemetr                               |
-|  Hallucinated product/policy claim   |             < 2% in eva |  Manual review + automated groundedness check      |
+| Metri                               |                  Targe | Measurement Requiremen                            |
+| ----------------------------------- | ---------------------: | ------------------------------------------------- |
+| Conversion rate uplif               |  15-20% within 6 month | A/B test against non-agent session                |
+| Product discovery drop-off reductio |                     20 | Funnel tracking from search/listing/PDP to car    |
+| Basic inquiry deflectio             |                     40 | Tagged chat intents resolved without human handof |
+| Recommendation click-throug         |                  >= 12 | Product card clicks from chat recommendation      |
+| Add-to-cart assist rat              | >= 5% of agent session | Cart additions after agent recommendatio          |
+| Grounded answer rat                 |                  >= 90 | Offline eval set with source/tool evidenc         |
+| P95 first token latenc              |   <= 2.5s for text cha | Production telemetr                               |
+| Hallucinated product/policy claim   |            < 2% in eva | Manual review + automated groundedness check      |
 
-##  Architecture Decision
+## Architecture Decision
 
-|  Decisio            |  Recommended Choic                                                                       |  Rational                                                                                    |
-| ------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-|  Fronten            |  Next.js App Route                                                                       |  Strong web UX, SSR/ISR where useful, mature React ecosyste                                  |
-|  Backen             |  Python FastAP                                                                           |  Async streaming, Python AI ecosystem, clean API boundar                                     |
-|  Primary LL         |  OpenAI GPT-4o-mini for most flows, GPT-4o only for complex comparison/advic             |  Controls cost while keeping high-quality reasoning where it matter                          |
-|  Embedding          |  OpenAI`text-embedding-3-small`                                                          |  Good enough for MVP, inexpensive, 1536 dimension                                            |
-|  Vector D           |  Qdrant local/self-hosted for MVP; managed vector DB later only if ops load justifies i  |  Avoid premature paid dependency and keep data portabl                                       |
-|  Relational D       |  PostgreSQ                                                                               |  Source of truth for normalized product/catalog/session dat                                  |
-|  Cach               |  Redi                                                                                    |  Session state, response cache, rate limits, short-term memor                                |
-|  Voic               |  Phase 2: Agora RTC + ConvoA                                                             |  Valuable differentiator, but should not block the text-first buying flo                     |
-|  Workflo            |  n8n for ingestion orchestration, Python workers for deterministic normalization/indexin |  n8n is good for orchestration, but core transformations should stay versioned/testabl       |
-|  Observabilit       |  Langfuse or OpenTelemetry-compatible loggin                                             |  Required for prompt/tool tracing, cost, latency, and answer qualit                          |
-|  Backend integratio |  Adapter-based modes A/B/                                                                |  Keeps agent runtime stable while swapping official API, dataset import, or simulated backen |
-|  Deploymen          |  AWS ECS/Fargate + RDS + ElastiCache + S3/CloudFron                                      |  Sponsor credits fit this path; keep infra modest for MV                                     |
+| Decisio            | Recommended Choic                                                                       | Rational                                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Fronten            | Next.js App Route                                                                       | Strong web UX, SSR/ISR where useful, mature React ecosyste                                  |
+| Backen             | Python FastAP                                                                           | Async streaming, Python AI ecosystem, clean API boundar                                     |
+| Primary LL         | OpenAI GPT-4o-mini for most flows, GPT-4o only for complex comparison/advic             | Controls cost while keeping high-quality reasoning where it matter                          |
+| Embedding          | OpenAI`text-embedding-3-small`                                                          | Good enough for MVP, inexpensive, 1536 dimension                                            |
+| Vector D           | Qdrant local/self-hosted for MVP; managed vector DB later only if ops load justifies i  | Avoid premature paid dependency and keep data portabl                                       |
+| Relational D       | PostgreSQ                                                                               | Source of truth for normalized product/catalog/session dat                                  |
+| Cach               | Redi                                                                                    | Session state, response cache, rate limits, short-term memor                                |
+| Voic               | Phase 2: Agora RTC + ConvoA                                                             | Valuable differentiator, but should not block the text-first buying flo                     |
+| Workflo            | n8n for ingestion orchestration, Python workers for deterministic normalization/indexin | n8n is good for orchestration, but core transformations should stay versioned/testabl       |
+| Observabilit       | Langfuse or OpenTelemetry-compatible loggin                                             | Required for prompt/tool tracing, cost, latency, and answer qualit                          |
+| Backend integratio | Adapter-based modes A/B/                                                                | Keeps agent runtime stable while swapping official API, dataset import, or simulated backen |
+| Deploymen          | AWS ECS/Fargate + RDS + ElastiCache + S3/CloudFron                                      | Sponsor credits fit this path; keep infra modest for MV                                     |
 
-##  System Architectur
+## System Architectur
 
 ```text
 User Web/Mobile
@@ -157,9 +157,9 @@ User Web/Mobile
 
 The agent must never treat generated text as the source of truth. Price, stock, promotion, warranty, and cart state must come from internal tools backed by structured company data. The product is not "trained" by memorizing product facts in the LLM; it is grounded on company catalog, policy, price, stock, and promotion data through ingestion, structured tools, retrieval indexes, and freshness metadata
 
-##  Component Desig
+## Component Desig
 
-###  AI Agent Runtim
+### AI Agent Runtim
 
 Core responsibilities
 
@@ -185,21 +185,21 @@ Tier 1 grounded cache rules
 
 Required internal tool registry
 
-|  Internal Too          |  Purpos                                      |  Guardrai                                                   |
-| ---------------------- | -------------------------------------------- | ----------------------------------------------------------- |
-| `search_products`      |  Natural language product search with filter |  Must return structured product IDs and score               |
-| `get_product_details`  |  Specs, warranty, images, category metadat   |  Include freshness timestam                                 |
-| `compare_products`     |  Side-by-side compariso                      |  Max 4 products for UX clarit                               |
-| `check_stock`          |  Stock by online/store/locatio               |  Never infer stock from old product tex                     |
-| `check_price`          |  Current price and promotion summar          |  Must include last updated tim                              |
-| `get_promotions`       |  Active campaign looku                       |  Validate date range and eligibilit                         |
-| `recommend_products`   |  Ranked recommendations for a user jo        |  Must include reason code                                   |
-| `recommend_bundle`     |  Accessory/compatibility bundle suggestion   |  Must check compatibility constraint                        |
-| `add_to_cart`          |  Add product after explicit user confirmatio |  Confirm quantity and product before actio                  |
-| `handoff_to_human`     |  Escalate unresolved or high-risk case       |  Include chat summary and detected inten                    |
-| `rag_knowledge_search` |  Retrieve product/policy conten              |  Internal only; response must cite evidence text/tool resul |
+| Internal Too           | Purpos                                      | Guardrai                                                   |
+| ---------------------- | ------------------------------------------- | ---------------------------------------------------------- |
+| `search_products`      | Natural language product search with filter | Must return structured product IDs and score               |
+| `get_product_details`  | Specs, warranty, images, category metadat   | Include freshness timestam                                 |
+| `compare_products`     | Side-by-side compariso                      | Max 4 products for UX clarit                               |
+| `check_stock`          | Stock by online/store/locatio               | Never infer stock from old product tex                     |
+| `check_price`          | Current price and promotion summar          | Must include last updated tim                              |
+| `get_promotions`       | Active campaign looku                       | Validate date range and eligibilit                         |
+| `recommend_products`   | Ranked recommendations for a user jo        | Must include reason code                                   |
+| `recommend_bundle`     | Accessory/compatibility bundle suggestion   | Must check compatibility constraint                        |
+| `add_to_cart`          | Add product after explicit user confirmatio | Confirm quantity and product before actio                  |
+| `handoff_to_human`     | Escalate unresolved or high-risk case       | Include chat summary and detected inten                    |
+| `rag_knowledge_search` | Retrieve product/policy conten              | Internal only; response must cite evidence text/tool resul |
 
-###  Company Data Grounding, RAG, and Searc
+### Company Data Grounding, RAG, and Searc
 
 The system is grounded on company product and policy data. It should not rely on general model knowledge for product facts. RAG supports product understanding, while structured search/tool calls remain the source for price, stock, promotion, cart, and filters
 
@@ -225,7 +225,7 @@ Retrieval strategy
 - Re-rank by relevance, stock, price fit, promotion, and business rules
 - Store`source_url``,`last_seen_at``,`data_version``, and`confidence`` in payload
 
-###  Lightweight Personalization and Recommendatio
+### Lightweight Personalization and Recommendatio
 
 The MVP should satisfy the recommendation/personalization pillar without requiring login or collaborative filtering
 
@@ -237,7 +237,7 @@ MVP approach
 - Event signals: product card shown/clicked, compare opened, add-to-cart, negative feedback, and handoff reason
 - Optional later model: train/fine-tune a small intent classifier or reranker using anonymized events and eval labels; do not train product facts into the LLM
 
-###  Data and Freshnes
+### Data and Freshnes
 
 Consumer-real quality depends on data freshness more than model cleverness
 
@@ -263,7 +263,7 @@ Data pipeline rules
 - Re-embed only changed product/policy documents
 - Show "last updated" or confidence language in the agent when freshness matters
 
-###  Frontend Agent Experienc
+### Frontend Agent Experienc
 
 The UX should be a guided shopping surface, not just a floating chat bubble. Frontend state for discovery, compare, recommendation, and cart-assist must be mediated by agent hooks/client
 
@@ -291,7 +291,7 @@ Interaction principles
 - High-impact actions require explicit confirmation
 - When data is missing, the UI should show "need confirmation" instead of hiding uncertainty
 
-###  Voic
+### Voic
 
 Voice should be Phase 2 after the text chat path works well
 
@@ -302,7 +302,7 @@ MVP voice requirements
 - Vietnamese STT/TTS with fallback to text when confidence is low
 - Consent notice before microphone use
 
-###  Ops/Sales Handoff Surfac
+### Ops/Sales Handoff Surfac
 
 Ops and sales teams are explicit impacted users, so Phase 2 should include a minimal support surface rather than waiting for a full admin console
 
@@ -314,7 +314,7 @@ MVP handoff inbox
 - Let ops mark outcome: resolved, bad recommendation, wrong data, needs follow-up, or lost sale
 - Feed outcomes back into evaluation and reranking signals
 
-###  Observability and Evaluatio
+### Observability and Evaluatio
 
 Production readiness requires an evaluation loop
 
@@ -324,21 +324,21 @@ Production readiness requires an evaluation loop
 - Track groundedness: every dynamic claim must map to a tool result or retrieved source
 - Add regression tests for agent tools and RAG retrieval before changing prompts
 
-##  Risks and Mitigation
+## Risks and Mitigation
 
-|  Ris                                   |  Why It Matter                                        |  Mitigatio                                                            |
-| -------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------- |
-|  Stale price or stoc                   |  Directly damages trust and conversio                 |  Tool-only dynamic claims, timestamps, freshness label                |
-|  Hallucinated product spec             |  Users may buy wrong product                          |  RAG/tool evidence required, answer abstention when uncertai          |
-|  Scraping fragility or compliance issu |  Data source may break or be disallowe                |  Prefer official feed/API/import; use scraping only with policy revie |
-|  Over-scoped hackathon buil            |  Too many infra/product pieces can dilute demo qualit |  Text-first MVP, voice and full pipeline as Phase                     |
-|  Cost spike                            |  GPT-4o and voice can exceed credit                   |  Routing, cache, rate limits, budget alert                            |
-|  Privacy ris                           |  Conversations may contain personal dat               |  Consent, retention limits, PII redaction in log                      |
-|  Unsafe cart/checkout actio            |  Bad UX if agent acts without confirmatio             |  Explicit confirmation and undo pat                                   |
+| Ris                                   | Why It Matter                                        | Mitigatio                                                            |
+| ------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------- |
+| Stale price or stoc                   | Directly damages trust and conversio                 | Tool-only dynamic claims, timestamps, freshness label                |
+| Hallucinated product spec             | Users may buy wrong product                          | RAG/tool evidence required, answer abstention when uncertai          |
+| Scraping fragility or compliance issu | Data source may break or be disallowe                | Prefer official feed/API/import; use scraping only with policy revie |
+| Over-scoped hackathon buil            | Too many infra/product pieces can dilute demo qualit | Text-first MVP, voice and full pipeline as Phase                     |
+| Cost spike                            | GPT-4o and voice can exceed credit                   | Routing, cache, rate limits, budget alert                            |
+| Privacy ris                           | Conversations may contain personal dat               | Consent, retention limits, PII redaction in log                      |
+| Unsafe cart/checkout actio            | Bad UX if agent acts without confirmatio             | Explicit confirmation and undo pat                                   |
 
-##  MVP Build Orde
+## MVP Build Orde
 
-###  Phase 1: Text-First Buying Flo
+### Phase 1: Text-First Buying Flo
 
 1. Select backend integration mode A/B/C and document it in the demo/pitch
 2. Product schema, seed data, and company-data grounding contract
@@ -350,7 +350,7 @@ Production readiness requires an evaluation loop
 8. Product cards, compare UI, and cart action driven by agent payloads
 9. Lightweight session personalization/reranker, observability logs, bypass tests, and offline eval seed set
 
-###  Phase 2: Real-World Readines
+### Phase 2: Real-World Readines
 
 1. Data ingestion workflow with validation and incremental re-indexing
 2. Minimal ops/sales handoff inbox and support summary
@@ -358,7 +358,7 @@ Production readiness requires an evaluation loop
 4. Voice chat with transcript confirmation
 5. A/B tracking for conversion and drop-off
 
-###  Phase 3: Consumer Product Expansio
+### Phase 3: Consumer Product Expansio
 
 1. Personalization based on session behavior and explicit preferences
 2. Compatibility-aware bundles for PC components, monitors, accessories
@@ -366,7 +366,7 @@ Production readiness requires an evaluation loop
 4. Promotion optimization and campaign-aware recommendations
 5. Full admin console for product data quality, prompt versions, eval results, handoff analytics, and failed conversations
 
-##  Open Product Question
+## Open Product Question
 
 1. Which backend integration mode is available for the demo: official API/feed, CSV/DB export, or simulated backend
 2. What categories should MVP optimize first: laptops, monitors, PC components, or accessories
