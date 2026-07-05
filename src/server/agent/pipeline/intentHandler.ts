@@ -26,10 +26,19 @@ export async function handleIntent(
   const query = intent.type === 'knowledge_search' ? intent.query : intent.query
   const isComparison = intent.type === 'comparison'
 
-  const rankedProducts = await executeTool<RankedProduct[]>(registry, 'recommend_products', {
-    query,
-    priceMax: intent.type === 'product_discovery' || intent.type === 'comparison' ? intent.priceMax : undefined,
-  })
+  let rankedProducts: RankedProduct[] = []
+  try {
+    rankedProducts = await executeTool<RankedProduct[]>(registry, 'recommend_products', {
+      query,
+      priceMax: intent.type === 'product_discovery' || intent.type === 'comparison' ? intent.priceMax : undefined,
+    })
+  } catch (error) {
+    console.error('Tool execution failed:', error)
+    return {
+      handoffReason: 'lỗi hệ thống khi gọi tool',
+      handoffSummary: 'Gặp lỗi trong quá trình xử lý yêu cầu. Cần nhân viên hỗ trợ.',
+    }
+  }
 
   if (!rankedProducts.length) {
     await executeTool(registry, 'record_event', {

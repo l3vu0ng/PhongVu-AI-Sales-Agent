@@ -29,6 +29,10 @@ function wantsComparison(message: string): boolean {
 export function routeIntent(message: string): Intent {
   const trimmed = message.trim()
 
+  if (!trimmed) {
+    return { type: 'greeting', message: '' }
+  }
+
   if (isGreeting(trimmed)) {
     return { type: 'greeting', message: trimmed }
   }

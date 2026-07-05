@@ -56,6 +56,7 @@ describe('internal agent tool registry', () => {
       'rag_knowledge_search',
       'recommend_products',
       'record_event',
+      'scrape_competitor_prices',
       'search_products',
     ])
   })

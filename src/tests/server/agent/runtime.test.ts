@@ -116,4 +116,57 @@ describe('agent runtime', () => {
     })
     expect(commerce.addToCart).not.toHaveBeenCalled()
   })
+
+  // --- EDGE CASES ---
+
+  it('falls back to secondary LLM if primary LLM fails', async () => {
+    const commerce = createCommerce()
+    const primaryLlm = {
+      chat: vi.fn().mockRejectedValue(new Error('Primary LLM timeout or 500 error')),
+    }
+    const fallbackLlm = {
+      chat: vi.fn().mockResolvedValue({
+        content: 'Fallback response from Mimo',
+        model: 'mimo-v2.5pr',
+      }),
+    }
+    const runtime = createAgentRuntime({ commerce, llm: primaryLlm, fallbackLlm })
+
+    const response = await runtime.chat({
+      sessionId: 'session-1',
+      message: 'Tu van laptop hoc AI duoi 25 trieu',
+    })
+
+    expect(primaryLlm.chat).toHaveBeenCalled()
+    expect(fallbackLlm.chat).toHaveBeenCalled()
+    expect(response.message).toContain('Fallback response')
+  })
+
+  it('handles empty or whitespace-only input safely', async () => {
+    const commerce = createCommerce()
+    const llm = createLlm()
+    const runtime = createAgentRuntime({ commerce, llm })
+
+    const response = await runtime.chat({ sessionId: 'session-1', message: '   \n  ' })
+    
+    // Intent router should probably classify empty as unknown or greeting
+    expect(llm.chat).not.toHaveBeenCalled()
+    expect(response.payloads[0].type).toBe('message')
+  })
+
+  it('handles tool execution failures safely without crashing', async () => {
+    const commerce = createCommerce({
+      searchProducts: vi.fn().mockRejectedValue(new Error('Supabase connection error')),
+    })
+    const llm = createLlm()
+    const runtime = createAgentRuntime({ commerce, llm })
+
+    const response = await runtime.chat({
+      sessionId: 'session-1',
+      message: 'Tim laptop sinh vien',
+    })
+
+    // It should handoff or return a safe error message, not crash
+    expect(response.payloads[0].type).toBe('handoff')
+  })
 })

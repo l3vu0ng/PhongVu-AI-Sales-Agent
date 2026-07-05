@@ -6,6 +6,7 @@ import { createCompareProductsTool } from './tools/compareProductsTool'
 import { createAddToCartTool } from './tools/cartTools'
 import { createGetProductDetailsTool, createCheckPriceTool, createCheckStockTool, createGetPromotionsTool } from './tools/productInfoTools'
 import { createRecordEventTool, createHandoffToHumanTool, createRagKnowledgeSearchTool, type RagRetriever } from './tools/systemTools'
+import { createScrapeCompetitorPriceTool } from './tools/zenrows'
 
 export type ToolName =
   | 'search_products'
@@ -19,6 +20,7 @@ export type ToolName =
   | 'record_event'
   | 'handoff_to_human'
   | 'rag_knowledge_search'
+  | 'scrape_competitor_prices'
 
 export type AgentTool<TInput = Record<string, unknown>, TOutput = unknown> = {
   name: ToolName
@@ -58,6 +60,7 @@ export function createToolRegistry(params: {
     record_event: createRecordEventTool(commerce),
     handoff_to_human: createHandoffToHumanTool(commerce),
     rag_knowledge_search: createRagKnowledgeSearchTool(ragRetriever),
+    scrape_competitor_prices: createScrapeCompetitorPriceTool(),
   }
 }
 

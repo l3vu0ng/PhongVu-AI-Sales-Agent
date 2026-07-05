@@ -1,0 +1,120 @@
+import type { Product } from './domain'
+
+export type AgentPayloadType =
+  | 'message'
+  | 'product_cards'
+  | 'comparison'
+  | 'clarification'
+  | 'action_confirmation'
+  | 'handoff'
+
+export interface Evidence {
+  source: string
+  sourceUrl?: string
+  dataVersion?: string
+  lastUpdated?: Date
+  confidence?: number
+  content: string
+}
+
+export interface ProductCard {
+  product: Product
+  reasonCodes: string[]
+}
+
+export interface ComparisonProduct {
+  product: Product
+  pros: string[]
+  cons: string[]
+}
+
+export type AgentActionType = 'add_to_cart' | 'compare' | 'open_product'
+export interface AgentAction {
+  type: AgentActionType
+  productId?: string
+  productIds?: string[]
+  quantity?: number
+}
+
+export type AgentPayload =
+  | {
+      type: 'message'
+      markdown: string
+      evidence?: Evidence[]
+    }
+  | {
+      type: 'product_cards'
+      products: ProductCard[]
+    }
+  | {
+      type: 'comparison'
+      products: ComparisonProduct[]
+    }
+  | {
+      type: 'clarification'
+      question: string
+      options?: string[]
+    }
+  | {
+      type: 'action_confirmation'
+      action: AgentAction
+      risk: 'low' | 'medium' | 'high'
+      explanation: string
+    }
+  | {
+      type: 'handoff'
+      reason: string
+      summary: string
+    }
+
+export interface ToolParam {
+  name: string
+  type: 'string' | 'number' | 'boolean' | 'array' | 'object'
+  required: boolean
+  description: string
+}
+
+export interface ToolDefinition<TInput = Record<string, unknown>, TOutput = unknown> {
+  name: string
+  description: string
+  params: ToolParam[]
+  execute: (input: TInput) => Promise<TOutput>
+}
+
+export interface SessionPreferences {
+  budgetMin?: number
+  budgetMax?: number
+  category?: string
+  useCase?: string
+  preferredBrands?: string[]
+  rejectedBrands?: string[]
+  location?: string
+  urgency?: 'low' | 'medium' | 'high'
+}
+
+export interface AgentSession {
+  id: string
+  preferences: SessionPreferences
+  lastInteractionAt: Date
+  createdAt: Date
+}
+
+export interface ConversationMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  timestamp: Date
+  payload?: AgentPayload
+}
+
+export interface Conversation {
+  id: string
+  sessionId: string
+  userId?: string
+  messages: ConversationMessage[]
+  summary?: string
+  resolutionType?: 'resolved' | 'handoff' | 'abandoned'
+  inquiryCategory?: string
+  createdAt: Date
+  updatedAt: Date
+}
