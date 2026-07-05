@@ -18,6 +18,7 @@
     "@terminal3/t3n-sdk": "^4.2.0",
     "@tiny-fish/sdk": "^0.0.9",
     "@types/uuid": "^11.0.0",
+    "agora-token": "^2.0.5",
     "langfuse": "^3.38.20",
     "next": "16.2.10",
     "openai": "^6.45.0",
