@@ -98,7 +98,7 @@ export function createGeminiProvider(
               outputTokens: data.usageMetadata?.candidatesTokenCount ?? 0,
             },
           };
-        }
+        },
       );
     },
   };

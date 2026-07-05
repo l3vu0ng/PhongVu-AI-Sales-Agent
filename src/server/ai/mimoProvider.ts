@@ -90,7 +90,7 @@ export function createMimoProvider(
               outputTokens: data.usage?.completion_tokens ?? 0,
             },
           };
-        }
+        },
       );
     },
   };
