@@ -6,7 +6,9 @@ export function PriceDisplay({ product }: { product: Product }) {
   return (
     <div className="price-display">
       <strong>{formatVnd(price)}</strong>
-      {product.priceSale ? <span>{formatVnd(product.priceOriginal)}</span> : null}
+      {product.priceSale ? (
+        <span>{formatVnd(product.priceOriginal)}</span>
+      ) : null}
     </div>
   );
 }

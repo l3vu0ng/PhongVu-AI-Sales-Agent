@@ -13,7 +13,10 @@ describe("GET /api/products", () => {
   });
 
   it("uses market catalog when Supabase-backed commerce search is sparse", async () => {
-    commerceAdapter.searchProducts.mockResolvedValue([testProduct, testMonitor]);
+    commerceAdapter.searchProducts.mockResolvedValue([
+      testProduct,
+      testMonitor,
+    ]);
     const { GET } = await import("@/app/api/products/route");
 
     const response = await GET(

@@ -12,36 +12,126 @@ import { useCart } from "@/lib/useCart";
 export function ProductCard({ product }: { product: Product }) {
   const { addProduct } = useCart();
   const image = product.imageUrls?.[0];
-  
+
   // Safe extraction of specs
   const cpu = product.specs?.CPU as string;
   const ram = product.specs?.RAM as string;
   const vga = product.specs?.VGA as string;
 
   return (
-    <article className="pv-product-card" style={{ border: "1px solid #e0e0e0", borderRadius: "8px", padding: "12px", display: "flex", flexDirection: "column", backgroundColor: "#fff", transition: "all 0.2s" }}>
-      <Link href={`/products/${product.id}`} style={{ textDecoration: "none", color: "inherit", flex: 1, display: "flex", flexDirection: "column" }}>
-        
-        <div style={{ position: "relative", paddingBottom: "100%", marginBottom: "12px", backgroundColor: "#F7F9FC", borderRadius: "8px" }}>
-          <div style={{ position: "absolute", top: "8px", left: "8px", zIndex: 20 }}>
+    <article
+      className="pv-product-card"
+      style={{
+        border: "1px solid #e0e0e0",
+        borderRadius: "8px",
+        padding: "12px",
+        display: "flex",
+        flexDirection: "column",
+        backgroundColor: "#fff",
+        transition: "all 0.2s",
+      }}
+    >
+      <Link
+        href={`/products/${product.id}`}
+        style={{
+          textDecoration: "none",
+          color: "inherit",
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
+        <div
+          style={{
+            position: "relative",
+            paddingBottom: "100%",
+            marginBottom: "12px",
+            backgroundColor: "#F7F9FC",
+            borderRadius: "8px",
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              top: "8px",
+              left: "8px",
+              zIndex: 20,
+            }}
+          >
             <StockBadge status={product.stockStatus} />
           </div>
           {image ? (
-            <img src={image} alt={product.name} style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", objectFit: "contain", mixBlendMode: "multiply", padding: "16px" }} />
+            <img
+              src={image}
+              alt={product.name}
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: "100%",
+                height: "100%",
+                objectFit: "contain",
+                mixBlendMode: "multiply",
+                padding: "16px",
+              }}
+            />
           ) : (
-             <div style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#9ca3af", fontFamily: "monospace", fontSize: "14px" }}>
-               {product.brand}
-             </div>
+            <div
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: "100%",
+                height: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "#9ca3af",
+                fontFamily: "monospace",
+                fontSize: "14px",
+              }}
+            >
+              {product.brand}
+            </div>
           )}
         </div>
-        
-        <span style={{ fontSize: "10px", textTransform: "uppercase", letterSpacing: "0.2em", fontWeight: 500, color: "#6b7280", marginBottom: "8px" }}>{product.brand}</span>
-        
-        <h3 className="line-clamp-2" style={{ fontSize: "14px", fontWeight: 400, color: "#333", lineHeight: 1.5, marginBottom: "8px", height: "42px" }}>
+
+        <span
+          style={{
+            fontSize: "10px",
+            textTransform: "uppercase",
+            letterSpacing: "0.2em",
+            fontWeight: 500,
+            color: "#6b7280",
+            marginBottom: "8px",
+          }}
+        >
+          {product.brand}
+        </span>
+
+        <h3
+          className="line-clamp-2"
+          style={{
+            fontSize: "14px",
+            fontWeight: 400,
+            color: "#333",
+            lineHeight: 1.5,
+            marginBottom: "8px",
+            height: "42px",
+          }}
+        >
           {product.name}
         </h3>
-        
-        <div className="pv-specs" style={{ fontSize: "12px", color: "#666", marginBottom: "8px", minHeight: "36px" }}>
+
+        <div
+          className="pv-specs"
+          style={{
+            fontSize: "12px",
+            color: "#666",
+            marginBottom: "8px",
+            minHeight: "36px",
+          }}
+        >
           {cpu && <span>{cpu} </span>}
           {ram && <span>• {ram} </span>}
           {vga && <span>• {vga}</span>}
@@ -51,16 +141,20 @@ export function ProductCard({ product }: { product: Product }) {
           <PriceDisplay product={product} />
         </div>
       </Link>
-      
-      <button 
+
+      <button
         type="button"
-        className="pv-btn-primary" 
+        className="pv-btn-primary"
         onClick={(e) => {
           e.preventDefault();
           addProduct(product);
-        }} 
+        }}
         disabled={product.stockStatus === "out_of_stock"}
-        style={{ marginTop: "12px", width: "100%", opacity: product.stockStatus === "out_of_stock" ? 0.5 : 1 }}
+        style={{
+          marginTop: "12px",
+          width: "100%",
+          opacity: product.stockStatus === "out_of_stock" ? 0.5 : 1,
+        }}
       >
         Thêm vào giỏ
       </button>

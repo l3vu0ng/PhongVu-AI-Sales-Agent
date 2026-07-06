@@ -1,6 +1,7 @@
 export function isSupabaseConfigurationError(error: unknown): boolean {
   return (
-    error instanceof Error && error.message === "Supabase environment is required"
+    error instanceof Error &&
+    error.message === "Supabase environment is required"
   );
 }
 

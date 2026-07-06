@@ -28,7 +28,7 @@ export function useCart() {
     () =>
       typeof window === "undefined"
         ? "[]"
-        : window.localStorage.getItem("phongvu-storefront-cart") ?? "[]",
+        : (window.localStorage.getItem("phongvu-storefront-cart") ?? "[]"),
     () => "[]",
   );
 

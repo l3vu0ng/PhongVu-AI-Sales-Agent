@@ -33,8 +33,8 @@ export function Reveal({
           duration: 1.2,
           ease: "power3.out",
           stagger: 0.1,
-          clearProps: "all"
-        }
+          clearProps: "all",
+        },
       );
     },
     { scope: ref },

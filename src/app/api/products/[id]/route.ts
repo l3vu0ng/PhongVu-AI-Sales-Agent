@@ -12,7 +12,8 @@ export async function GET(
   const { id } = await context.params;
 
   try {
-    const product = (await commerceAdapter.getProductById(id)) ?? getDemoProductById(id);
+    const product =
+      (await commerceAdapter.getProductById(id)) ?? getDemoProductById(id);
     if (!product) {
       return Response.json({ error: "product not found" }, { status: 404 });
     }
@@ -28,9 +29,6 @@ export async function GET(
     if (isSupabaseConfigurationError(error)) {
       return supabaseConfigurationResponse();
     }
-    return Response.json(
-      { error: "failed to load product" },
-      { status: 500 },
-    );
+    return Response.json({ error: "failed to load product" }, { status: 500 });
   }
 }

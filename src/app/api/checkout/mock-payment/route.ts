@@ -32,10 +32,13 @@ type CheckoutPayload = {
   paymentMethod?: MockPaymentMethod;
 };
 
-function validatePayload(payload: CheckoutPayload):
+function validatePayload(
+  payload: CheckoutPayload,
+):
   | { ok: true; items: CreateOrderItemInput[]; subtotal: number }
   | { ok: false; error: string } {
-  if (!payload.sessionId?.trim()) return { ok: false, error: "sessionId is required" };
+  if (!payload.sessionId?.trim())
+    return { ok: false, error: "sessionId is required" };
   if (!payload.customer?.name?.trim())
     return { ok: false, error: "customer name is required" };
   if (!payload.customer.shippingAddress?.trim())
@@ -131,9 +134,6 @@ export async function POST(request: Request) {
     if (isSupabaseConfigurationError(error)) {
       return supabaseConfigurationResponse();
     }
-    return Response.json(
-      { error: "mock payment failed" },
-      { status: 500 },
-    );
+    return Response.json({ error: "mock payment failed" }, { status: 500 });
   }
 }

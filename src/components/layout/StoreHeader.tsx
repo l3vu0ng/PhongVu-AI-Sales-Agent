@@ -7,25 +7,73 @@ export function StoreHeader() {
   const { count } = useCart();
 
   return (
-    <header style={{ position: 'sticky', top: 0, zIndex: 50, width: '100%', borderBottom: '1px solid #f3f4f6', backgroundColor: '#fff' }}>
-      
+    <header
+      style={{
+        position: "sticky",
+        top: 0,
+        zIndex: 50,
+        width: "100%",
+        borderBottom: "1px solid #f3f4f6",
+        backgroundColor: "#fff",
+      }}
+    >
       {/* Top Tier: Blue Theme */}
-      <div style={{ backgroundColor: 'var(--pv-blue)', color: '#fff' }}>
-        <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px' }}>
-          <Link href="/" style={{ fontSize: '1.5rem', fontWeight: 'bold', letterSpacing: '-0.05em', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ backgroundColor: '#fff', color: 'var(--pv-blue)', borderRadius: '9999px', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px' }}>PV</span>
+      <div style={{ backgroundColor: "var(--pv-blue)", color: "#fff" }}>
+        <div
+          style={{
+            maxWidth: "1400px",
+            margin: "0 auto",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "12px 24px",
+          }}
+        >
+          <Link
+            href="/"
+            style={{
+              fontSize: "1.5rem",
+              fontWeight: "bold",
+              letterSpacing: "-0.05em",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            <span
+              style={{
+                backgroundColor: "#fff",
+                color: "var(--pv-blue)",
+                borderRadius: "9999px",
+                width: "40px",
+                height: "40px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: "14px",
+              }}
+            >
+              PV
+            </span>
             PHONGVU
           </Link>
-          
+
           <form className="header-search-bar" action="/products">
-            <input 
-              name="query" 
-              placeholder="Bạn muốn tìm gì hôm nay..." 
-            />
+            <input name="query" placeholder="Bạn muốn tìm gì hôm nay..." />
           </form>
 
-          <nav style={{ display: 'flex', alignItems: 'center', gap: '24px', fontSize: '14px', fontWeight: '500' }}>
-            <Link href="/products" className="nav-link">Sản phẩm</Link>
+          <nav
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "24px",
+              fontSize: "14px",
+              fontWeight: "500",
+            }}
+          >
+            <Link href="/products" className="nav-link">
+              Sản phẩm
+            </Link>
             <Link href="/cart" className="cart-pill">
               Giỏ hàng
               <span>{count}</span>

@@ -100,8 +100,8 @@ export function ProductCatalog() {
       </div>
 
       <div className="category-tabs">
-        <button 
-          type="button" 
+        <button
+          type="button"
           className={!searchParams.get("category") ? "active" : ""}
           onClick={() => setParam("category", "")}
         >
@@ -111,7 +111,9 @@ export function ProductCatalog() {
           <button
             type="button"
             key={category}
-            className={searchParams.get("category") === category ? "active" : ""}
+            className={
+              searchParams.get("category") === category ? "active" : ""
+            }
             onClick={() => setParam("category", category)}
           >
             {category}
@@ -120,7 +122,9 @@ export function ProductCatalog() {
       </div>
 
       {loading ? <SkeletonGrid /> : null}
-      {error ? <ErrorState message={error} onRetry={() => router.refresh()} /> : null}
+      {error ? (
+        <ErrorState message={error} onRetry={() => router.refresh()} />
+      ) : null}
       {!loading && !error && data ? (
         <Reveal className="catalog-results">
           {showingSuggestions ? (

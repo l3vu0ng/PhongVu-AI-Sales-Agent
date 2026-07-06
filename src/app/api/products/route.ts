@@ -82,11 +82,15 @@ export async function GET(request: Request) {
     const shouldSuggest =
       sorted.length === 0 && hasProductFilters(searchParams);
     const suggestedProducts = shouldSuggest
-      ? sortProducts(await commerceAdapter.searchProducts(), searchParams.get("sort"))
+      ? sortProducts(
+          await commerceAdapter.searchProducts(),
+          searchParams.get("sort"),
+        )
       : [];
-    const fallbackSuggestions = shouldSuggest && suggestedProducts.length === 0
-      ? searchDemoProducts()
-      : suggestedProducts;
+    const fallbackSuggestions =
+      shouldSuggest && suggestedProducts.length === 0
+        ? searchDemoProducts()
+        : suggestedProducts;
     const categories = getCategories(
       sorted.length ? sorted : fallbackSuggestions,
     );
@@ -102,9 +106,6 @@ export async function GET(request: Request) {
     if (isSupabaseConfigurationError(error)) {
       return supabaseConfigurationResponse();
     }
-    return Response.json(
-      { error: "failed to load products" },
-      { status: 500 },
-    );
+    return Response.json({ error: "failed to load products" }, { status: 500 });
   }
 }

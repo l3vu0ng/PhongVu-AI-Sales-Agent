@@ -22,7 +22,11 @@ describe("cart utilities", () => {
   it("calculates subtotal from quantity and unit price", () => {
     const items: CartStateItem[] = [
       normalizeCartItem(testProduct, 2),
-      { ...normalizeCartItem(testProduct, 1), productId: "other", unitPrice: 1000 },
+      {
+        ...normalizeCartItem(testProduct, 1),
+        productId: "other",
+        unitPrice: 1000,
+      },
     ];
 
     expect(calculateCartSubtotal(items)).toBe(45981000);

@@ -15,7 +15,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Phong Vũ Storefront",
-  description: "Phong Vũ storefront với sản phẩm Supabase và thanh toán giả lập.",
+  description:
+    "Phong Vũ storefront với sản phẩm Supabase và thanh toán giả lập.",
 };
 
 export default function RootLayout({

@@ -297,8 +297,11 @@ function mapWarranty(row: WarrantyRow): Warranty {
     serviceCenter: row.service_center ?? undefined,
     issueDescription: row.issue_description ?? undefined,
     hasPhongvuCare: row.has_phongvu_care ?? false,
-    expectedReturnDate: row.expected_return_date ? new Date(row.expected_return_date) : undefined,
-    repairCost: row.repair_cost === null ? undefined : toNumber(row.repair_cost),
+    expectedReturnDate: row.expected_return_date
+      ? new Date(row.expected_return_date)
+      : undefined,
+    repairCost:
+      row.repair_cost === null ? undefined : toNumber(row.repair_cost),
     createdAt: toDate(row.created_at),
     updatedAt: toDate(row.updated_at),
   };
@@ -370,9 +373,7 @@ export interface CommerceAdapter {
     items: CreateOrderItemInput[],
   ) => Promise<OrderItem[]>;
   createMockPayment: (input: CreatePaymentInput) => Promise<Payment>;
-  getOrderConfirmation: (
-    orderId: string,
-  ) => Promise<OrderConfirmation | null>;
+  getOrderConfirmation: (orderId: string) => Promise<OrderConfirmation | null>;
   createWarrantyTicket: (input: CreateWarrantyInput) => Promise<Warranty>;
   getWarrantyBySerial: (serialNumber: string) => Promise<Warranty | null>;
   getWarrantyPolicies: () => Promise<WarrantyPolicy[]>;

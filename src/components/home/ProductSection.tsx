@@ -9,24 +9,59 @@ interface ProductSectionProps {
   limit?: number;
 }
 
-export async function ProductSection({ title, category, limit = 5 }: ProductSectionProps) {
+export async function ProductSection({
+  title,
+  category,
+  limit = 5,
+}: ProductSectionProps) {
   let products = await commerceAdapter.searchProducts({ category });
   if (products.length === 0) {
-     products = searchDemoProducts({ category });
+    products = searchDemoProducts({ category });
   }
-  
+
   const displayProducts = products.slice(0, limit);
 
   return (
-    <section className="pv-container" style={{ marginBottom: "32px", backgroundColor: "#fff", padding: "16px", borderRadius: "8px" }}>
-      <div style={{ backgroundColor: "#ffefd5", padding: "12px 16px", borderRadius: "8px", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <h2 className="pv-section-title" style={{ color: "#d71920", margin: 0 }}>{title}</h2>
-        <a href={`/products?category=${category}`} style={{ color: "#0065EE", textDecoration: "none", fontSize: "14px", fontWeight: 500 }}>
+    <section
+      className="pv-container"
+      style={{
+        marginBottom: "32px",
+        backgroundColor: "#fff",
+        padding: "16px",
+        borderRadius: "8px",
+      }}
+    >
+      <div
+        style={{
+          backgroundColor: "#ffefd5",
+          padding: "12px 16px",
+          borderRadius: "8px",
+          marginBottom: "16px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <h2
+          className="pv-section-title"
+          style={{ color: "#d71920", margin: 0 }}
+        >
+          {title}
+        </h2>
+        <a
+          href={`/products?category=${category}`}
+          style={{
+            color: "#0065EE",
+            textDecoration: "none",
+            fontSize: "14px",
+            fontWeight: 500,
+          }}
+        >
           Xem tất cả &rarr;
         </a>
       </div>
       <div className="grid-5-cols">
-        {displayProducts.map(p => (
+        {displayProducts.map((p) => (
           <ProductCard key={p.id} product={p} />
         ))}
       </div>
