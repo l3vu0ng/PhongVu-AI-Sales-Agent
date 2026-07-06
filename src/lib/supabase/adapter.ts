@@ -6,6 +6,7 @@ import type {
   CreateOrderInput,
   CreateOrderItemInput,
   CreatePaymentInput,
+  CreateWarrantyInput,
   Event,
   Order,
   OrderConfirmation,
@@ -13,6 +14,8 @@ import type {
   Payment,
   Product,
   Promotion,
+  Warranty,
+  WarrantyPolicy,
 } from "@/core/types";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 
@@ -117,6 +120,34 @@ type PaymentRow = {
   status: Payment["status"];
   mock_transaction_id: string;
   created_at: string | null;
+};
+
+type WarrantyRow = {
+  id: string;
+  order_id: string;
+  product_id: string;
+  serial_number: string;
+  customer_phone: string;
+  status: Warranty["status"];
+  service_center: string | null;
+  issue_description: string | null;
+  has_phongvu_care: boolean | null;
+  expected_return_date: string | null;
+  repair_cost: number | string | null;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+type WarrantyPolicyRow = {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  duration_months: number;
+  exchange_policy: string | null;
+  terms_and_conditions: string | null;
+  created_at: string | null;
+  updated_at: string | null;
 };
 
 function toNumber(
@@ -255,6 +286,38 @@ function mapPayment(row: PaymentRow): Payment {
   };
 }
 
+function mapWarranty(row: WarrantyRow): Warranty {
+  return {
+    id: row.id,
+    orderId: row.order_id,
+    productId: row.product_id,
+    serialNumber: row.serial_number,
+    customerPhone: row.customer_phone,
+    status: row.status,
+    serviceCenter: row.service_center ?? undefined,
+    issueDescription: row.issue_description ?? undefined,
+    hasPhongvuCare: row.has_phongvu_care ?? false,
+    expectedReturnDate: row.expected_return_date ? new Date(row.expected_return_date) : undefined,
+    repairCost: row.repair_cost === null ? undefined : toNumber(row.repair_cost),
+    createdAt: toDate(row.created_at),
+    updatedAt: toDate(row.updated_at),
+  };
+}
+
+function mapWarrantyPolicy(row: WarrantyPolicyRow): WarrantyPolicy {
+  return {
+    id: row.id,
+    code: row.code,
+    name: row.name,
+    description: row.description ?? undefined,
+    durationMonths: row.duration_months,
+    exchangePolicy: row.exchange_policy ?? undefined,
+    termsAndConditions: row.terms_and_conditions ?? undefined,
+    createdAt: toDate(row.created_at),
+    updatedAt: toDate(row.updated_at),
+  };
+}
+
 function assertSupabaseConfigured(client: SupabaseClient) {
   if (!client) {
     throw new Error("Supabase client is required");
@@ -310,6 +373,10 @@ export interface CommerceAdapter {
   getOrderConfirmation: (
     orderId: string,
   ) => Promise<OrderConfirmation | null>;
+  createWarrantyTicket: (input: CreateWarrantyInput) => Promise<Warranty>;
+  getWarrantyBySerial: (serialNumber: string) => Promise<Warranty | null>;
+  getWarrantyPolicies: () => Promise<WarrantyPolicy[]>;
+  getWarrantyPolicyByCode: (code: string) => Promise<WarrantyPolicy | null>;
 }
 
 export function createSupabaseCommerceAdapter(
@@ -577,6 +644,56 @@ export function createSupabaseCommerceAdapter(
           : null,
       };
     },
+
+    async createWarrantyTicket(input) {
+      assertSupabaseRuntimeConfigured();
+      const { data, error } = await client
+        .from("warranties")
+        .insert({
+          order_id: input.orderId,
+          product_id: input.productId,
+          serial_number: input.serialNumber,
+          customer_phone: input.customerPhone,
+          service_center: input.serviceCenter,
+          issue_description: input.issueDescription,
+          has_phongvu_care: input.hasPhongvuCare ?? false,
+        })
+        .select("*")
+        .single();
+      if (error) throw error;
+      return mapWarranty(data as WarrantyRow);
+    },
+
+    async getWarrantyBySerial(serialNumber) {
+      assertSupabaseRuntimeConfigured();
+      const { data, error } = await client
+        .from("warranties")
+        .select("*")
+        .eq("serial_number", serialNumber)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? mapWarranty(data as WarrantyRow) : null;
+    },
+
+    async getWarrantyPolicies() {
+      assertSupabaseRuntimeConfigured();
+      const { data, error } = await client
+        .from("warranty_policies")
+        .select("*");
+      if (error) throw error;
+      return ((data ?? []) as WarrantyPolicyRow[]).map(mapWarrantyPolicy);
+    },
+
+    async getWarrantyPolicyByCode(code) {
+      assertSupabaseRuntimeConfigured();
+      const { data, error } = await client
+        .from("warranty_policies")
+        .select("*")
+        .eq("code", code)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? mapWarrantyPolicy(data as WarrantyPolicyRow) : null;
+    },
   };
 }
 
@@ -603,4 +720,14 @@ export const eventAdapter = {
 export const conversationAdapter = {
   getOrCreateConversation: commerceAdapter.getOrCreateConversation,
   addMessage: commerceAdapter.addMessage,
+};
+
+export const warrantyAdapter = {
+  createWarrantyTicket: commerceAdapter.createWarrantyTicket,
+  getWarrantyBySerial: commerceAdapter.getWarrantyBySerial,
+};
+
+export const policyAdapter = {
+  getWarrantyPolicies: commerceAdapter.getWarrantyPolicies,
+  getWarrantyPolicyByCode: commerceAdapter.getWarrantyPolicyByCode,
 };
