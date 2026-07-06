@@ -3,6 +3,7 @@ import type { Product } from "./domain";
 export type OrderStatus = "paid" | "pending" | "failed";
 export type MockPaymentMethod = "mock_card" | "mock_bank_transfer" | "mock_cod";
 export type PaymentStatus = "paid" | "pending" | "failed";
+export type WarrantyStatus = "pending" | "receiving" | "at_service_center" | "completed" | "returned";
 
 export interface Order {
   id: string;
@@ -62,8 +63,46 @@ export type CreatePaymentInput = {
   mockTransactionId: string;
 };
 
+export interface Warranty {
+  id: string;
+  orderId: string;
+  productId: string;
+  serialNumber: string;
+  customerPhone: string;
+  status: WarrantyStatus;
+  serviceCenter?: string;
+  issueDescription?: string;
+  hasPhongvuCare: boolean;
+  expectedReturnDate?: Date;
+  repairCost?: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type CreateWarrantyInput = {
+  orderId: string;
+  productId: string;
+  serialNumber: string;
+  customerPhone: string;
+  serviceCenter?: string;
+  issueDescription?: string;
+  hasPhongvuCare?: boolean;
+};
+
 export type OrderConfirmation = {
   order: Order;
   items: OrderItem[];
   payment: Payment | null;
 };
+
+export interface WarrantyPolicy {
+  id: string;
+  code: string;
+  name: string;
+  description?: string;
+  durationMonths: number;
+  exchangePolicy?: string;
+  termsAndConditions?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
