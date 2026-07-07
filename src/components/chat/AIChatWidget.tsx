@@ -11,6 +11,13 @@ import type {
   IRemoteAudioTrack,
 } from "agora-rtc-sdk-ng";
 
+function generateId() {
+  if (typeof window !== "undefined" && window.crypto?.randomUUID) {
+    return window.crypto.randomUUID();
+  }
+  return Math.random().toString(36).substring(2);
+}
+
 export function AIChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -120,10 +127,7 @@ export function AIChatWidget() {
     if (!messageText.trim() || isLoading) return;
 
     const userMsg: ConversationMessage = {
-      // eslint-disable-next-line react-hooks/purity
-      id: window.crypto.randomUUID
-        ? window.crypto.randomUUID()
-        : Math.random().toString(36),
+      id: generateId(),
       role: "user",
       content: messageText,
       timestamp: new Date(),
@@ -154,11 +158,7 @@ export function AIChatWidget() {
       setMessages((prev) => [
         ...prev,
         {
-          id:
-            data.id ||
-            (window.crypto.randomUUID
-              ? window.crypto.randomUUID()
-              : Math.random().toString(36)),
+          id: data.id || generateId(),
           role: "assistant",
           content: messageContent,
           payload: primaryPayload,
