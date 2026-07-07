@@ -23,7 +23,7 @@ export function SuccessReceipt() {
           const data = (await response.json().catch(() => ({}))) as {
             message?: string;
           };
-          throw new Error(data.message ?? "Không tải được đơn hàng");
+          throw new Error(data.message ?? "Unable to load order details");
         }
         return (await response.json()) as OrderConfirmation;
       })
@@ -31,13 +31,13 @@ export function SuccessReceipt() {
       .catch((fetchError: Error) => setError(fetchError.message));
   }, [orderId]);
 
-  if (!orderId) return <ErrorState message="Thiếu mã đơn hàng" />;
+  if (!orderId) return <ErrorState message="Missing order id" />;
   if (error) return <ErrorState message={error} />;
   if (!data) {
     return (
       <section className="state-panel">
-        <h1>Đang tải biên nhận</h1>
-        <p>Vui lòng chờ trong giây lát.</p>
+        <h1>Loading receipt</h1>
+        <p>Please wait a moment.</p>
       </section>
     );
   }
@@ -45,15 +45,15 @@ export function SuccessReceipt() {
   return (
     <Reveal className="success-page">
       <section className="success-receipt reveal-item">
-        <span className="receipt-kicker">Thanh toán thành công</span>
-        <h1>Đơn hàng {data.order.id}</h1>
-        <p>Thời gian tạo: {formatDate(data.order.createdAt)}</p>
+        <span className="receipt-kicker">Payment successful</span>
+        <h1>Order {data.order.id}</h1>
+        <p>Created at: {formatDate(data.order.createdAt)}</p>
         <div className="review-total">
-          <span>Tổng thanh toán</span>
+          <span>Total paid</span>
           <strong>{formatVnd(data.order.subtotal)}</strong>
         </div>
-        <p>Trạng thái: {data.payment?.status ?? data.order.status}</p>
-        <LinkButton href="/products">Tiếp tục mua sắm</LinkButton>
+        <p>Status: {data.payment?.status ?? data.order.status}</p>
+        <LinkButton href="/products">Continue shopping</LinkButton>
       </section>
     </Reveal>
   );

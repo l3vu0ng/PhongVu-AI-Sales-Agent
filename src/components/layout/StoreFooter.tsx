@@ -5,9 +5,9 @@ export function StoreFooter() {
         className="footer-links"
         style={{ justifyContent: "center", width: "100%" }}
       >
-        <span>Hàng chính hãng</span>
-        <span>Hỗ trợ kỹ thuật</span>
-        <span>Thanh toán an toàn</span>
+        <span>Genuine products</span>
+        <span>Technical support</span>
+        <span>Secure payments</span>
       </div>
     </footer>
   );

@@ -21,7 +21,7 @@ export default function Home() {
               className="pv-container"
               style={{ padding: "20px", textAlign: "center" }}
             >
-              Đang tải Flash Sale...
+              Loading flash sale...
             </div>
           }
         >
@@ -38,12 +38,12 @@ export default function Home() {
               className="pv-container"
               style={{ padding: "20px", textAlign: "center" }}
             >
-              Đang tải Laptop Nổi Bật...
+              Loading featured laptops...
             </div>
           }
         >
           <ProductSection
-            title="💻 Laptop Nổi Bật"
+            title="💻 Featured Laptops"
             category="Laptop"
             limit={5}
           />
@@ -55,12 +55,12 @@ export default function Home() {
               className="pv-container"
               style={{ padding: "20px", textAlign: "center" }}
             >
-              Đang tải PC - Máy tính để bàn...
+              Loading desktop PCs...
             </div>
           }
         >
           <ProductSection
-            title="🖧 PC - Máy tính để bàn"
+            title="🖧 Desktop PCs"
             category="PC - Máy tính bàn"
             limit={5}
           />
@@ -72,12 +72,12 @@ export default function Home() {
               className="pv-container"
               style={{ padding: "20px", textAlign: "center" }}
             >
-              Đang tải Màn Hình Máy Tính...
+              Loading monitors...
             </div>
           }
         >
           <ProductSection
-            title="🖥️ Màn Hình Máy Tính"
+            title="🖥️ Monitors"
             category="Màn hình máy tính"
             limit={5}
           />
@@ -89,12 +89,12 @@ export default function Home() {
               className="pv-container"
               style={{ padding: "20px", textAlign: "center" }}
             >
-              Đang tải Phụ Kiện...
+              Loading accessories...
             </div>
           }
         >
           <ProductSection
-            title="🎧 Phụ Kiện Chính Hãng"
+            title="🎧 Genuine Accessories"
             category="Phụ kiện"
             limit={5}
           />

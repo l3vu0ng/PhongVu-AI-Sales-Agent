@@ -11,8 +11,8 @@ export default function CheckoutSuccessPage() {
         <Suspense
           fallback={
             <section className="state-panel">
-              <h1>Đang tải biên nhận</h1>
-              <p>Vui lòng chờ trong giây lát.</p>
+              <h1>Loading receipt</h1>
+              <p>Please wait a moment.</p>
             </section>
           }
         >

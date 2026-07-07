@@ -11,10 +11,10 @@ export function CartView() {
   if (!items.length) {
     return (
       <EmptyState
-        title="Giỏ hàng đang trống"
-        text="Chọn sản phẩm phù hợp từ catalog để bắt đầu thanh toán."
+        title="Your cart is empty"
+        text="Add products from the catalog to start checkout."
         actionHref="/products"
-        actionLabel="Xem sản phẩm"
+        actionLabel="View products"
       />
     );
   }
@@ -135,7 +135,7 @@ export function CartView() {
                 border: "none",
               }}
             >
-              Xóa
+              Remove
             </button>
           </article>
         ))}
@@ -161,7 +161,7 @@ export function CartView() {
           }}
         >
           <h2 style={{ fontSize: "16px", fontWeight: 600, margin: 0 }}>
-            Thanh toán
+            Order summary
           </h2>
 
           <div
@@ -173,7 +173,7 @@ export function CartView() {
               borderBottom: "1px solid #eee",
             }}
           >
-            <span style={{ color: "#666", fontSize: "14px" }}>Tạm tính</span>
+            <span style={{ color: "#666", fontSize: "14px" }}>Subtotal</span>
             <strong style={{ fontSize: "20px", color: "#d71920" }}>
               {formatVnd(subtotal)}
             </strong>
@@ -193,7 +193,7 @@ export function CartView() {
                 fontSize: "15px",
               }}
             >
-              Thanh toán ngay
+              Checkout now
             </Link>
             <Link
               href="/products"
@@ -208,7 +208,7 @@ export function CartView() {
                 fontSize: "14px",
               }}
             >
-              Tiếp tục mua hàng
+              Continue shopping
             </Link>
           </div>
         </div>

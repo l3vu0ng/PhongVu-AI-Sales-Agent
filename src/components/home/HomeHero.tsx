@@ -49,7 +49,7 @@ export function HomeHero() {
                 display: "block",
               }}
             >
-              🖥️ Màn hình máy tính
+              🖥️ Monitors
             </Link>
           </li>
           <li>
@@ -62,7 +62,7 @@ export function HomeHero() {
                 display: "block",
               }}
             >
-              🖧 PC - Máy tính để bàn
+              🖧 Desktop PCs
             </Link>
           </li>
           <li>
@@ -75,7 +75,7 @@ export function HomeHero() {
                 display: "block",
               }}
             >
-              🍎 Sản phẩm Apple
+              🍎 Apple Devices
             </Link>
           </li>
           <li>
@@ -88,7 +88,7 @@ export function HomeHero() {
                 display: "block",
               }}
             >
-              🎧 Phụ kiện
+              🎧 Accessories
             </Link>
           </li>
           <li>
@@ -114,7 +114,7 @@ export function HomeHero() {
                 display: "block",
               }}
             >
-              🔊 Thiết bị âm thanh
+              🔊 Audio Gear
             </Link>
           </li>
         </ul>
@@ -152,7 +152,7 @@ export function HomeHero() {
                 textShadow: "0 2px 4px rgba(0,0,0,0.3)",
               }}
             >
-              FLASH SALE CUỐI TUẦN
+              WEEKEND FLASH SALE
             </div>
             <div
               style={{
@@ -165,7 +165,7 @@ export function HomeHero() {
                 borderRadius: "20px",
               }}
             >
-              Chỉ từ 9.990.000đ
+              From VND 9,990,000
             </div>
           </div>
           <div
@@ -189,7 +189,7 @@ export function HomeHero() {
                 fontWeight: "bold",
               }}
             >
-              Laptop Gaming Giảm 10%
+              Gaming laptops up to 10% off
             </div>
             <div
               style={{
@@ -204,7 +204,7 @@ export function HomeHero() {
                 fontWeight: "bold",
               }}
             >
-              Build PC Tặng Gear
+              PC bundles with bonus gear
             </div>
           </div>
         </div>
@@ -224,7 +224,7 @@ export function HomeHero() {
               fontWeight: 500,
             }}
           >
-            Bảo hành chính hãng 100%
+            100% genuine warranty coverage
           </div>
           <div
             style={{
@@ -241,7 +241,7 @@ export function HomeHero() {
               fontWeight: 500,
             }}
           >
-            Giao hàng nhanh 2H
+            Fast 2-hour delivery
           </div>
           <div
             style={{
@@ -258,7 +258,7 @@ export function HomeHero() {
               fontWeight: 500,
             }}
           >
-            Trả góp 0%
+            0% installment plans
           </div>
           <div
             style={{
@@ -275,7 +275,7 @@ export function HomeHero() {
               fontWeight: 500,
             }}
           >
-            Đổi trả 15 ngày
+            15-day easy returns
           </div>
         </div>
       </div>

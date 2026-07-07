@@ -6,8 +6,8 @@ export function ProductGrid({ products }: { products: Product[] }) {
   if (!products.length) {
     return (
       <EmptyState
-        title="Không có sản phẩm phù hợp"
-        text="Thử đổi từ khóa, danh mục hoặc bộ lọc giá để xem thêm lựa chọn."
+        title="No products found"
+        text="Try a different keyword, category, or price filter to see more options."
       />
     );
   }

@@ -45,9 +45,9 @@ export function ErrorState({
 }) {
   return (
     <section className="state-panel error-panel">
-      <h2>Không tải được dữ liệu</h2>
+      <h2>Unable to load data</h2>
       <p>{message}</p>
-      {onRetry ? <Button onClick={onRetry}>Thử lại</Button> : null}
+      {onRetry ? <Button onClick={onRetry}>Try again</Button> : null}
     </section>
   );
 }
