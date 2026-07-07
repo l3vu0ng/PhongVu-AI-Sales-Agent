@@ -12,21 +12,21 @@ describe('AIChatWidget', () => {
     vi.clearAllMocks()
     
     // Default fetch mock that just returns empty object for any unknown endpoint
-    global.fetch = vi.fn().mockImplementation(async () => {
+    global.fetch = vi.fn().mockImplementation(async (): Promise<any> => {
       return {
         json: async () => ({})
-      }
+      } as unknown as Response
     });
   })
 
   it('sends sessionId in chat request', async () => {
-    vi.spyOn(global, 'fetch').mockImplementation(async (url) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url): Promise<any> => {
       if (url === '/api/chat') {
         return {
           json: async () => ({ id: '1', role: 'assistant', content: 'hello' })
-        }
+        } as unknown as Response
       }
-      return { json: async () => ({}) }
+      return { json: async () => ({}) } as unknown as Response as unknown as Response as unknown as Response
     })
 
     render(<AIChatWidget />)
@@ -48,7 +48,7 @@ describe('AIChatWidget', () => {
   })
 
   it('renders clarification payload', async () => {
-    vi.spyOn(global, 'fetch').mockImplementation(async (url) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url): Promise<any> => {
       if (url === '/api/chat') {
         return {
           json: async () => ({
@@ -62,7 +62,7 @@ describe('AIChatWidget', () => {
           })
         }
       }
-      return { json: async () => ({}) }
+      return { json: async () => ({}) } as unknown as Response as unknown as Response
     })
 
     render(<AIChatWidget />)
@@ -78,7 +78,7 @@ describe('AIChatWidget', () => {
   })
 
   it('renders action_success payload with Undo button and clicks it', async () => {
-    vi.spyOn(global, 'fetch').mockImplementation(async (url) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url): Promise<any> => {
       if (url === '/api/chat') {
         return {
           json: async () => ({
@@ -93,7 +93,7 @@ describe('AIChatWidget', () => {
           })
         }
       }
-      return { json: async () => ({}) }
+      return { json: async () => ({}) } as unknown as Response as unknown as Response
     })
 
     render(<AIChatWidget />)
@@ -110,7 +110,7 @@ describe('AIChatWidget', () => {
   })
 
   it('renders clarification payload and clicks an option', async () => {
-    vi.spyOn(global, 'fetch').mockImplementation(async (url) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url): Promise<any> => {
       if (url === '/api/chat') {
         return {
           json: async () => ({
@@ -124,7 +124,7 @@ describe('AIChatWidget', () => {
           })
         }
       }
-      return { json: async () => ({}) }
+      return { json: async () => ({}) } as unknown as Response as unknown as Response
     })
 
     render(<AIChatWidget />)
@@ -144,7 +144,7 @@ describe('AIChatWidget', () => {
   })
 
   it('renders product_cards payload', async () => {
-    vi.spyOn(global, 'fetch').mockImplementation(async (url) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url): Promise<any> => {
       if (url === '/api/chat') {
         return {
           json: async () => ({
@@ -169,7 +169,7 @@ describe('AIChatWidget', () => {
           })
         }
       }
-      return { json: async () => ({}) }
+      return { json: async () => ({}) } as unknown as Response as unknown as Response
     })
 
     render(<AIChatWidget />)

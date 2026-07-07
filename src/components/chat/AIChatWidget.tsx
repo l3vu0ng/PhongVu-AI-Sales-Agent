@@ -23,8 +23,8 @@ export function AIChatWidget() {
   const { addProduct, removeProduct } = useCart();
 
   const handleActionConfirmation = (msgId: string, action: AgentAction) => {
-    if (action.type === 'add_to_cart' && action.productId) {
-      addProduct(action.productId, action.quantity || 1);
+    if (action.type === 'add_to_cart' && action.productSnapshot) {
+      addProduct(action.productSnapshot, action.quantity || 1);
       setMessages((prev) => prev.map(m => {
         if (m.id === msgId) {
           return {

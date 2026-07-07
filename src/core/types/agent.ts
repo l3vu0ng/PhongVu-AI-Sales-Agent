@@ -33,6 +33,7 @@ export type AgentActionType = "add_to_cart" | "compare" | "open_product";
 export interface AgentAction {
   type: AgentActionType;
   productId?: string;
+  productSnapshot?: Product;
   productIds?: string[];
   quantity?: number;
 }

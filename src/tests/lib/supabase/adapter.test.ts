@@ -3,7 +3,21 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 describe("supabase adapter", () => {
   let mockClient: Record<string, import("vitest").Mock>;
-  let chainable: Record<string, import("vitest").Mock | ((...args: unknown[]) => unknown)>;
+  let chainable: {
+    select: import("vitest").Mock;
+    insert: import("vitest").Mock;
+    update: import("vitest").Mock;
+    delete: import("vitest").Mock;
+    eq: import("vitest").Mock;
+    gte: import("vitest").Mock;
+    lte: import("vitest").Mock;
+    or: import("vitest").Mock;
+    ilike: import("vitest").Mock;
+    limit: import("vitest").Mock;
+    single: import("vitest").Mock;
+    maybeSingle: import("vitest").Mock;
+    then: (resolve: (val: unknown) => void) => void;
+  };
   
   beforeEach(() => {
     vi.stubGlobal("process", { env: { NEXT_PUBLIC_SUPABASE_URL: "http://localhost", NEXT_PUBLIC_SUPABASE_ANON_KEY: "mock" } });
