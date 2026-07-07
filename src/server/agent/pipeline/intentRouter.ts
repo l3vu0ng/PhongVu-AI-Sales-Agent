@@ -1,4 +1,5 @@
 import type { Intent } from "./types";
+import type { ChatInput } from "@/server/agent/chatInput";
 
 function isGreeting(message: string): boolean {
   return /^(xin chao|chao|hi|hello|hey)\b/i.test(message.trim());
@@ -65,4 +66,19 @@ export function routeIntent(message: string): Intent {
     query: trimmed,
     priceMax,
   };
+}
+
+export function routeChatIntent(input: ChatInput): Intent {
+  const message = input.message?.trim() ?? "";
+
+  if (input.attachmentId) {
+    return {
+      type: "visual_product_discovery",
+      attachmentId: input.attachmentId,
+      query: message || undefined,
+      priceMax: message ? extractPriceMax(message) : undefined,
+    };
+  }
+
+  return routeIntent(message);
 }

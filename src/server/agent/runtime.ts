@@ -3,15 +3,11 @@ import { commerceAdapter, type CommerceAdapter } from "@/lib/supabase/adapter";
 import { kimiProvider } from "@/server/ai/kimiProvider";
 import { createToolRegistry } from "@/server/agent/toolRegistry";
 import { createRagRetriever } from "@/server/rag/retriever";
-import { routeIntent } from "./pipeline/intentRouter";
+import type { ChatInput } from "./chatInput";
+import { routeChatIntent } from "./pipeline/intentRouter";
 import { handleIntent } from "./pipeline/intentHandler";
 import { generateResponse } from "./pipeline/responseGenerator";
 import type { AgentPayload, Evidence } from "@/core/types";
-
-type ChatInput = {
-  sessionId: string;
-  message: string;
-};
 
 export type AgentChatResponse = {
   sessionId: string;
@@ -38,12 +34,13 @@ export function createAgentRuntime(
 
   return {
     async chat(input: ChatInput): Promise<AgentChatResponse> {
-      const intent = routeIntent(input.message);
+      const intent = routeChatIntent(input);
       const actionResult = await handleIntent(
         intent,
         input.sessionId,
         toolRegistry,
       );
+      const rawMessage = input.message?.trim() ?? "";
 
       try {
         return await generateResponse(
@@ -51,7 +48,7 @@ export function createAgentRuntime(
           actionResult,
           input.sessionId,
           primaryLlm,
-          input.message.trim(),
+          rawMessage,
         );
       } catch (error) {
         console.warn("Primary LLM failed, using fallback LLM:", error);
@@ -60,7 +57,7 @@ export function createAgentRuntime(
           actionResult,
           input.sessionId,
           fallbackLlm,
-          input.message.trim(),
+          rawMessage,
         );
       }
     },

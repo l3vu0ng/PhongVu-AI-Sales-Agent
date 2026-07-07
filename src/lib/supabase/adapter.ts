@@ -17,6 +17,10 @@ import type {
   Warranty,
   WarrantyPolicy,
 } from "@/core/types";
+import type {
+  UploadedImageAttachment,
+  UploadedImageAttachmentStatus,
+} from "@/server/agent/image-search/types";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 
 type ProductRow = {
@@ -85,6 +89,26 @@ type ConversationRow = {
   summary: string | null;
   resolution_type: Conversation["resolutionType"] | null;
   inquiry_category: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+type ConversationAttachmentRow = {
+  id: string;
+  conversation_id: string;
+  session_id: string;
+  storage_bucket: string;
+  storage_path: string;
+  original_file_name: string | null;
+  content_type: string;
+  byte_size: number;
+  width: number | null;
+  height: number | null;
+  sha256: string | null;
+  status: UploadedImageAttachmentStatus;
+  analysis: Record<string, unknown> | null;
+  expires_at: string | null;
+  deleted_at: string | null;
   created_at: string | null;
   updated_at: string | null;
 };
@@ -247,6 +271,30 @@ function mapConversation(row: ConversationRow): Conversation {
   };
 }
 
+function mapConversationAttachment(
+  row: ConversationAttachmentRow,
+): UploadedImageAttachment {
+  return {
+    id: row.id,
+    conversationId: row.conversation_id,
+    sessionId: row.session_id,
+    storageBucket: row.storage_bucket,
+    storagePath: row.storage_path,
+    originalFileName: row.original_file_name ?? undefined,
+    contentType: row.content_type,
+    byteSize: row.byte_size,
+    width: row.width ?? undefined,
+    height: row.height ?? undefined,
+    sha256: row.sha256 ?? undefined,
+    status: row.status,
+    analysis: row.analysis ?? undefined,
+    expiresAt: toDate(row.expires_at),
+    deletedAt: row.deleted_at ? new Date(row.deleted_at) : undefined,
+    createdAt: toDate(row.created_at),
+    updatedAt: toDate(row.updated_at),
+  };
+}
+
 function mapOrder(row: OrderRow): Order {
   return {
     id: row.id,
@@ -367,6 +415,42 @@ export interface CommerceAdapter {
     conversationId: string;
     message: Omit<ConversationMessage, "id" | "timestamp">;
   }) => Promise<Conversation>;
+  createConversationAttachment: (params: {
+    conversationId: string;
+    sessionId: string;
+    storageBucket: string;
+    storagePath: string;
+    originalFileName?: string;
+    contentType: string;
+    byteSize: number;
+    width?: number;
+    height?: number;
+    sha256?: string;
+    expiresAt?: Date;
+  }) => Promise<UploadedImageAttachment>;
+  getConversationAttachment: (
+    attachmentId: string,
+  ) => Promise<UploadedImageAttachment | null>;
+  markConversationAttachmentStatus: (params: {
+    attachmentId: string;
+    status: UploadedImageAttachmentStatus;
+    analysis?: Record<string, unknown>;
+    deletedAt?: Date;
+  }) => Promise<UploadedImageAttachment>;
+  uploadConversationAttachment: (params: {
+    bucket: string;
+    path: string;
+    file: ArrayBuffer | Uint8Array;
+    contentType: string;
+  }) => Promise<void>;
+  createAttachmentSignedUrl: (params: {
+    bucket: string;
+    path: string;
+    expiresInSeconds: number;
+  }) => Promise<string>;
+  deleteExpiredConversationAttachments: (
+    now?: Date,
+  ) => Promise<UploadedImageAttachment[]>;
   createOrder: (input: CreateOrderInput) => Promise<Order>;
   createOrderItems: (
     orderId: string,
@@ -557,6 +641,148 @@ export function createSupabaseCommerceAdapter(
         .single();
       if (error) throw error;
       return mapConversation(data as ConversationRow);
+    },
+
+    async createConversationAttachment(params) {
+      assertSupabaseRuntimeConfigured();
+      const { data, error } = await client
+        .from("conversation_attachments")
+        .insert({
+          conversation_id: params.conversationId,
+          session_id: params.sessionId,
+          storage_bucket: params.storageBucket,
+          storage_path: params.storagePath,
+          original_file_name: params.originalFileName,
+          content_type: params.contentType,
+          byte_size: params.byteSize,
+          width: params.width,
+          height: params.height,
+          sha256: params.sha256,
+          expires_at: params.expiresAt?.toISOString(),
+        })
+        .select("*")
+        .single();
+      if (error) throw error;
+      return mapConversationAttachment(data as ConversationAttachmentRow);
+    },
+
+    async getConversationAttachment(attachmentId) {
+      assertSupabaseRuntimeConfigured();
+      const { data, error } = await client
+        .from("conversation_attachments")
+        .select("*")
+        .eq("id", attachmentId)
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (error) throw error;
+      return data
+        ? mapConversationAttachment(data as ConversationAttachmentRow)
+        : null;
+    },
+
+    async markConversationAttachmentStatus({
+      attachmentId,
+      status,
+      analysis,
+      deletedAt,
+    }) {
+      assertSupabaseRuntimeConfigured();
+      const nextUpdate: {
+        status: UploadedImageAttachmentStatus;
+        updated_at: string;
+        analysis?: Record<string, unknown>;
+        deleted_at?: string;
+      } = {
+        status,
+        updated_at: new Date().toISOString(),
+      };
+
+      if (analysis) {
+        nextUpdate.analysis = analysis;
+      }
+      if (deletedAt) {
+        nextUpdate.deleted_at = deletedAt.toISOString();
+      }
+
+      const { data, error } = await client
+        .from("conversation_attachments")
+        .update(nextUpdate)
+        .eq("id", attachmentId)
+        .select("*")
+        .single();
+      if (error) throw error;
+      return mapConversationAttachment(data as ConversationAttachmentRow);
+    },
+
+    async uploadConversationAttachment({ bucket, path, file, contentType }) {
+      assertSupabaseRuntimeConfigured();
+      const { error } = await client.storage.from(bucket).upload(path, file, {
+        contentType,
+        upsert: false,
+      });
+      if (error) throw error;
+    },
+
+    async createAttachmentSignedUrl({ bucket, path, expiresInSeconds }) {
+      assertSupabaseRuntimeConfigured();
+      const { data, error } = await client.storage
+        .from(bucket)
+        .createSignedUrl(path, expiresInSeconds);
+      if (error) throw error;
+      if (!data?.signedUrl) {
+        throw new Error("Failed to create signed URL");
+      }
+      return data.signedUrl;
+    },
+
+    async deleteExpiredConversationAttachments(now = new Date()) {
+      assertSupabaseRuntimeConfigured();
+      const { data, error } = await client
+        .from("conversation_attachments")
+        .select("*")
+        .lte("expires_at", now.toISOString())
+        .is("deleted_at", null);
+      if (error) throw error;
+
+      const attachments = ((data ?? []) as ConversationAttachmentRow[]).map(
+        mapConversationAttachment,
+      );
+      if (!attachments.length) {
+        return [];
+      }
+
+      const storagePathsByBucket = new Map<string, string[]>();
+      for (const attachment of attachments) {
+        const current = storagePathsByBucket.get(attachment.storageBucket) ?? [];
+        current.push(attachment.storagePath);
+        storagePathsByBucket.set(attachment.storageBucket, current);
+      }
+
+      for (const [bucket, paths] of storagePathsByBucket.entries()) {
+        const { error: storageError } = await client.storage
+          .from(bucket)
+          .remove(paths);
+        if (storageError) throw storageError;
+      }
+
+      const deletedAt = now.toISOString();
+      const { error: updateError } = await client
+        .from("conversation_attachments")
+        .update({
+          status: "deleted",
+          deleted_at: deletedAt,
+          updated_at: deletedAt,
+        })
+        .lte("expires_at", now.toISOString())
+        .is("deleted_at", null);
+      if (updateError) throw updateError;
+
+      return attachments.map((attachment) => ({
+        ...attachment,
+        status: "deleted",
+        deletedAt: now,
+        updatedAt: now,
+      }));
     },
 
     async createOrder(input) {

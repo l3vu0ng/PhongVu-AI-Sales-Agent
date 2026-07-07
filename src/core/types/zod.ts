@@ -13,6 +13,7 @@ import type {
   AgentPayload,
   AgentActionType,
   AgentAction,
+  MessageAttachment,
   SessionPreferences,
   AgentSession,
 } from "./index";
@@ -64,6 +65,21 @@ export const conversationMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
   content: z.string(),
   timestamp: z.date(),
+  attachments: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        type: z.literal("image"),
+        contentType: z.string(),
+        previewUrl: z.string().optional(),
+        width: z.number().optional(),
+        height: z.number().optional(),
+        status: z
+          .enum(["uploaded", "analyzing", "matched", "no_match", "failed"])
+          .optional(),
+      }) satisfies z.ZodType<MessageAttachment>,
+    )
+    .optional(),
 }) satisfies z.ZodType<ConversationMessage>;
 
 export const conversationSchema = z.object({

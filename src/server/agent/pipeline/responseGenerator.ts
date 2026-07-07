@@ -50,9 +50,24 @@ export async function generateResponse(
   if (intent.type === "cart_action" && result.pendingAction) {
     return {
       sessionId,
-      message: "Minh can ban xac nhan truoc khi them san pham vao gio hang.",
+      message: "Please confirm before I add this item to your cart.",
       payloads: [{ type: "action_confirmation", ...result.pendingAction }],
       evidence: [],
+    };
+  }
+
+  if (result.clarification) {
+    return {
+      sessionId,
+      message: result.clarification.question,
+      payloads: [
+        {
+          type: "clarification",
+          question: result.clarification.question,
+          options: result.clarification.options,
+        },
+      ],
+      evidence: result.evidence ?? [],
     };
   }
 
@@ -60,7 +75,7 @@ export async function generateResponse(
     return {
       sessionId,
       message:
-        "Xin loi, hien khong co du lieu du tin cay de tra loi cau hoi nay. Toi se chuyen thong tin sang nhan vien ho tro.",
+        "I do not have reliable enough data to answer this confidently, so I am handing this to a human agent.",
       payloads: [
         {
           type: "handoff",

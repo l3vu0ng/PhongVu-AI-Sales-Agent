@@ -10,6 +10,13 @@ export type Intent =
       category?: string;
     }
   | {
+      type: "visual_product_discovery";
+      attachmentId: string;
+      query?: string;
+      priceMax?: number;
+      category?: string;
+    }
+  | {
       type: "comparison";
       query: string;
       productIds?: string[];
@@ -28,6 +35,10 @@ export type ActionResult = {
   products?: Product[];
   rankedProducts?: RankedProduct[];
   evidence?: Evidence[];
+  clarification?: {
+    question: string;
+    options?: string[];
+  };
   pendingAction?: {
     action: AgentAction;
     risk: "low" | "medium" | "high";

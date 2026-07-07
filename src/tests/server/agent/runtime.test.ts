@@ -39,6 +39,21 @@ function createCommerce(overrides = {}) {
     } satisfies CartItem),
     recordEvent: vi.fn().mockResolvedValue(undefined),
     addMessage: vi.fn().mockResolvedValue(undefined),
+    getConversationAttachment: vi.fn().mockResolvedValue({
+      id: "attachment-1",
+      sessionId: "session-1",
+      conversationId: "conversation-1",
+      storageBucket: "conversation-attachments",
+      storagePath: "session-1/conversation-1/attachment-1.jpg",
+      originalFileName: "asus-fa507nv-photo.jpg",
+      contentType: "image/jpeg",
+      byteSize: 128,
+      status: "uploaded",
+      expiresAt: new Date("2026-07-08T00:00:00.000Z"),
+      createdAt: new Date("2026-07-07T00:00:00.000Z"),
+      updatedAt: new Date("2026-07-07T00:00:00.000Z"),
+    }),
+    markConversationAttachmentStatus: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
 }
@@ -115,7 +130,28 @@ describe("agent runtime", () => {
     });
 
     expect(response.payloads[0]).toMatchObject({ type: "handoff" });
-    expect(response.message).toContain("khong co du lieu");
+    expect(response.message).toContain("reliable");
+  });
+
+  it("handles image-led product discovery and returns grounded product cards", async () => {
+    const commerce = createCommerce();
+    const llm = createLlm();
+    const runtime = createAgentRuntime({ commerce, llm });
+
+    const response = await runtime.chat({
+      sessionId: "session-1",
+      message: "Find this ASUS TUF A15",
+      attachmentId: "attachment-1",
+    });
+
+    expect(commerce.getConversationAttachment).toHaveBeenCalledWith(
+      "attachment-1",
+    );
+    expect(response.payloads).toContainEqual(
+      expect.objectContaining({
+        type: "product_cards",
+      }),
+    );
   });
 
   it("asks for confirmation before add-to-cart and does not mutate cart in chat", async () => {

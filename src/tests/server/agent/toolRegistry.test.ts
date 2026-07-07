@@ -38,6 +38,8 @@ function commerce() {
     getActivePromotions: vi.fn().mockResolvedValue([]),
     addToCart: vi.fn(),
     recordEvent: vi.fn().mockResolvedValue(undefined),
+    getConversationAttachment: vi.fn().mockResolvedValue(null),
+    markConversationAttachmentStatus: vi.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -50,6 +52,7 @@ describe("internal agent tool registry", () => {
       "check_price",
       "check_stock",
       "compare_products",
+      "find_products_from_image",
       "get_product_details",
       "get_promotions",
       "handoff_to_human",

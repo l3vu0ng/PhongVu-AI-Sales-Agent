@@ -3,6 +3,7 @@ import type { AgentToolRegistry } from "../toolRegistry";
 import { executeTool } from "../guardedToolExecutor";
 import type { RankedProduct } from "@/server/recommendation/reranker";
 import type { Evidence, Product } from "@/core/types";
+import type { FindProductFromImageResult } from "../image-search/types";
 
 
 export async function handleIntent(
@@ -44,6 +45,46 @@ export async function handleIntent(
     };
   }
 
+  if (intent.type === "visual_product_discovery") {
+    const visualResult = await executeTool<FindProductFromImageResult>(
+      registry,
+      "find_products_from_image",
+      {
+        attachmentId: intent.attachmentId,
+        query: intent.query,
+        priceMax: intent.priceMax,
+      },
+    );
+
+    if (visualResult.outcome === "clarification") {
+      return {
+        clarification: {
+          question: visualResult.question,
+          options: visualResult.options,
+        },
+        evidence: visualResult.evidence,
+      };
+    }
+
+    if (visualResult.outcome === "handoff") {
+      return {
+        handoffReason: visualResult.reason,
+        handoffSummary: visualResult.summary,
+        evidence: visualResult.evidence,
+      };
+    }
+
+    return {
+      products: visualResult.rankedProducts.map((item) => item.product),
+      rankedProducts: visualResult.rankedProducts.map((item) => ({
+        product: item.product,
+        score: item.score,
+        reasonCodes: item.reasonCodes,
+      })),
+      evidence: visualResult.evidence,
+    };
+  }
+
   const query =
     intent.type === "knowledge_search" ? intent.query : intent.query;
   const isComparison = intent.type === "comparison";
@@ -76,7 +117,11 @@ export async function handleIntent(
       eventType: "handoff",
       metadata: { reason: "no_product_data", query },
     }).catch(() => undefined);
-    // REMOVED handoff return here to allow RAG search to run for general questions
+    return {
+      handoffReason: "no_product_data",
+      handoffSummary:
+        "I do not have reliable product data for this request, so I am handing it to a human agent.",
+    };
   }
 
   const selectedRankedProducts = rankedProducts.slice(0, isComparison ? 4 : 3);

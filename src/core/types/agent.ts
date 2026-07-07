@@ -23,6 +23,23 @@ export interface ProductCard {
   reasonCodes: string[];
 }
 
+export type MessageAttachmentStatus =
+  | "uploaded"
+  | "analyzing"
+  | "matched"
+  | "no_match"
+  | "failed";
+
+export type MessageAttachment = {
+  id: string;
+  type: "image";
+  contentType: string;
+  previewUrl?: string;
+  width?: number;
+  height?: number;
+  status?: MessageAttachmentStatus;
+};
+
 export interface ComparisonProduct {
   product: Product;
   pros: string[];
@@ -114,6 +131,7 @@ export interface ConversationMessage {
   content: string;
   timestamp: Date;
   payload?: AgentPayload;
+  attachments?: MessageAttachment[];
 }
 
 export interface Conversation {
