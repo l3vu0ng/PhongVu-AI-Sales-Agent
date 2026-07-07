@@ -59,6 +59,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, message: 'Cart synced successfully' }, { status: 200 })
   } catch (error) {
+    console.error("Cart sync error:", error);
     return NextResponse.json({ success: false, error: 'Internal Server Error' }, { status: 500 })
   }
 }

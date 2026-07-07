@@ -1,8 +1,8 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useRef } from "react";
 import Link from "next/link";
 import { formatVnd } from "@/lib/format";
-import type { ConversationMessage } from "@/core/types/agent";
+import type { ConversationMessage, AgentAction } from "@/core/types/agent";
 import { getSessionId } from "@/lib/session";
 import { useCart } from "@/lib/useCart";
 import type { IAgoraRTCClient, IMicrophoneAudioTrack, IRemoteAudioTrack } from "agora-rtc-sdk-ng";
@@ -22,7 +22,7 @@ export function AIChatWidget() {
   
   const { addProduct, removeProduct } = useCart();
 
-  const handleActionConfirmation = (msgId: string, action: any) => {
+  const handleActionConfirmation = (msgId: string, action: AgentAction) => {
     if (action.type === 'add_to_cart' && action.productId) {
       addProduct(action.productId, action.quantity || 1);
       setMessages((prev) => prev.map(m => {
@@ -107,7 +107,8 @@ export function AIChatWidget() {
     if (!messageText.trim() || isLoading) return;
 
     const userMsg: ConversationMessage = {
-      id: Date.now().toString(),
+      // eslint-disable-next-line react-hooks/purity
+      id: window.crypto.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36),
       role: "user",
       content: messageText,
       timestamp: new Date(),
@@ -132,7 +133,7 @@ export function AIChatWidget() {
       setMessages((prev) => [
         ...prev,
         {
-          id: data.id || Date.now().toString(),
+          id: data.id || (window.crypto.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36)),
           role: "assistant",
           content: messageContent,
           payload: primaryPayload,
@@ -380,7 +381,7 @@ export function AIChatWidget() {
             {msg.payload?.type === "action_success" && (
               <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "4px" }}>
                 <button
-                  onClick={() => (msg.payload as any)?.product_id && removeProduct((msg.payload as any).product_id)}
+                  onClick={() => (msg.payload as { product_id?: string })?.product_id && removeProduct((msg.payload as { product_id?: string }).product_id!)}
                   style={{
                     backgroundColor: "#fff",
                     color: "#d71920",
@@ -397,10 +398,10 @@ export function AIChatWidget() {
               </div>
             )}
 
-            {msg.payload?.type === "action_confirmation" && (msg.payload as any).action && (
+            {msg.payload?.type === "action_confirmation" && (msg.payload as { action: AgentAction }).action && (
               <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "4px" }}>
                 <button
-                  onClick={() => handleActionConfirmation(msg.id, (msg.payload as any).action)}
+                  onClick={() => handleActionConfirmation(msg.id, (msg.payload as { action: AgentAction }).action)}
                   style={{
                     backgroundColor: "#0065EE",
                     color: "#fff",

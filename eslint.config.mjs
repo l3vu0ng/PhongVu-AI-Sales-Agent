@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     ".trae/**",
     ".codegraph/**",
+    "coverage/**",
     "next-env.d.ts",
   ]),
   {

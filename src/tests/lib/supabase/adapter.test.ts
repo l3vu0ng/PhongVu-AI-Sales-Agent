@@ -2,8 +2,8 @@ import { describe, expect, it, beforeEach, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 describe("supabase adapter", () => {
-  let mockClient: any;
-  let chainable: any;
+  let mockClient: Record<string, import("vitest").Mock>;
+  let chainable: Record<string, import("vitest").Mock | ((...args: unknown[]) => unknown)>;
   
   beforeEach(() => {
     vi.stubGlobal("process", { env: { NEXT_PUBLIC_SUPABASE_URL: "http://localhost", NEXT_PUBLIC_SUPABASE_ANON_KEY: "mock" } });
@@ -21,7 +21,7 @@ describe("supabase adapter", () => {
       limit: vi.fn().mockReturnThis(),
       single: vi.fn().mockResolvedValue({ data: {}, error: null }),
       maybeSingle: vi.fn().mockResolvedValue({ data: {}, error: null }),
-      then: function(resolve: any) {
+      then: function(resolve: (val: unknown) => void) {
         resolve({ data: [], error: null });
       }
     };
@@ -80,7 +80,7 @@ describe("supabase adapter", () => {
 
   it("getActivePromotions", async () => {
     const adapter = await getAdapter();
-    chainable.then = function(resolve: any) { resolve({ data: [{ id: "promo1", title: "Promo", discount_type: "percentage", discount_value: 10, is_active: true, product_ids: ["123"] }], error: null }); };
+    chainable.then = function(resolve: (val: unknown) => void) { resolve({ data: [{ id: "promo1", title: "Promo", discount_type: "percentage", discount_value: 10, is_active: true, product_ids: ["123"] }], error: null }); };
     const res = await adapter.getActivePromotions({ category: "laptop", productId: "123" });
     expect(res.length).toBe(1);
     expect(res[0].id).toBe("promo1");
@@ -88,7 +88,7 @@ describe("supabase adapter", () => {
 
   it("getCartBySession", async () => {
     const adapter = await getAdapter();
-    chainable.then = function(resolve: any) { resolve({ data: [{ id: "cart1", session_id: "s1", product_id: "p1", quantity: 2 }], error: null }); };
+    chainable.then = function(resolve: (val: unknown) => void) { resolve({ data: [{ id: "cart1", session_id: "s1", product_id: "p1", quantity: 2 }], error: null }); };
     const res = await adapter.getCartBySession("s1");
     expect(res.length).toBe(1);
     expect(res[0].productId).toBe("p1");
@@ -111,7 +111,7 @@ describe("supabase adapter", () => {
 
   it("getEventsBySession", async () => {
     const adapter = await getAdapter();
-    chainable.then = function(resolve: any) { resolve({ data: [{ id: "e1", session_id: "s1", event_type: "product_view" }], error: null }); };
+    chainable.then = function(resolve: (val: unknown) => void) { resolve({ data: [{ id: "e1", session_id: "s1", event_type: "product_view" }], error: null }); };
     const res = await adapter.getEventsBySession("s1");
     expect(res.length).toBe(1);
   });
@@ -149,8 +149,8 @@ describe("supabase adapter", () => {
 
   it("createOrderItems", async () => {
     const adapter = await getAdapter();
-    chainable.then = function(resolve: any) { resolve({ data: [{ id: "oi1", order_id: "o1", product_id: "p1", quantity: 1, unit_price: 100 }], error: null }); };
-    const res = await adapter.createOrderItems("o1", [{ productId: "p1", quantity: 1, unitPrice: 100, productSnapshot: {} as any }]);
+    chainable.then = function(resolve: (val: unknown) => void) { resolve({ data: [{ id: "oi1", order_id: "o1", product_id: "p1", quantity: 1, unit_price: 100 }], error: null }); };
+    const res = await adapter.createOrderItems("o1", [{ productId: "p1", quantity: 1, unitPrice: 100, productSnapshot: {} as import("@/core/types").Product }]);
     expect(res.length).toBe(1);
   });
 
@@ -173,7 +173,7 @@ describe("supabase adapter", () => {
     chainable.maybeSingle.mockResolvedValueOnce({ data: { id: "o1" }, error: null });
     // items
     const origThen = chainable.then;
-    chainable.then = function(resolve: any) { resolve({ data: [{ id: "oi1" }], error: null }); chainable.then = origThen; };
+    chainable.then = function(resolve: (val: unknown) => void) { resolve({ data: [{ id: "oi1" }], error: null }); chainable.then = origThen; };
     // payment
     chainable.maybeSingle.mockResolvedValueOnce({ data: { id: "pay1" }, error: null });
     
@@ -205,7 +205,7 @@ describe("supabase adapter", () => {
 
   it("getWarrantyPolicies", async () => {
     const adapter = await getAdapter();
-    chainable.then = function(resolve: any) { resolve({ data: [{ id: "wp1", code: "code1" }], error: null }); };
+    chainable.then = function(resolve: (val: unknown) => void) { resolve({ data: [{ id: "wp1", code: "code1" }], error: null }); };
     const res = await adapter.getWarrantyPolicies();
     expect(res.length).toBe(1);
   });

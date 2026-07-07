@@ -18,10 +18,11 @@ export async function POST(request: Request) {
     });
 
     return Response.json(response);
-  } catch (error: any) {
+  } catch (error) {
     console.error("Chat API Error:", error);
+    const errorMessage = error instanceof Error ? error.message : String(error);
     return Response.json(
-      { error: "Internal Server Error", details: error.message },
+      { error: "Internal Server Error", details: errorMessage },
       { status: 500 }
     );
   }

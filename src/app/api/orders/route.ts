@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     const order = await commerceAdapter.createOrder(orderInput);
 
     // Create the order items
-    const orderItemsInput: CreateOrderItemInput[] = items.map((item: any) => ({
+    const orderItemsInput: CreateOrderItemInput[] = items.map((item: CreateOrderItemInput) => ({
       productId: item.productId,
       quantity: item.quantity,
       unitPrice: item.unitPrice,

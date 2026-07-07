@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { AIChatWidget } from '@/components/chat/AIChatWidget'
-import { getSessionId } from '@/lib/session'
 
 // Mock session
 vi.mock('@/lib/session', () => ({
@@ -13,15 +12,15 @@ describe('AIChatWidget', () => {
     vi.clearAllMocks()
     
     // Default fetch mock that just returns empty object for any unknown endpoint
-    global.fetch = vi.fn(async (url) => {
+    global.fetch = vi.fn().mockImplementation(async () => {
       return {
         json: async () => ({})
       }
-    }) as any
+    });
   })
 
   it('sends sessionId in chat request', async () => {
-    (global.fetch as any).mockImplementation(async (url: string) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url) => {
       if (url === '/api/chat') {
         return {
           json: async () => ({ id: '1', role: 'assistant', content: 'hello' })
@@ -49,7 +48,7 @@ describe('AIChatWidget', () => {
   })
 
   it('renders clarification payload', async () => {
-    (global.fetch as any).mockImplementation(async (url: string) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url) => {
       if (url === '/api/chat') {
         return {
           json: async () => ({
@@ -79,7 +78,7 @@ describe('AIChatWidget', () => {
   })
 
   it('renders action_success payload with Undo button and clicks it', async () => {
-    (global.fetch as any).mockImplementation(async (url: string) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url) => {
       if (url === '/api/chat') {
         return {
           json: async () => ({
@@ -111,7 +110,7 @@ describe('AIChatWidget', () => {
   })
 
   it('renders clarification payload and clicks an option', async () => {
-    (global.fetch as any).mockImplementation(async (url: string) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url) => {
       if (url === '/api/chat') {
         return {
           json: async () => ({
@@ -145,7 +144,7 @@ describe('AIChatWidget', () => {
   })
 
   it('renders product_cards payload', async () => {
-    (global.fetch as any).mockImplementation(async (url: string) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url) => {
       if (url === '/api/chat') {
         return {
           json: async () => ({
