@@ -1,8 +1,11 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { formatVnd } from "@/lib/format";
 import type { ConversationMessage } from "@/core/types/agent";
+import { getSessionId } from "@/lib/session";
+import { useCart } from "@/lib/useCart";
+import type { IAgoraRTCClient, IMicrophoneAudioTrack, IRemoteAudioTrack } from "agora-rtc-sdk-ng";
 
 export function AIChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
@@ -16,15 +19,78 @@ export function AIChatWidget() {
     },
   ]);
   const [isLoading, setIsLoading] = useState(false);
+  
+  const { removeProduct } = useCart();
 
-  const sendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim() || isLoading) return;
+  // Voice State
+  const [isVoiceActive, setIsVoiceActive] = useState(false);
+  const rtcClientRef = useRef<IAgoraRTCClient | null>(null);
+  const localAudioTrackRef = useRef<IMicrophoneAudioTrack | null>(null);
+
+  const startVoiceCall = async () => {
+    try {
+      setIsVoiceActive(true);
+      const sessionId = getSessionId();
+      const channelName = `call-${sessionId}`;
+
+      // 1. Get Token
+      const tokenRes = await fetch("/api/voice/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channelName }),
+      });
+      const tokenData = await tokenRes.json();
+      if (!tokenData.token) throw new Error("No token returned");
+
+      // 2. Init Agora Client
+      const AgoraRTC = (await import("agora-rtc-sdk-ng")).default;
+      rtcClientRef.current = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
+      
+      rtcClientRef.current.on("user-published", async (user, mediaType) => {
+        await rtcClientRef.current?.subscribe(user, mediaType);
+        if (mediaType === "audio") {
+          const remoteAudioTrack = user.audioTrack as IRemoteAudioTrack;
+          remoteAudioTrack.play();
+        }
+      });
+
+      // 3. Join Channel & Publish Audio
+      const appId = process.env.NEXT_PUBLIC_AGORA_APP_ID || "";
+      await rtcClientRef.current.join(appId, channelName, tokenData.token, null);
+      localAudioTrackRef.current = await AgoraRTC.createMicrophoneAudioTrack();
+      await rtcClientRef.current.publish([localAudioTrackRef.current]);
+
+      // 4. Trigger Agent to join
+      await fetch("/api/voice/agent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channelName }),
+      });
+
+    } catch (error) {
+      console.error("Voice call failed:", error);
+      endVoiceCall();
+    }
+  };
+
+  const endVoiceCall = async () => {
+    setIsVoiceActive(false);
+    localAudioTrackRef.current?.close();
+    localAudioTrackRef.current = null;
+    await rtcClientRef.current?.leave();
+    rtcClientRef.current = null;
+  };
+
+  const sendMessage = async (e: React.FormEvent | string) => {
+    const messageText = typeof e === 'string' ? e : input;
+    if (typeof e !== 'string') e.preventDefault();
+    
+    if (!messageText.trim() || isLoading) return;
 
     const userMsg: ConversationMessage = {
       id: Date.now().toString(),
       role: "user",
-      content: input,
+      content: messageText,
       timestamp: new Date(),
     };
 
@@ -36,16 +102,21 @@ export function AIChatWidget() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: input }),
+        body: JSON.stringify({ message: messageText, sessionId: getSessionId() }),
       });
       const data = await response.json();
+      
+      // Extract the message and the first payload if available
+      const messageContent = data.message || data.content || "";
+      const primaryPayload = (data.payloads && data.payloads.length > 0) ? data.payloads[0] : data.payload;
+
       setMessages((prev) => [
         ...prev,
         {
           id: data.id || Date.now().toString(),
           role: "assistant",
-          content: data.content || "",
-          payload: data.payload,
+          content: messageContent,
+          payload: primaryPayload,
           timestamp: new Date(),
         },
       ]);
@@ -128,18 +199,36 @@ export function AIChatWidget() {
         <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>
           Trợ lý ảo Phong Vũ
         </h3>
-        <button
-          onClick={() => setIsOpen(false)}
-          style={{
-            background: "none",
-            border: "none",
-            color: "#fff",
-            cursor: "pointer",
-            fontSize: "20px",
-          }}
-        >
-          ✕
-        </button>
+        <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+          <button
+            title="Gọi Voice"
+            onClick={isVoiceActive ? endVoiceCall : startVoiceCall}
+            style={{
+              background: "none",
+              border: "none",
+              color: isVoiceActive ? "#ff4d4f" : "#fff",
+              cursor: "pointer",
+              fontSize: "14px",
+              display: "flex",
+              alignItems: "center",
+              gap: "4px"
+            }}
+          >
+            {isVoiceActive ? "⏹ Kết thúc" : "📞 Gọi Voice"}
+          </button>
+          <button
+            onClick={() => setIsOpen(false)}
+            style={{
+              background: "none",
+              border: "none",
+              color: "#fff",
+              cursor: "pointer",
+              fontSize: "20px",
+            }}
+          >
+            ✕
+          </button>
+        </div>
       </div>
 
       {/* Message List */}
@@ -265,6 +354,48 @@ export function AIChatWidget() {
                       </div>
                     </div>
                   </Link>
+                ))}
+              </div>
+            )}
+
+            {msg.payload?.type === "action_success" && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "4px" }}>
+                <button
+                  onClick={() => msg.payload?.product_id && removeProduct(msg.payload.product_id)}
+                  style={{
+                    backgroundColor: "#fff",
+                    color: "#d71920",
+                    border: "1px solid #d71920",
+                    borderRadius: "4px",
+                    padding: "6px 12px",
+                    cursor: "pointer",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                  }}
+                >
+                  Hoàn tác (Undo)
+                </button>
+              </div>
+            )}
+
+            {msg.payload?.type === "clarification" && msg.payload.options && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "4px" }}>
+                {msg.payload.options.map((option: string, idx: number) => (
+                  <button
+                    key={idx}
+                    onClick={() => sendMessage(option)}
+                    style={{
+                      backgroundColor: "#fff",
+                      color: "#0065EE",
+                      border: "1px solid #0065EE",
+                      borderRadius: "16px",
+                      padding: "6px 12px",
+                      cursor: "pointer",
+                      fontSize: "13px",
+                    }}
+                  >
+                    {option}
+                  </button>
                 ))}
               </div>
             )}

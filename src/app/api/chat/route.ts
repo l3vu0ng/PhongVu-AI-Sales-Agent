@@ -11,10 +11,18 @@ export async function POST(request: Request) {
   }
 
   const sessionId = body.sessionId?.trim() || crypto.randomUUID();
-  const response = await agentRuntime.chat({
-    sessionId,
-    message: body.message,
-  });
+  try {
+    const response = await agentRuntime.chat({
+      sessionId,
+      message: body.message,
+    });
 
-  return Response.json(response);
+    return Response.json(response);
+  } catch (error: any) {
+    console.error("Chat API Error:", error);
+    return Response.json(
+      { error: "Internal Server Error", details: error.message },
+      { status: 500 }
+    );
+  }
 }

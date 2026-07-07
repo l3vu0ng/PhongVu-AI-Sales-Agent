@@ -12,12 +12,12 @@ Kế hoạch này mô tả các bước chi tiết để kết nối phần logi
 
 ---
 
-## Open Questions
+## Resolved Questions
 
 > [!NOTE]
 >
-> 1. Khi người dùng thực hiện cuộc gọi Voice với Agent, chúng ta có hiển thị lịch sử cuộc trò chuyện bằng văn bản song song trong khung chat không?
-> 2. Có cần tự động hiển thị popup xác nhận thêm giỏ hàng (Action Confirmation) khi AI tự chạy tool `add_to_cart` thành công không?
+> 1. **Voice vs Text Transcript:** Đã quyết định LƯU lại lịch sử cuộc trò chuyện vào database. Sẽ tạo file migration mới trong thư mục `supabase/migrations` và chạy đồng bộ (`supabase db push`) để tạo bảng lưu trữ `conversations`/`messages` nhằm phục vụ việc hiển thị transcript song song trên UI và tra cứu sau này.
+> 2. **Luồng Add to Cart:** Thay vì hiển thị popup bắt buộc xác nhận (Action Confirmation), hệ thống sẽ áp dụng **Soft Confirmation (Xác nhận mềm)**. AI sẽ tự động thêm sản phẩm nếu intent rõ ràng và hiển thị Toast Notification kèm nút "Hoàn tác" (Undo). Nếu intent mơ hồ, AI sẽ hỏi lại bằng payload `clarification`.
 
 ---
 
@@ -45,12 +45,12 @@ Hiện tại, giao diện storefront lưu trữ giỏ hàng ở `localStorage` (
 #### [MODIFY] [AIChatWidget.tsx](file:///C:/Users/ADMIN/Documents/MyProject/PhongVu-AI-Sales-Agent/src/components/chat/AIChatWidget.tsx)
 
 - **Session Persistence**: Sử dụng `getSessionId()` để lấy hoặc tạo ngẫu nhiên một `sessionId` từ `localStorage`. Gửi `sessionId` này trong tất cả các request đến `/api/chat`.
-- **Hỗ trợ các loại hiển thị phản hồi của AI (AgentPayload)**:
-  - `product_cards`: Hiển thị danh sách card sản phẩm đẹp mắt có link chi tiết (Đã có, cần tối ưu).
-  - `comparison`: Render giao diện so sánh thông số các sản phẩm side-by-side với cột ưu/nhược điểm (`pros/cons`).
-  - `clarification`: Hiển thị câu hỏi làm rõ kèm các nút lựa chọn nhanh (Pills). Khi người dùng nhấn sẽ tự động gửi text lựa chọn đó làm tin nhắn tiếp theo.
-  - `action_confirmation`: Hiển thị hộp thoại xác nhận khi AI muốn thực hiện hành động nhạy cảm (như thêm sản phẩm vào giỏ).
-    - Có 2 nút "Đồng ý" (gọi `/api/cart/confirm` với `confirmed: true` và cập nhật giỏ hàng local) và "Hủy bỏ" (gọi `/api/cart/confirm` với `confirmed: false`).
+  - **Hỗ trợ các loại hiển thị phản hồi của AI (AgentPayload)**:
+    - `product_cards`: Hiển thị danh sách card sản phẩm đẹp mắt có link chi tiết (Đã có, cần tối ưu).
+    - `comparison`: Render giao diện so sánh thông số các sản phẩm side-by-side với cột ưu/nhược điểm (`pros/cons`).
+    - `clarification`: Hiển thị câu hỏi làm rõ kèm các nút lựa chọn nhanh (Pills). Áp dụng khi intent thêm giỏ hàng bị mơ hồ (Ví dụ: "Thêm cái Asus vào giỏ" khi có nhiều laptop Asus).
+    - `action_success` (Soft Confirmation): Khi AI tự động thêm sản phẩm vào giỏ thành công (intent rõ ràng), hiển thị một Toast Notification rõ ràng (vd: "Đã thêm Laptop ASUS vào giỏ hàng") kèm theo nút **"Hủy bỏ" (Undo)**. 
+      - Nếu nhấn "Hủy bỏ", gọi API phục hồi lại trạng thái giỏ hàng trước đó.
 
 ---
 
@@ -82,5 +82,5 @@ Hiện tại, giao diện storefront lưu trữ giỏ hàng ở `localStorage` (
 ### Manual Verification
 
 - Mở trình duyệt, mở khung chat, yêu cầu AI: "Hãy so sánh laptop ASUS và Dell" -> Kiểm tra giao diện so sánh (`comparison`).
-- Yêu cầu AI: "Thêm sản phẩm laptop ASUS vào giỏ hàng" -> Kiểm tra hiển thị hộp thoại xác nhận (`action_confirmation`). Nhấn "Đồng ý" và kiểm tra xem giỏ hàng trên Header có tăng số lượng sản phẩm lên không.
-- Nhấn nút "Gọi trợ lý" và nói thử qua micro để kiểm tra kết nối thoại với Kimi.
+- Yêu cầu AI: "Thêm sản phẩm laptop ASUS (ghi rõ tên) vào giỏ hàng" -> Kiểm tra AI có tự động thêm không và hiển thị thông báo thành công kèm nút "Hoàn tác" (`action_success`). Nhấn "Hoàn tác" để xem sản phẩm có bị xóa khỏi giỏ hàng không.
+- Nhấn nút "Gọi trợ lý" và nói thử qua micro để kiểm tra kết nối thoại với Kimi, đồng thời kiểm tra xem lịch sử chat có được lưu và đồng bộ về text chat không.

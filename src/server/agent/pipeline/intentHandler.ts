@@ -60,10 +60,7 @@ export async function handleIntent(
       eventType: "handoff",
       metadata: { reason: "no_product_data", query },
     }).catch(() => undefined);
-    return {
-      handoffReason: "khong co du lieu san pham phu hop",
-      handoffSummary: "Can human support vi khong co du lieu san pham phu hop.",
-    };
+    // REMOVED handoff return here to allow RAG search to run for general questions
   }
 
   const selectedRankedProducts = rankedProducts.slice(0, isComparison ? 4 : 3);

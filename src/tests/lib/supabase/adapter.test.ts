@@ -1,0 +1,219 @@
+import { describe, expect, it, beforeEach, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+describe("supabase adapter", () => {
+  let mockClient: any;
+  let chainable: any;
+  
+  beforeEach(() => {
+    vi.stubGlobal("process", { env: { NEXT_PUBLIC_SUPABASE_URL: "http://localhost", NEXT_PUBLIC_SUPABASE_ANON_KEY: "mock" } });
+    
+    chainable = {
+      select: vi.fn().mockReturnThis(),
+      insert: vi.fn().mockReturnThis(),
+      update: vi.fn().mockReturnThis(),
+      delete: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      gte: vi.fn().mockReturnThis(),
+      lte: vi.fn().mockReturnThis(),
+      or: vi.fn().mockReturnThis(),
+      ilike: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      single: vi.fn().mockResolvedValue({ data: {}, error: null }),
+      maybeSingle: vi.fn().mockResolvedValue({ data: {}, error: null }),
+      then: function(resolve: any) {
+        resolve({ data: [], error: null });
+      }
+    };
+    
+    mockClient = {
+      from: vi.fn().mockReturnValue(chainable)
+    };
+
+    vi.doMock("@/lib/supabase", () => ({
+      isSupabaseConfigured: true,
+      supabase: mockClient
+    }));
+  });
+
+  const getAdapter = async () => {
+    const { createSupabaseCommerceAdapter } = await import("@/lib/supabase/adapter");
+    return createSupabaseCommerceAdapter(mockClient as unknown as SupabaseClient);
+  };
+
+  it("searchProducts", async () => {
+    const adapter = await getAdapter();
+    const res = await adapter.searchProducts({ category: "laptop", brand: "asus", priceMin: 100, priceMax: 1000, query: "abc" });
+    expect(res).toEqual([]);
+    expect(mockClient.from).toHaveBeenCalledWith("products");
+    expect(chainable.select).toHaveBeenCalled();
+    expect(chainable.eq).toHaveBeenCalledWith("category", "laptop");
+    expect(chainable.ilike).toHaveBeenCalledWith("brand", "asus");
+    expect(chainable.gte).toHaveBeenCalledWith("price_sale", 100);
+    expect(chainable.lte).toHaveBeenCalledWith("price_sale", 1000);
+    expect(chainable.or).toHaveBeenCalled();
+  });
+
+  it("getProductById", async () => {
+    const adapter = await getAdapter();
+    chainable.maybeSingle.mockResolvedValueOnce({ data: { id: "123", name: "abc", category: "laptop" }, error: null });
+    const res = await adapter.getProductById("123");
+    expect(res?.id).toBe("123");
+    expect(mockClient.from).toHaveBeenCalledWith("products");
+    expect(chainable.eq).toHaveBeenCalledWith("id", "123");
+  });
+
+  it("checkProductStock", async () => {
+    const adapter = await getAdapter();
+    chainable.maybeSingle.mockResolvedValueOnce({ data: { id: "123", stock_status: "in_stock" }, error: null });
+    const res = await adapter.checkProductStock("123");
+    expect(res.stockStatus).toBe("in_stock");
+  });
+
+  it("checkProductPrice", async () => {
+    const adapter = await getAdapter();
+    chainable.maybeSingle.mockResolvedValueOnce({ data: { id: "123", price_original: 100, price_sale: 90 }, error: null });
+    const res = await adapter.checkProductPrice("123");
+    expect(res?.originalPrice).toBe(100);
+    expect(res?.salePrice).toBe(90);
+  });
+
+  it("getActivePromotions", async () => {
+    const adapter = await getAdapter();
+    chainable.then = function(resolve: any) { resolve({ data: [{ id: "promo1", title: "Promo", discount_type: "percentage", discount_value: 10, is_active: true, product_ids: ["123"] }], error: null }); };
+    const res = await adapter.getActivePromotions({ category: "laptop", productId: "123" });
+    expect(res.length).toBe(1);
+    expect(res[0].id).toBe("promo1");
+  });
+
+  it("getCartBySession", async () => {
+    const adapter = await getAdapter();
+    chainable.then = function(resolve: any) { resolve({ data: [{ id: "cart1", session_id: "s1", product_id: "p1", quantity: 2 }], error: null }); };
+    const res = await adapter.getCartBySession("s1");
+    expect(res.length).toBe(1);
+    expect(res[0].productId).toBe("p1");
+  });
+
+  it("addToCart", async () => {
+    const adapter = await getAdapter();
+    chainable.single.mockResolvedValueOnce({ data: { id: "cart1", session_id: "s1", product_id: "p1", quantity: 2 }, error: null });
+    const res = await adapter.addToCart({ sessionId: "s1", productId: "p1", quantity: 2 });
+    expect(res.productId).toBe("p1");
+    expect(chainable.insert).toHaveBeenCalled();
+  });
+
+  it("recordEvent", async () => {
+    const adapter = await getAdapter();
+    chainable.single.mockResolvedValueOnce({ data: { id: "e1", session_id: "s1", event_type: "page_view" }, error: null });
+    const res = await adapter.recordEvent({ sessionId: "s1", eventType: "page_view" });
+    expect(res.eventType).toBe("page_view");
+  });
+
+  it("getEventsBySession", async () => {
+    const adapter = await getAdapter();
+    chainable.then = function(resolve: any) { resolve({ data: [{ id: "e1", session_id: "s1", event_type: "page_view" }], error: null }); };
+    const res = await adapter.getEventsBySession("s1");
+    expect(res.length).toBe(1);
+  });
+
+  it("getOrCreateConversation - exists", async () => {
+    const adapter = await getAdapter();
+    chainable.maybeSingle.mockResolvedValueOnce({ data: { id: "c1", session_id: "s1", messages: [] }, error: null });
+    const res = await adapter.getOrCreateConversation("s1");
+    expect(res.id).toBe("c1");
+  });
+
+  it("getOrCreateConversation - creates new", async () => {
+    const adapter = await getAdapter();
+    chainable.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    chainable.single.mockResolvedValueOnce({ data: { id: "c2", session_id: "s1", messages: [] }, error: null });
+    const res = await adapter.getOrCreateConversation("s1");
+    expect(res.id).toBe("c2");
+  });
+
+  it("addMessage", async () => {
+    const adapter = await getAdapter();
+    chainable.maybeSingle.mockResolvedValueOnce({ data: { id: "c1", session_id: "s1", messages: [] }, error: null });
+    chainable.single.mockResolvedValueOnce({ data: { id: "c1", session_id: "s1", messages: [{ id: "m1", role: "user", content: "hello" }] }, error: null });
+    const res = await adapter.addMessage({ conversationId: "c1", message: { role: "user", content: "hello" } });
+    expect(res.messages.length).toBe(1);
+    expect(chainable.update).toHaveBeenCalled();
+  });
+
+  it("createOrder", async () => {
+    const adapter = await getAdapter();
+    chainable.single.mockResolvedValueOnce({ data: { id: "o1", status: "pending", customer_name: "test", shipping_address: "home" }, error: null });
+    const res = await adapter.createOrder({ sessionId: "s1", customerName: "test", shippingAddress: "home", subtotal: 100, status: "pending" });
+    expect(res.id).toBe("o1");
+  });
+
+  it("createOrderItems", async () => {
+    const adapter = await getAdapter();
+    chainable.then = function(resolve: any) { resolve({ data: [{ id: "oi1", order_id: "o1", product_id: "p1", quantity: 1, unit_price: 100 }], error: null }); };
+    const res = await adapter.createOrderItems("o1", [{ productId: "p1", quantity: 1, unitPrice: 100, productSnapshot: {} as any }]);
+    expect(res.length).toBe(1);
+  });
+
+  it("createOrderItems - empty", async () => {
+    const adapter = await getAdapter();
+    const res = await adapter.createOrderItems("o1", []);
+    expect(res.length).toBe(0);
+  });
+
+  it("createMockPayment", async () => {
+    const adapter = await getAdapter();
+    chainable.single.mockResolvedValueOnce({ data: { id: "pay1", status: "completed", amount: 100 }, error: null });
+    const res = await adapter.createMockPayment({ orderId: "o1", provider: "mock", amount: 100, status: "completed", mockTransactionId: "txn1" });
+    expect(res.id).toBe("pay1");
+  });
+
+  it("getOrderConfirmation", async () => {
+    const adapter = await getAdapter();
+    // order
+    chainable.maybeSingle.mockResolvedValueOnce({ data: { id: "o1" }, error: null });
+    // items
+    const origThen = chainable.then;
+    chainable.then = function(resolve: any) { resolve({ data: [{ id: "oi1" }], error: null }); chainable.then = origThen; };
+    // payment
+    chainable.maybeSingle.mockResolvedValueOnce({ data: { id: "pay1" }, error: null });
+    
+    const res = await adapter.getOrderConfirmation("o1");
+    expect(res?.order.id).toBe("o1");
+    expect(res?.items.length).toBe(1);
+  });
+
+  it("getOrderConfirmation - no order", async () => {
+    const adapter = await getAdapter();
+    chainable.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    const res = await adapter.getOrderConfirmation("o1");
+    expect(res).toBeNull();
+  });
+
+  it("createWarrantyTicket", async () => {
+    const adapter = await getAdapter();
+    chainable.single.mockResolvedValueOnce({ data: { id: "w1", serial_number: "sn1" }, error: null });
+    const res = await adapter.createWarrantyTicket({ orderId: "o1", productId: "p1", serialNumber: "sn1", customerPhone: "123", serviceCenter: "sc1", issueDescription: "issue" });
+    expect(res.id).toBe("w1");
+  });
+
+  it("getWarrantyBySerial", async () => {
+    const adapter = await getAdapter();
+    chainable.maybeSingle.mockResolvedValueOnce({ data: { id: "w1", serial_number: "sn1" }, error: null });
+    const res = await adapter.getWarrantyBySerial("sn1");
+    expect(res?.id).toBe("w1");
+  });
+
+  it("getWarrantyPolicies", async () => {
+    const adapter = await getAdapter();
+    chainable.then = function(resolve: any) { resolve({ data: [{ id: "wp1", code: "code1" }], error: null }); };
+    const res = await adapter.getWarrantyPolicies();
+    expect(res.length).toBe(1);
+  });
+
+  it("getWarrantyPolicyByCode", async () => {
+    const adapter = await getAdapter();
+    chainable.maybeSingle.mockResolvedValueOnce({ data: { id: "wp1", code: "code1" }, error: null });
+    const res = await adapter.getWarrantyPolicyByCode("code1");
+    expect(res?.id).toBe("wp1");
+  });
+});

@@ -4,12 +4,15 @@ import type { AgentPayload, LLMProviderClient, Product } from "@/core/types";
 import { traceOperation } from "@/server/observability/tracing";
 
 const GREETING_RESPONSE =
-  "Xin chao! Toi la tro ly ban hang AI cua Phong Vu. Ban can tim san pham nao hom nay?";
+  "Hello I am a AI assistance of Phong Vu. How can I help you?";
 
 const SALES_AGENT_SYSTEM_PROMPT = [
   "You are Phong Vu AI Sales Agent for Vietnamese e-commerce shoppers.",
+  "You MUST reply strictly in English language ONLY. Absolutely NO Vietnamese or other languages.",
+  "You represent Phong Vu. NEVER mention or suggest competitors like Tiki, Lazada, Shopee, FPT Shop, TGDD, etc.",
   "Only use provided product, price, stock, promotion, warranty, and policy evidence.",
-  "Do not invent product facts. If evidence is missing, say data is unavailable and hand off.",
+  "Do not invent product facts or hallucinate products not in the database. If evidence is missing, say you don't have the data.",
+  "Keep answers very short, concise, and straight to the point. Do not ramble.",
   "Recommend with concise trade-offs and reason codes.",
   "Cart actions require explicit confirmation before mutation.",
 ].join("\n");
@@ -81,7 +84,7 @@ export async function generateResponse(
     },
     () =>
       llm.chat({
-        model: "kimi-k2.6",
+        model: "moonshot-v1-8k",
         systemPrompt: SALES_AGENT_SYSTEM_PROMPT,
         messages: [
           {
@@ -89,7 +92,7 @@ export async function generateResponse(
             content: `User query: ${rawMessage}\nGrounded evidence:\n${context}`,
           },
         ],
-        temperature: 0.2,
+        temperature: 0.3,
         maxTokens: 700,
       }),
   );

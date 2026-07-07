@@ -1,6 +1,5 @@
 import { commerceAdapter } from "@/lib/supabase/adapter";
 import type { Product } from "@/core/types";
-import { demoProducts, searchDemoProducts } from "@/lib/demoCatalog";
 import {
   isSupabaseConfigurationError,
   supabaseConfigurationResponse,
@@ -49,9 +48,7 @@ function getCategories(products: Product[]): string[] {
   return Array.from(new Set(products.map((product) => product.category)));
 }
 
-function shouldUseMarketCatalog(products: Product[]): boolean {
-  return products.length < demoProducts.length;
-}
+
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -72,9 +69,7 @@ export async function GET(request: Request) {
       ...searchInput,
     });
     const stock = searchParams.get("stock");
-    const sourceProducts = shouldUseMarketCatalog(products)
-      ? searchDemoProducts({ ...searchInput, stock })
-      : products;
+    const sourceProducts = products;
     const filtered = stock
       ? sourceProducts.filter((product) => product.stockStatus === stock)
       : sourceProducts;
@@ -87,18 +82,14 @@ export async function GET(request: Request) {
           searchParams.get("sort"),
         )
       : [];
-    const fallbackSuggestions =
-      shouldSuggest && suggestedProducts.length === 0
-        ? searchDemoProducts()
-        : suggestedProducts;
     const categories = getCategories(
-      sorted.length ? sorted : fallbackSuggestions,
+      sorted.length ? sorted : suggestedProducts,
     );
 
     return Response.json({
       products: sorted,
       categories,
-      suggestedProducts: fallbackSuggestions,
+      suggestedProducts,
       hasExactMatches: sorted.length > 0 || !shouldSuggest,
     });
   } catch (error) {

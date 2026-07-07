@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeEach } from "vitest";
 import { testProduct } from "@/tests/fixtures/products";
 import {
   calculateCartSubtotal,
@@ -7,6 +7,11 @@ import {
   toCheckoutItems,
   type CartStateItem,
   updateCartQuantity,
+  getSessionId,
+  readCart,
+  writeCart,
+  clearCart,
+  addCartItem,
 } from "@/lib/cart";
 
 describe("cart utilities", () => {
@@ -52,5 +57,38 @@ describe("cart utilities", () => {
     expect(updated[0].quantity).toBe(3);
     expect(item.quantity).toBe(1);
     expect(removeCartItem(updated, testProduct.id)).toEqual([]);
+  });
+
+  describe("localStorage utilities", () => {
+    beforeEach(() => {
+      window.localStorage.clear();
+    });
+
+    it("gets session id and persists it", () => {
+      const id1 = getSessionId();
+      expect(id1).toBeDefined();
+      const id2 = getSessionId();
+      expect(id2).toBe(id1);
+    });
+
+    it("writes and reads cart", () => {
+      expect(readCart()).toEqual([]);
+      const item = normalizeCartItem(testProduct, 1);
+      writeCart([item]);
+      expect(readCart()).toEqual(JSON.parse(JSON.stringify([item])));
+    });
+
+    it("clears cart", () => {
+      writeCart([normalizeCartItem(testProduct, 1)]);
+      clearCart();
+      expect(readCart()).toEqual([]);
+    });
+
+    it("adds cart item to existing cart", () => {
+      addCartItem(testProduct, 1);
+      expect(readCart()[0].quantity).toBe(1);
+      addCartItem(testProduct, 2);
+      expect(readCart()[0].quantity).toBe(3);
+    });
   });
 });
