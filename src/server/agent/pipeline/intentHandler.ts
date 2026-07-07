@@ -4,7 +4,6 @@ import { executeTool } from "../guardedToolExecutor";
 import type { RankedProduct } from "@/server/recommendation/reranker";
 import type { Evidence, Product } from "@/core/types";
 
-import { commerceAdapter } from "@/lib/supabase/adapter";
 
 export async function handleIntent(
   intent: Intent,
@@ -18,8 +17,16 @@ export async function handleIntent(
   if (intent.type === "cart_action") {
     let productSnapshot: Product | undefined;
     if (intent.productId) {
-      productSnapshot =
-        (await commerceAdapter.getProductById(intent.productId)) ?? undefined;
+      try {
+        const prod = await executeTool<Product | null>(
+          registry,
+          "get_product_details",
+          { productId: intent.productId },
+        );
+        productSnapshot = prod ?? undefined;
+      } catch {
+        productSnapshot = undefined;
+      }
     }
 
     return {
