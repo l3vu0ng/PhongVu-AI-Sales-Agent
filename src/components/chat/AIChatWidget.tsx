@@ -20,7 +20,26 @@ export function AIChatWidget() {
   ]);
   const [isLoading, setIsLoading] = useState(false);
   
-  const { removeProduct } = useCart();
+  const { addProduct, removeProduct } = useCart();
+
+  const handleActionConfirmation = (msgId: string, action: any) => {
+    if (action.type === 'add_to_cart' && action.productId) {
+      addProduct(action.productId, action.quantity || 1);
+      setMessages((prev) => prev.map(m => {
+        if (m.id === msgId) {
+          return {
+            ...m,
+            content: "Đã thêm sản phẩm vào giỏ hàng thành công!",
+            payload: {
+              type: "action_success",
+              product_id: action.productId
+            }
+          };
+        }
+        return m;
+      }));
+    }
+  };
 
   // Voice State
   const [isVoiceActive, setIsVoiceActive] = useState(false);
@@ -374,6 +393,26 @@ export function AIChatWidget() {
                   }}
                 >
                   Hoàn tác (Undo)
+                </button>
+              </div>
+            )}
+
+            {msg.payload?.type === "action_confirmation" && (msg.payload as any).action && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "4px" }}>
+                <button
+                  onClick={() => handleActionConfirmation(msg.id, (msg.payload as any).action)}
+                  style={{
+                    backgroundColor: "#0065EE",
+                    color: "#fff",
+                    border: "none",
+                    borderRadius: "4px",
+                    padding: "6px 12px",
+                    cursor: "pointer",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                  }}
+                >
+                  Xác nhận thêm vào giỏ
                 </button>
               </div>
             )}
