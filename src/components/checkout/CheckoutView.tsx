@@ -32,12 +32,53 @@ export function CheckoutView() {
     );
   }
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 1000));
-    emptyCart();
-    setSuccess(true);
+
+    const formData = new FormData(e.currentTarget);
+    const customerName = formData.get("customerName") as string;
+    const customerPhone = formData.get("customerPhone") as string;
+    const shippingAddress = formData.get("shippingAddress") as string;
+
+    try {
+      const sessionId =
+        typeof window !== "undefined"
+          ? localStorage.getItem("pv_session_id") || "test-session"
+          : "test-session";
+
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          sessionId,
+          customerName,
+          customerPhone,
+          shippingAddress,
+          subtotal,
+          items: items.map(item => ({
+            productId: item.productId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            productSnapshot: item.productSnapshot,
+          })),
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to place order");
+      }
+
+      emptyCart();
+      setSuccess(true);
+    } catch (error) {
+      console.error("Order error:", error);
+      alert("Có lỗi xảy ra khi đặt hàng. Vui lòng thử lại!");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -74,6 +115,7 @@ export function CheckoutView() {
               Họ và tên
             </label>
             <input
+              name="customerName"
               required
               style={{
                 padding: "12px",
@@ -88,6 +130,7 @@ export function CheckoutView() {
               Số điện thoại
             </label>
             <input
+              name="customerPhone"
               required
               type="tel"
               style={{
@@ -103,6 +146,7 @@ export function CheckoutView() {
         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
           <label style={{ fontSize: "13px", fontWeight: 500 }}>Địa chỉ</label>
           <input
+            name="shippingAddress"
             required
             style={{
               padding: "12px",
@@ -184,7 +228,6 @@ export function CheckoutView() {
             type="submit"
             disabled={loading}
             className="pv-btn-primary"
-            onClick={submit}
             style={{
               display: "flex",
               justifyContent: "center",
