@@ -6,6 +6,7 @@ export type AgentPayloadType =
   | "comparison"
   | "clarification"
   | "action_confirmation"
+  | "action_success"
   | "handoff";
 
 export interface Evidence {
@@ -60,6 +61,10 @@ export type AgentPayload =
       action: AgentAction;
       risk: "low" | "medium" | "high";
       explanation: string;
+    }
+  | {
+      type: "action_success";
+      product_id?: string;
     }
   | {
       type: "handoff";

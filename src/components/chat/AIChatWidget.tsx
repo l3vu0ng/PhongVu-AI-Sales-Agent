@@ -361,7 +361,7 @@ export function AIChatWidget() {
             {msg.payload?.type === "action_success" && (
               <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "4px" }}>
                 <button
-                  onClick={() => msg.payload?.product_id && removeProduct(msg.payload.product_id)}
+                  onClick={() => (msg.payload as any)?.product_id && removeProduct((msg.payload as any).product_id)}
                   style={{
                     backgroundColor: "#fff",
                     color: "#d71920",

@@ -55,7 +55,7 @@ export function useCart() {
       body: JSON.stringify({
         sessionId,
         items: items.map(item => ({
-          product_id: item.product.id,
+          product_id: item.productId,
           quantity: item.quantity
         }))
       })

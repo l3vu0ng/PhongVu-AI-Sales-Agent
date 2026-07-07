@@ -104,14 +104,14 @@ describe("supabase adapter", () => {
 
   it("recordEvent", async () => {
     const adapter = await getAdapter();
-    chainable.single.mockResolvedValueOnce({ data: { id: "e1", session_id: "s1", event_type: "page_view" }, error: null });
-    const res = await adapter.recordEvent({ sessionId: "s1", eventType: "page_view" });
-    expect(res.eventType).toBe("page_view");
+    chainable.single.mockResolvedValueOnce({ data: { id: "e1", session_id: "s1", event_type: "product_view" }, error: null });
+    const res = await adapter.recordEvent({ sessionId: "s1", eventType: "product_view", metadata: {} });
+    expect(res.eventType).toBe("product_view");
   });
 
   it("getEventsBySession", async () => {
     const adapter = await getAdapter();
-    chainable.then = function(resolve: any) { resolve({ data: [{ id: "e1", session_id: "s1", event_type: "page_view" }], error: null }); };
+    chainable.then = function(resolve: any) { resolve({ data: [{ id: "e1", session_id: "s1", event_type: "product_view" }], error: null }); };
     const res = await adapter.getEventsBySession("s1");
     expect(res.length).toBe(1);
   });
@@ -162,8 +162,8 @@ describe("supabase adapter", () => {
 
   it("createMockPayment", async () => {
     const adapter = await getAdapter();
-    chainable.single.mockResolvedValueOnce({ data: { id: "pay1", status: "completed", amount: 100 }, error: null });
-    const res = await adapter.createMockPayment({ orderId: "o1", provider: "mock", amount: 100, status: "completed", mockTransactionId: "txn1" });
+    chainable.single.mockResolvedValueOnce({ data: { id: "pay1", status: "paid", amount: 100 }, error: null });
+    const res = await adapter.createMockPayment({ orderId: "o1", provider: "mock_card", amount: 100, status: "paid", mockTransactionId: "txn1" });
     expect(res.id).toBe("pay1");
   });
 
