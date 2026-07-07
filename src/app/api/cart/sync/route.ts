@@ -32,16 +32,28 @@ export async function POST(request: NextRequest) {
     }
 
     if (items.length > 0) {
-      const { error: insertError } = await supabase
-        .from('cart_items')
-        .insert(items.map(item => ({
-          session_id: sessionId,
-          product_id: item.product_id,
-          quantity: item.quantity
-        })))
+      // Filter out products that don't exist to prevent foreign key errors (e.g. from stale localStorage data)
+      const { data: existingProducts } = await supabase
+        .from('products')
+        .select('id')
+        .in('id', items.map(i => i.product_id))
 
-      if (insertError) {
-        return NextResponse.json({ success: false, error: insertError.message }, { status: 500 })
+      const validProductIds = new Set(existingProducts?.map(p => p.id) || [])
+      const validItems = items.filter(item => validProductIds.has(item.product_id))
+
+      if (validItems.length > 0) {
+        const { error: insertError } = await supabase
+          .from('cart_items')
+          .insert(validItems.map(item => ({
+            id: crypto.randomUUID(),
+            session_id: sessionId,
+            product_id: item.product_id,
+            quantity: item.quantity
+          })))
+
+        if (insertError) {
+          return NextResponse.json({ success: false, error: insertError.message }, { status: 500 })
+        }
       }
     }
 
