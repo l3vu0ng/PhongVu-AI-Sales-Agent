@@ -46,19 +46,19 @@ export function useCart() {
     if (typeof window === "undefined") return;
     const sessionId = getSessionId();
     if (!sessionId) return;
-    
-    fetch('/api/cart/sync', {
-      method: 'POST',
+
+    fetch("/api/cart/sync", {
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json'
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({
         sessionId,
-        items: items.map(item => ({
+        items: items.map((item) => ({
           product_id: item.productId,
-          quantity: item.quantity
-        }))
-      })
+          quantity: item.quantity,
+        })),
+      }),
     }).catch(console.error);
   }, [items]);
 

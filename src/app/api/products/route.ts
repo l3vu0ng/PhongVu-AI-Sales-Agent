@@ -48,8 +48,6 @@ function getCategories(products: Product[]): string[] {
   return Array.from(new Set(products.map((product) => product.category)));
 }
 
-
-
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const priceMin = parseNumberParam(searchParams, "priceMin");

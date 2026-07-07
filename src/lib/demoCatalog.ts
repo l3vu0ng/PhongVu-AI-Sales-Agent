@@ -706,41 +706,56 @@ export const demoWarranties = [
   {
     code: "standard_12m",
     name: "Bảo hành tiêu chuẩn chính hãng 12 tháng",
-    description: "Chính sách bảo hành theo tiêu chuẩn của nhà sản xuất, áp dụng cho phần lớn linh kiện, màn hình và laptop phổ thông.",
+    description:
+      "Chính sách bảo hành theo tiêu chuẩn của nhà sản xuất, áp dụng cho phần lớn linh kiện, màn hình và laptop phổ thông.",
     durationMonths: 12,
-    exchangePolicy: "Lỗi 1 đổi 1 trong vòng 30 ngày đầu tiên đối với lỗi phần cứng từ nhà sản xuất.",
-    termsAndConditions: "Sản phẩm còn nguyên tem bảo hành, không bị rơi vỡ, móp méo, vào nước hay chập cháy do sử dụng sai nguồn điện. Cần cung cấp hóa đơn mua hàng."
+    exchangePolicy:
+      "Lỗi 1 đổi 1 trong vòng 30 ngày đầu tiên đối với lỗi phần cứng từ nhà sản xuất.",
+    termsAndConditions:
+      "Sản phẩm còn nguyên tem bảo hành, không bị rơi vỡ, móp méo, vào nước hay chập cháy do sử dụng sai nguồn điện. Cần cung cấp hóa đơn mua hàng.",
   },
   {
     code: "standard_24m",
     name: "Bảo hành tiêu chuẩn chính hãng 24 tháng",
-    description: "Chính sách bảo hành mở rộng theo tiêu chuẩn hãng, áp dụng cho các sản phẩm linh kiện cao cấp, màn hình, hoặc laptop bảo hành 2 năm.",
+    description:
+      "Chính sách bảo hành mở rộng theo tiêu chuẩn hãng, áp dụng cho các sản phẩm linh kiện cao cấp, màn hình, hoặc laptop bảo hành 2 năm.",
     durationMonths: 24,
-    exchangePolicy: "Lỗi 1 đổi 1 trong vòng 30 ngày đầu tiên đối với lỗi phần cứng từ nhà sản xuất.",
-    termsAndConditions: "Sản phẩm phải được sử dụng đúng cách, không bị can thiệp cơ học/phần cứng từ bên thứ 3. Tem bảo hành còn nguyên vẹn."
+    exchangePolicy:
+      "Lỗi 1 đổi 1 trong vòng 30 ngày đầu tiên đối với lỗi phần cứng từ nhà sản xuất.",
+    termsAndConditions:
+      "Sản phẩm phải được sử dụng đúng cách, không bị can thiệp cơ học/phần cứng từ bên thứ 3. Tem bảo hành còn nguyên vẹn.",
   },
   {
     code: "standard_36m",
     name: "Bảo hành chính hãng 36 tháng",
-    description: "Chính sách bảo hành dài hạn, thường áp dụng cho các dòng ổ cứng, RAM, bo mạch chủ, CPU.",
+    description:
+      "Chính sách bảo hành dài hạn, thường áp dụng cho các dòng ổ cứng, RAM, bo mạch chủ, CPU.",
     durationMonths: 36,
-    exchangePolicy: "Lỗi 1 đổi 1 trong vòng 30 ngày đầu tiên đối với lỗi phần cứng từ nhà sản xuất.",
-    termsAndConditions: "Sản phẩm không có dấu hiệu cháy nổ, biến dạng vật lý. Đảm bảo điều kiện tản nhiệt và nguồn điện ổn định."
+    exchangePolicy:
+      "Lỗi 1 đổi 1 trong vòng 30 ngày đầu tiên đối với lỗi phần cứng từ nhà sản xuất.",
+    termsAndConditions:
+      "Sản phẩm không có dấu hiệu cháy nổ, biến dạng vật lý. Đảm bảo điều kiện tản nhiệt và nguồn điện ổn định.",
   },
   {
     code: "phongvu_care",
     name: "Gói bảo hành mở rộng Phong Vũ Care",
-    description: "Gói bảo vệ toàn diện cho điện thoại, máy tính bảng, laptop trước các rủi ro hư hỏng vô ý.",
+    description:
+      "Gói bảo vệ toàn diện cho điện thoại, máy tính bảng, laptop trước các rủi ro hư hỏng vô ý.",
     durationMonths: 12,
-    exchangePolicy: "Hỗ trợ đổi thân máy tương đương hoặc trợ giá đổi máy mới nếu chi phí sửa chữa vượt quá 80% giá trị máy.",
-    termsAndConditions: "Bao gồm các lỗi rơi vỡ, nứt kính, vào nước (trường hợp nhà sản xuất từ chối bảo hành). Mức độ hỗ trợ sửa chữa phụ thuộc vào giám định thực tế."
+    exchangePolicy:
+      "Hỗ trợ đổi thân máy tương đương hoặc trợ giá đổi máy mới nếu chi phí sửa chữa vượt quá 80% giá trị máy.",
+    termsAndConditions:
+      "Bao gồm các lỗi rơi vỡ, nứt kính, vào nước (trường hợp nhà sản xuất từ chối bảo hành). Mức độ hỗ trợ sửa chữa phụ thuộc vào giám định thực tế.",
   },
   {
     code: "accessories_standard",
     name: "Bảo hành phụ kiện tiêu chuẩn",
-    description: "Chính sách bảo hành áp dụng cho chuột, bàn phím, tai nghe, cáp sạc.",
+    description:
+      "Chính sách bảo hành áp dụng cho chuột, bàn phím, tai nghe, cáp sạc.",
     durationMonths: 12,
-    exchangePolicy: "Lỗi 1 đổi 1 đối với các lỗi kỹ thuật trong suốt thời hạn bảo hành.",
-    termsAndConditions: "Không bảo hành đứt dây cáp, hao mòn tự nhiên (bong tróc đệm tai, mờ chữ), đứt/gãy cổng kết nối, hoặc chuột bị double-click do sử dụng quá tải (tùy dòng)."
-  }
+    exchangePolicy:
+      "Lỗi 1 đổi 1 đối với các lỗi kỹ thuật trong suốt thời hạn bảo hành.",
+    termsAndConditions:
+      "Không bảo hành đứt dây cáp, hao mòn tự nhiên (bong tróc đệm tai, mờ chữ), đứt/gãy cổng kết nối, hoặc chuột bị double-click do sử dụng quá tải (tùy dòng).",
+  },
 ];

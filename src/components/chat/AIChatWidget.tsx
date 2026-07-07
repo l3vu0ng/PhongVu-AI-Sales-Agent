@@ -5,7 +5,11 @@ import { formatVnd } from "@/lib/format";
 import type { ConversationMessage, AgentAction } from "@/core/types/agent";
 import { getSessionId } from "@/lib/session";
 import { useCart } from "@/lib/useCart";
-import type { IAgoraRTCClient, IMicrophoneAudioTrack, IRemoteAudioTrack } from "agora-rtc-sdk-ng";
+import type {
+  IAgoraRTCClient,
+  IMicrophoneAudioTrack,
+  IRemoteAudioTrack,
+} from "agora-rtc-sdk-ng";
 
 export function AIChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
@@ -19,25 +23,27 @@ export function AIChatWidget() {
     },
   ]);
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const { addProduct, removeProduct } = useCart();
 
   const handleActionConfirmation = (msgId: string, action: AgentAction) => {
-    if (action.type === 'add_to_cart' && action.productSnapshot) {
+    if (action.type === "add_to_cart" && action.productSnapshot) {
       addProduct(action.productSnapshot, action.quantity || 1);
-      setMessages((prev) => prev.map(m => {
-        if (m.id === msgId) {
-          return {
-            ...m,
-            content: "Đã thêm sản phẩm vào giỏ hàng thành công!",
-            payload: {
-              type: "action_success",
-              product_id: action.productId
-            }
-          };
-        }
-        return m;
-      }));
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.id === msgId) {
+            return {
+              ...m,
+              content: "Đã thêm sản phẩm vào giỏ hàng thành công!",
+              payload: {
+                type: "action_success",
+                product_id: action.productId,
+              },
+            };
+          }
+          return m;
+        }),
+      );
     }
   };
 
@@ -63,8 +69,11 @@ export function AIChatWidget() {
 
       // 2. Init Agora Client
       const AgoraRTC = (await import("agora-rtc-sdk-ng")).default;
-      rtcClientRef.current = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
-      
+      rtcClientRef.current = AgoraRTC.createClient({
+        mode: "rtc",
+        codec: "vp8",
+      });
+
       rtcClientRef.current.on("user-published", async (user, mediaType) => {
         await rtcClientRef.current?.subscribe(user, mediaType);
         if (mediaType === "audio") {
@@ -75,7 +84,12 @@ export function AIChatWidget() {
 
       // 3. Join Channel & Publish Audio
       const appId = process.env.NEXT_PUBLIC_AGORA_APP_ID || "";
-      await rtcClientRef.current.join(appId, channelName, tokenData.token, null);
+      await rtcClientRef.current.join(
+        appId,
+        channelName,
+        tokenData.token,
+        null,
+      );
       localAudioTrackRef.current = await AgoraRTC.createMicrophoneAudioTrack();
       await rtcClientRef.current.publish([localAudioTrackRef.current]);
 
@@ -85,7 +99,6 @@ export function AIChatWidget() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ channelName }),
       });
-
     } catch (error) {
       console.error("Voice call failed:", error);
       endVoiceCall();
@@ -101,14 +114,16 @@ export function AIChatWidget() {
   };
 
   const sendMessage = async (e: React.FormEvent | string) => {
-    const messageText = typeof e === 'string' ? e : input;
-    if (typeof e !== 'string') e.preventDefault();
-    
+    const messageText = typeof e === "string" ? e : input;
+    if (typeof e !== "string") e.preventDefault();
+
     if (!messageText.trim() || isLoading) return;
 
     const userMsg: ConversationMessage = {
       // eslint-disable-next-line react-hooks/purity
-      id: window.crypto.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36),
+      id: window.crypto.randomUUID
+        ? window.crypto.randomUUID()
+        : Math.random().toString(36),
       role: "user",
       content: messageText,
       timestamp: new Date(),
@@ -122,18 +137,28 @@ export function AIChatWidget() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: messageText, sessionId: getSessionId() }),
+        body: JSON.stringify({
+          message: messageText,
+          sessionId: getSessionId(),
+        }),
       });
       const data = await response.json();
-      
+
       // Extract the message and the first payload if available
       const messageContent = data.message || data.content || "";
-      const primaryPayload = (data.payloads && data.payloads.length > 0) ? data.payloads[0] : data.payload;
+      const primaryPayload =
+        data.payloads && data.payloads.length > 0
+          ? data.payloads[0]
+          : data.payload;
 
       setMessages((prev) => [
         ...prev,
         {
-          id: data.id || (window.crypto.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36)),
+          id:
+            data.id ||
+            (window.crypto.randomUUID
+              ? window.crypto.randomUUID()
+              : Math.random().toString(36)),
           role: "assistant",
           content: messageContent,
           payload: primaryPayload,
@@ -231,7 +256,7 @@ export function AIChatWidget() {
               fontSize: "14px",
               display: "flex",
               alignItems: "center",
-              gap: "4px"
+              gap: "4px",
             }}
           >
             {isVoiceActive ? "⏹ Kết thúc" : "📞 Gọi Voice"}
@@ -379,9 +404,21 @@ export function AIChatWidget() {
             )}
 
             {msg.payload?.type === "action_success" && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "4px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "8px",
+                  marginTop: "4px",
+                }}
+              >
                 <button
-                  onClick={() => (msg.payload as { product_id?: string })?.product_id && removeProduct((msg.payload as { product_id?: string }).product_id!)}
+                  onClick={() =>
+                    (msg.payload as { product_id?: string })?.product_id &&
+                    removeProduct(
+                      (msg.payload as { product_id?: string }).product_id!,
+                    )
+                  }
                   style={{
                     backgroundColor: "#fff",
                     color: "#d71920",
@@ -398,28 +435,48 @@ export function AIChatWidget() {
               </div>
             )}
 
-            {msg.payload?.type === "action_confirmation" && (msg.payload as { action: AgentAction }).action && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "4px" }}>
-                <button
-                  onClick={() => handleActionConfirmation(msg.id, (msg.payload as { action: AgentAction }).action)}
+            {msg.payload?.type === "action_confirmation" &&
+              (msg.payload as { action: AgentAction }).action && (
+                <div
                   style={{
-                    backgroundColor: "#0065EE",
-                    color: "#fff",
-                    border: "none",
-                    borderRadius: "4px",
-                    padding: "6px 12px",
-                    cursor: "pointer",
-                    fontSize: "13px",
-                    fontWeight: 600,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "8px",
+                    marginTop: "4px",
                   }}
                 >
-                  Xác nhận thêm vào giỏ
-                </button>
-              </div>
-            )}
+                  <button
+                    onClick={() =>
+                      handleActionConfirmation(
+                        msg.id,
+                        (msg.payload as { action: AgentAction }).action,
+                      )
+                    }
+                    style={{
+                      backgroundColor: "#0065EE",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: "4px",
+                      padding: "6px 12px",
+                      cursor: "pointer",
+                      fontSize: "13px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    Xác nhận thêm vào giỏ
+                  </button>
+                </div>
+              )}
 
             {msg.payload?.type === "clarification" && msg.payload.options && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "4px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "8px",
+                  marginTop: "4px",
+                }}
+              >
                 {msg.payload.options.map((option: string, idx: number) => (
                   <button
                     key={idx}

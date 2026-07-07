@@ -49,7 +49,7 @@ Hiện tại, giao diện storefront lưu trữ giỏ hàng ở `localStorage` (
     - `product_cards`: Hiển thị danh sách card sản phẩm đẹp mắt có link chi tiết (Đã có, cần tối ưu).
     - `comparison`: Render giao diện so sánh thông số các sản phẩm side-by-side với cột ưu/nhược điểm (`pros/cons`).
     - `clarification`: Hiển thị câu hỏi làm rõ kèm các nút lựa chọn nhanh (Pills). Áp dụng khi intent thêm giỏ hàng bị mơ hồ (Ví dụ: "Thêm cái Asus vào giỏ" khi có nhiều laptop Asus).
-    - `action_success` (Soft Confirmation): Khi AI tự động thêm sản phẩm vào giỏ thành công (intent rõ ràng), hiển thị một Toast Notification rõ ràng (vd: "Đã thêm Laptop ASUS vào giỏ hàng") kèm theo nút **"Hủy bỏ" (Undo)**. 
+    - `action_success` (Soft Confirmation): Khi AI tự động thêm sản phẩm vào giỏ thành công (intent rõ ràng), hiển thị một Toast Notification rõ ràng (vd: "Đã thêm Laptop ASUS vào giỏ hàng") kèm theo nút **"Hủy bỏ" (Undo)**.
       - Nếu nhấn "Hủy bỏ", gọi API phục hồi lại trạng thái giỏ hàng trước đó.
 
 ---

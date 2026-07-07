@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     return Response.json(
       { error: "Internal Server Error", details: errorMessage },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

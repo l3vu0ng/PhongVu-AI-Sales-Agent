@@ -18,7 +18,8 @@ export async function handleIntent(
   if (intent.type === "cart_action") {
     let productSnapshot: Product | undefined;
     if (intent.productId) {
-      productSnapshot = (await commerceAdapter.getProductById(intent.productId)) ?? undefined;
+      productSnapshot =
+        (await commerceAdapter.getProductById(intent.productId)) ?? undefined;
     }
 
     return {

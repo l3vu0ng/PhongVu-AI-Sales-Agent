@@ -58,7 +58,7 @@ export function CheckoutView() {
           customerPhone,
           shippingAddress,
           subtotal,
-          items: items.map(item => ({
+          items: items.map((item) => ({
             productId: item.productId,
             quantity: item.quantity,
             unitPrice: item.unitPrice,
