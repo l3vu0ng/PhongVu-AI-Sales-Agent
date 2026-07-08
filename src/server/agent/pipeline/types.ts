@@ -8,12 +8,27 @@ export type Intent =
       query: string;
       priceMax?: number;
       category?: string;
+      preferredBrands?: string[];
+      useCase?: string;
+      needsBudgetAndUseCase?: boolean;
+    }
+  | {
+      type: "visual_product_discovery";
+      attachmentId: string;
+      query?: string;
+      priceMax?: number;
+      category?: string;
+      preferredBrands?: string[];
+      useCase?: string;
     }
   | {
       type: "comparison";
       query: string;
       productIds?: string[];
       priceMax?: number;
+      category?: string;
+      preferredBrands?: string[];
+      useCase?: string;
     }
   | {
       type: "cart_action";
@@ -28,6 +43,10 @@ export type ActionResult = {
   products?: Product[];
   rankedProducts?: RankedProduct[];
   evidence?: Evidence[];
+  clarification?: {
+    question: string;
+    options?: string[];
+  };
   pendingAction?: {
     action: AgentAction;
     risk: "low" | "medium" | "high";

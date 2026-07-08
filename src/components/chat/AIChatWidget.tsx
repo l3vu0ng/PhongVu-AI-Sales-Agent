@@ -1,6 +1,7 @@
 "use client";
-import React, { useState, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { formatVnd } from "@/lib/format";
 import type { ConversationMessage, AgentAction } from "@/core/types/agent";
 import { getSessionId } from "@/lib/session";
@@ -10,6 +11,16 @@ import type {
   IMicrophoneAudioTrack,
   IRemoteAudioTrack,
 } from "agora-rtc-sdk-ng";
+
+const CHAT_IMAGE_UPLOAD_MAX_BYTES = 8 * 1024 * 1024;
+const ACCEPTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+type PendingImageAttachment = {
+  file: File;
+  previewUrl: string;
+  uploadedAttachmentId?: string;
+  uploadError?: string;
+};
 
 function generateId() {
   if (typeof window !== "undefined" && window.crypto?.randomUUID) {
@@ -25,13 +36,25 @@ export function AIChatWidget() {
     {
       id: "0",
       role: "assistant",
-      content: "Xin chào! Tôi có thể tư vấn sản phẩm gì cho bạn hôm nay?",
+      content:
+        "Hello! Tell me what you need, or upload a product photo and I will look for the closest match.",
       timestamp: new Date(),
     },
   ]);
   const [isLoading, setIsLoading] = useState(false);
+  const [pendingImage, setPendingImage] =
+    useState<PendingImageAttachment | null>(null);
 
   const { addProduct, removeProduct } = useCart();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pendingImage?.previewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(pendingImage.previewUrl);
+      }
+    };
+  }, [pendingImage]);
 
   const handleActionConfirmation = (msgId: string, action: AgentAction) => {
     if (action.type === "add_to_cart" && action.productSnapshot) {
@@ -39,13 +62,15 @@ export function AIChatWidget() {
       setMessages((prev) =>
         prev.map((m) => {
           if (m.id === msgId) {
+            const successPayload = {
+              type: "action_success" as const,
+              product_id: action.productId,
+            };
             return {
               ...m,
-              content: "Đã thêm sản phẩm vào giỏ hàng thành công!",
-              payload: {
-                type: "action_success",
-                product_id: action.productId,
-              },
+              content: "Added to cart successfully.",
+              payload: successPayload,
+              payloads: [successPayload],
             };
           }
           return m;
@@ -58,6 +83,86 @@ export function AIChatWidget() {
   const [isVoiceActive, setIsVoiceActive] = useState(false);
   const rtcClientRef = useRef<IAgoraRTCClient | null>(null);
   const localAudioTrackRef = useRef<IMicrophoneAudioTrack | null>(null);
+
+  const clearPendingImage = () => {
+    if (pendingImage?.previewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(pendingImage.previewUrl);
+    }
+    setPendingImage(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!ACCEPTED_IMAGE_TYPES.has(file.type)) {
+      setPendingImage({
+        file,
+        previewUrl: "",
+        uploadError: "Only JPG, PNG, or WEBP images are supported.",
+      });
+      return;
+    }
+
+    if (file.size > CHAT_IMAGE_UPLOAD_MAX_BYTES) {
+      setPendingImage({
+        file,
+        previewUrl: "",
+        uploadError: "Image too large. Maximum size is 8 MB.",
+      });
+      return;
+    }
+
+    const previewUrl =
+      typeof URL.createObjectURL === "function"
+        ? URL.createObjectURL(file)
+        : "";
+
+    setPendingImage({
+      file,
+      previewUrl,
+    });
+  };
+
+  const uploadPendingImage = async (): Promise<string | undefined> => {
+    if (!pendingImage) return undefined;
+    if (pendingImage.uploadedAttachmentId) {
+      return pendingImage.uploadedAttachmentId;
+    }
+
+    const formData = new FormData();
+    formData.set("sessionId", getSessionId());
+    formData.set("file", pendingImage.file);
+
+    const response = await fetch("/api/chat/upload", {
+      method: "POST",
+      body: formData,
+    });
+    const data = await response.json();
+    if (!response.ok || !data.attachmentId) {
+      const errorMessage =
+        data?.error || "Image upload failed. Please try another file.";
+      setPendingImage((current) =>
+        current ? { ...current, uploadError: errorMessage } : current,
+      );
+      throw new Error(errorMessage);
+    }
+
+    setPendingImage((current) =>
+      current
+        ? {
+            ...current,
+            uploadedAttachmentId: data.attachmentId,
+            uploadError: undefined,
+          }
+        : current,
+    );
+
+    return data.attachmentId as string;
+  };
 
   const startVoiceCall = async () => {
     try {
@@ -124,12 +229,30 @@ export function AIChatWidget() {
     const messageText = typeof e === "string" ? e : input;
     if (typeof e !== "string") e.preventDefault();
 
-    if (!messageText.trim() || isLoading) return;
+    const hasText = messageText.trim().length > 0;
+    const hasImage = Boolean(pendingImage);
+    if ((!hasText && !hasImage) || isLoading || pendingImage?.uploadError)
+      return;
+
+    const currentPendingImage = pendingImage;
 
     const userMsg: ConversationMessage = {
       id: generateId(),
       role: "user",
-      content: messageText,
+      content: hasText
+        ? messageText
+        : "Please identify this product from the image.",
+      attachments: currentPendingImage
+        ? [
+            {
+              id: currentPendingImage.uploadedAttachmentId || generateId(),
+              type: "image",
+              contentType: currentPendingImage.file.type,
+              previewUrl: currentPendingImage.previewUrl,
+              status: currentPendingImage.uploadError ? "failed" : "uploaded",
+            },
+          ]
+        : undefined,
       timestamp: new Date(),
     };
 
@@ -138,22 +261,25 @@ export function AIChatWidget() {
     setIsLoading(true);
 
     try {
+      const attachmentId = hasImage ? await uploadPendingImage() : undefined;
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: messageText,
+          message: hasText ? messageText : undefined,
           sessionId: getSessionId(),
+          attachmentId,
         }),
       });
       const data = await response.json();
 
-      // Extract the message and the first payload if available
       const messageContent = data.message || data.content || "";
-      const primaryPayload =
-        data.payloads && data.payloads.length > 0
-          ? data.payloads[0]
-          : data.payload;
+      const payloads = Array.isArray(data.payloads)
+        ? data.payloads
+        : data.payload
+          ? [data.payload]
+          : [];
+      const primaryPayload = payloads[0];
 
       setMessages((prev) => [
         ...prev,
@@ -162,11 +288,24 @@ export function AIChatWidget() {
           role: "assistant",
           content: messageContent,
           payload: primaryPayload,
+          payloads,
+          attachments: data.attachments,
           timestamp: new Date(),
         },
       ]);
+      clearPendingImage();
     } catch (error) {
       console.error(error);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: generateId(),
+          role: "assistant",
+          content:
+            "I could not process that image yet. Please try again or describe the product.",
+          timestamp: new Date(),
+        },
+      ]);
     } finally {
       setIsLoading(false);
     }
@@ -242,11 +381,11 @@ export function AIChatWidget() {
         }}
       >
         <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>
-          Trợ lý ảo Phong Vũ
+          Phong Vu AI Assistant
         </h3>
         <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
           <button
-            title="Gọi Voice"
+            title="Voice Call"
             onClick={isVoiceActive ? endVoiceCall : startVoiceCall}
             style={{
               background: "none",
@@ -259,7 +398,7 @@ export function AIChatWidget() {
               gap: "4px",
             }}
           >
-            {isVoiceActive ? "⏹ Kết thúc" : "📞 Gọi Voice"}
+            {isVoiceActive ? "⏹ End" : "📞 Voice"}
           </button>
           <button
             onClick={() => setIsOpen(false)}
@@ -317,184 +456,238 @@ export function AIChatWidget() {
               </div>
             )}
 
-            {msg.payload?.type === "product_cards" && (
-              <div
-                style={{ display: "flex", flexDirection: "column", gap: "8px" }}
-              >
-                {msg.payload.products.map((pc, idx) => (
-                  <Link
-                    key={idx}
-                    href={`/products/${pc.product.id}`}
-                    style={{ textDecoration: "none" }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "12px",
-                        backgroundColor: "#fff",
-                        border: "1px solid #e0e0e0",
-                        borderRadius: "8px",
-                        padding: "8px",
-                        alignItems: "center",
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: "60px",
-                          height: "60px",
-                          backgroundColor: "#f4f4f4",
-                          borderRadius: "4px",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        {pc.product.imageUrls?.[0] ? (
-                          <img
-                            src={pc.product.imageUrls[0]}
-                            style={{
-                              maxWidth: "100%",
-                              maxHeight: "100%",
-                              objectFit: "contain",
-                            }}
-                            alt=""
-                          />
-                        ) : (
-                          <span style={{ fontSize: "10px", color: "#999" }}>
-                            No Img
-                          </span>
-                        )}
-                      </div>
-                      <div
-                        style={{
-                          flex: 1,
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: "4px",
-                        }}
-                      >
-                        <strong
-                          style={{
-                            fontSize: "13px",
-                            color: "#333",
-                            display: "-webkit-box",
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: "vertical",
-                            overflow: "hidden",
-                          }}
-                        >
-                          {pc.product.name}
-                        </strong>
-                        <span
-                          style={{
-                            color: "#d71920",
-                            fontSize: "13px",
-                            fontWeight: 600,
-                          }}
-                        >
-                          {formatVnd(
-                            pc.product.priceSale || pc.product.priceOriginal,
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-
-            {msg.payload?.type === "action_success" && (
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "8px",
-                  marginTop: "4px",
-                }}
-              >
-                <button
-                  onClick={() =>
-                    (msg.payload as { product_id?: string })?.product_id &&
-                    removeProduct(
-                      (msg.payload as { product_id?: string }).product_id!,
-                    )
-                  }
+            {msg.attachments?.map((attachment) =>
+              attachment.type === "image" && attachment.previewUrl ? (
+                <div
+                  key={attachment.id}
                   style={{
                     backgroundColor: "#fff",
-                    color: "#d71920",
-                    border: "1px solid #d71920",
-                    borderRadius: "4px",
-                    padding: "6px 12px",
-                    cursor: "pointer",
-                    fontSize: "13px",
-                    fontWeight: 600,
+                    border: "1px solid #e0e0e0",
+                    borderRadius: "12px",
+                    padding: "8px",
                   }}
                 >
-                  Hoàn tác (Undo)
-                </button>
-              </div>
+                  <Image
+                    src={attachment.previewUrl}
+                    alt="Uploaded product"
+                    width={attachment.width ?? 220}
+                    height={attachment.height ?? 220}
+                    unoptimized
+                    style={{
+                      width: "100%",
+                      maxHeight: "220px",
+                      objectFit: "contain",
+                      borderRadius: "8px",
+                      display: "block",
+                    }}
+                  />
+                </div>
+              ) : null,
             )}
 
-            {msg.payload?.type === "action_confirmation" &&
-              (msg.payload as { action: AgentAction }).action && (
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "8px",
-                    marginTop: "4px",
-                  }}
-                >
-                  <button
-                    onClick={() =>
-                      handleActionConfirmation(
-                        msg.id,
-                        (msg.payload as { action: AgentAction }).action,
-                      )
-                    }
-                    style={{
-                      backgroundColor: "#0065EE",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: "4px",
-                      padding: "6px 12px",
-                      cursor: "pointer",
-                      fontSize: "13px",
-                      fontWeight: 600,
-                    }}
-                  >
-                    Xác nhận thêm vào giỏ
-                  </button>
-                </div>
-              )}
+            {(msg.payloads ?? (msg.payload ? [msg.payload] : [])).map(
+              (payload, payloadIndex) => {
+                if (payload.type === "product_cards") {
+                  return (
+                    <div
+                      key={`${msg.id}-payload-${payloadIndex}`}
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "8px",
+                      }}
+                    >
+                      {payload.products.map((pc, idx) => (
+                        <Link
+                          key={idx}
+                          href={`/products/${pc.product.id}`}
+                          style={{ textDecoration: "none" }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              gap: "12px",
+                              backgroundColor: "#fff",
+                              border: "1px solid #e0e0e0",
+                              borderRadius: "8px",
+                              padding: "8px",
+                              alignItems: "center",
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: "60px",
+                                height: "60px",
+                                backgroundColor: "#f4f4f4",
+                                borderRadius: "4px",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                              }}
+                            >
+                              {pc.product.imageUrls?.[0] ? (
+                                <Image
+                                  src={pc.product.imageUrls[0]}
+                                  width={60}
+                                  height={60}
+                                  unoptimized
+                                  style={{
+                                    maxWidth: "100%",
+                                    maxHeight: "100%",
+                                    objectFit: "contain",
+                                  }}
+                                  alt=""
+                                />
+                              ) : (
+                                <span
+                                  style={{ fontSize: "10px", color: "#999" }}
+                                >
+                                  No Image
+                                </span>
+                              )}
+                            </div>
+                            <div
+                              style={{
+                                flex: 1,
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "4px",
+                              }}
+                            >
+                              <strong
+                                style={{
+                                  fontSize: "13px",
+                                  color: "#333",
+                                  display: "-webkit-box",
+                                  WebkitLineClamp: 2,
+                                  WebkitBoxOrient: "vertical",
+                                  overflow: "hidden",
+                                }}
+                              >
+                                {pc.product.name}
+                              </strong>
+                              <span
+                                style={{
+                                  color: "#d71920",
+                                  fontSize: "13px",
+                                  fontWeight: 600,
+                                }}
+                              >
+                                {formatVnd(
+                                  pc.product.priceSale ||
+                                    pc.product.priceOriginal,
+                                )}
+                              </span>
+                            </div>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  );
+                }
 
-            {msg.payload?.type === "clarification" && msg.payload.options && (
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: "8px",
-                  marginTop: "4px",
-                }}
-              >
-                {msg.payload.options.map((option: string, idx: number) => (
-                  <button
-                    key={idx}
-                    onClick={() => sendMessage(option)}
-                    style={{
-                      backgroundColor: "#fff",
-                      color: "#0065EE",
-                      border: "1px solid #0065EE",
-                      borderRadius: "16px",
-                      padding: "6px 12px",
-                      cursor: "pointer",
-                      fontSize: "13px",
-                    }}
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
+                if (payload.type === "action_success") {
+                  return (
+                    <div
+                      key={`${msg.id}-payload-${payloadIndex}`}
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "8px",
+                        marginTop: "4px",
+                      }}
+                    >
+                      <button
+                        onClick={() =>
+                          payload.product_id &&
+                          removeProduct(payload.product_id)
+                        }
+                        style={{
+                          backgroundColor: "#fff",
+                          color: "#d71920",
+                          border: "1px solid #d71920",
+                          borderRadius: "4px",
+                          padding: "6px 12px",
+                          cursor: "pointer",
+                          fontSize: "13px",
+                          fontWeight: 600,
+                        }}
+                      >
+                        Undo
+                      </button>
+                    </div>
+                  );
+                }
+
+                if (payload.type === "action_confirmation" && payload.action) {
+                  return (
+                    <div
+                      key={`${msg.id}-payload-${payloadIndex}`}
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "8px",
+                        marginTop: "4px",
+                      }}
+                    >
+                      <button
+                        onClick={() =>
+                          handleActionConfirmation(
+                            msg.id,
+                            payload.action as AgentAction,
+                          )
+                        }
+                        style={{
+                          backgroundColor: "#0065EE",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: "4px",
+                          padding: "6px 12px",
+                          cursor: "pointer",
+                          fontSize: "13px",
+                          fontWeight: 600,
+                        }}
+                      >
+                        Confirm add to cart
+                      </button>
+                    </div>
+                  );
+                }
+
+                if (payload.type === "clarification" && payload.options) {
+                  return (
+                    <div
+                      key={`${msg.id}-payload-${payloadIndex}`}
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "8px",
+                        marginTop: "4px",
+                      }}
+                    >
+                      {payload.options.map((option: string, idx: number) => (
+                        <button
+                          key={idx}
+                          onClick={() => sendMessage(option)}
+                          style={{
+                            backgroundColor: "#fff",
+                            color: "#0065EE",
+                            border: "1px solid #0065EE",
+                            borderRadius: "16px",
+                            padding: "6px 12px",
+                            cursor: "pointer",
+                            fontSize: "13px",
+                          }}
+                        >
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                }
+
+                return null;
+              },
             )}
           </div>
         ))}
@@ -507,10 +700,90 @@ export function AIChatWidget() {
               fontStyle: "italic",
             }}
           >
-            AI đang phân tích...
+            Analyzing...
           </div>
         )}
       </div>
+
+      {pendingImage && (
+        <div
+          style={{
+            padding: "12px 12px 0",
+            backgroundColor: "#fff",
+          }}
+        >
+          <div
+            style={{
+              border: "1px solid #e0e0e0",
+              borderRadius: "12px",
+              padding: "10px",
+              display: "flex",
+              gap: "10px",
+              alignItems: "center",
+            }}
+          >
+            {pendingImage.previewUrl ? (
+              <Image
+                src={pendingImage.previewUrl}
+                alt="Pending upload"
+                width={56}
+                height={56}
+                unoptimized
+                style={{
+                  width: "56px",
+                  height: "56px",
+                  objectFit: "cover",
+                  borderRadius: "8px",
+                }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: "56px",
+                  height: "56px",
+                  borderRadius: "8px",
+                  backgroundColor: "#f4f4f4",
+                }}
+              />
+            )}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div
+                style={{
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  color: "#333",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {pendingImage.file.name}
+              </div>
+              <div style={{ fontSize: "12px", color: "#666" }}>
+                {Math.round(pendingImage.file.size / 1024)} KB
+              </div>
+              {pendingImage.uploadError && (
+                <div style={{ fontSize: "12px", color: "#d71920" }}>
+                  {pendingImage.uploadError}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={clearPendingImage}
+              style={{
+                background: "none",
+                border: "none",
+                color: "#666",
+                cursor: "pointer",
+                fontSize: "18px",
+              }}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Input */}
       <form
@@ -524,10 +797,38 @@ export function AIChatWidget() {
         }}
       >
         <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={handleImageSelect}
+          style={{ display: "none" }}
+        />
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isLoading}
+          title="Upload image"
+          style={{
+            backgroundColor: "#fff",
+            color: "#0065EE",
+            border: "1px solid #d0ddff",
+            borderRadius: "50%",
+            width: "40px",
+            height: "40px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: isLoading ? "not-allowed" : "pointer",
+            flexShrink: 0,
+          }}
+        >
+          +
+        </button>
+        <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           disabled={isLoading}
-          placeholder="Nhập câu hỏi..."
+          placeholder="Ask anything or upload a product image..."
           style={{
             flex: 1,
             padding: "10px 12px",
@@ -539,9 +840,16 @@ export function AIChatWidget() {
         />
         <button
           type="submit"
-          disabled={!input.trim() || isLoading}
+          disabled={
+            (!input.trim() && !pendingImage) ||
+            isLoading ||
+            !!pendingImage?.uploadError
+          }
           style={{
-            backgroundColor: input.trim() ? "#0065EE" : "#ccc",
+            backgroundColor:
+              input.trim() || (pendingImage && !pendingImage.uploadError)
+                ? "#0065EE"
+                : "#ccc",
             color: "#fff",
             border: "none",
             borderRadius: "50%",
@@ -550,7 +858,10 @@ export function AIChatWidget() {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            cursor: input.trim() ? "pointer" : "not-allowed",
+            cursor:
+              input.trim() || (pendingImage && !pendingImage.uploadError)
+                ? "pointer"
+                : "not-allowed",
           }}
         >
           <svg

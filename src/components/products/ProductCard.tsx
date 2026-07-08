@@ -8,15 +8,16 @@ import type { Product } from "@/core/types";
 import { PriceDisplay } from "./PriceDisplay";
 import { StockBadge } from "./StockBadge";
 import { useCart } from "@/lib/useCart";
+import { getHighlightedSpecs, mapSpecKey } from "@/lib/textUtils";
 
 export function ProductCard({ product }: { product: Product }) {
   const { addProduct } = useCart();
   const image = product.imageUrls?.[0];
-
-  // Safe extraction of specs
-  const cpu = product.specs?.CPU as string;
-  const ram = product.specs?.RAM as string;
-  const vga = product.specs?.VGA as string;
+  const highlightedSpecs = getHighlightedSpecs({
+    category: product.category,
+    specs: product.specs,
+    limit: 3,
+  });
 
   return (
     <article
@@ -109,6 +110,16 @@ export function ProductCard({ product }: { product: Product }) {
           {product.brand}
         </span>
 
+        <span
+          style={{
+            fontSize: "11px",
+            color: "#6b7280",
+            marginBottom: "6px",
+          }}
+        >
+          SKU: {product.sku}
+        </span>
+
         <h3
           className="line-clamp-2"
           style={{
@@ -129,12 +140,67 @@ export function ProductCard({ product }: { product: Product }) {
             fontSize: "12px",
             color: "#666",
             marginBottom: "8px",
-            minHeight: "36px",
+            minHeight: "54px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "4px",
           }}
         >
-          {cpu && <span>{cpu} </span>}
-          {ram && <span>• {ram} </span>}
-          {vga && <span>• {vga}</span>}
+          {highlightedSpecs.map(([key, value]) => (
+            <span key={key}>
+              {mapSpecKey(key)}: {value}
+            </span>
+          ))}
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "6px",
+            marginBottom: "10px",
+          }}
+        >
+          {product.warrantyMonths ? (
+            <span
+              style={{
+                fontSize: "11px",
+                color: "#0f5132",
+                backgroundColor: "#d1e7dd",
+                borderRadius: "999px",
+                padding: "4px 8px",
+              }}
+            >
+              {product.warrantyMonths}-month warranty
+            </span>
+          ) : null}
+          {product.installmentAvailable ? (
+            <span
+              style={{
+                fontSize: "11px",
+                color: "#0c63e7",
+                backgroundColor: "#e7f1ff",
+                borderRadius: "999px",
+                padding: "4px 8px",
+              }}
+            >
+              Installments available
+            </span>
+          ) : null}
+          {typeof product.rating === "number" ? (
+            <span
+              style={{
+                fontSize: "11px",
+                color: "#7a4d00",
+                backgroundColor: "#fff3cd",
+                borderRadius: "999px",
+                padding: "4px 8px",
+              }}
+            >
+              {product.rating.toFixed(1)} star
+              {product.reviewCount ? ` • ${product.reviewCount} reviews` : ""}
+            </span>
+          ) : null}
         </div>
 
         <div style={{ marginTop: "auto" }}>
@@ -156,7 +222,7 @@ export function ProductCard({ product }: { product: Product }) {
           opacity: product.stockStatus === "out_of_stock" ? 0.5 : 1,
         }}
       >
-        Thêm vào giỏ
+        Add to cart
       </button>
     </article>
   );

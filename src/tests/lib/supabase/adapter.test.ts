@@ -2,7 +2,12 @@ import { describe, expect, it, beforeEach, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 describe("supabase adapter", () => {
-  let mockClient: Record<string, import("vitest").Mock>;
+  let mockClient: {
+    from: import("vitest").Mock;
+    storage: {
+      from: import("vitest").Mock;
+    };
+  };
   let chainable: {
     select: import("vitest").Mock;
     insert: import("vitest").Mock;
@@ -13,6 +18,7 @@ describe("supabase adapter", () => {
     lte: import("vitest").Mock;
     or: import("vitest").Mock;
     ilike: import("vitest").Mock;
+    is: import("vitest").Mock;
     limit: import("vitest").Mock;
     single: import("vitest").Mock;
     maybeSingle: import("vitest").Mock;
@@ -37,6 +43,7 @@ describe("supabase adapter", () => {
       lte: vi.fn().mockReturnThis(),
       or: vi.fn().mockReturnThis(),
       ilike: vi.fn().mockReturnThis(),
+      is: vi.fn().mockReturnThis(),
       limit: vi.fn().mockReturnThis(),
       single: vi.fn().mockResolvedValue({ data: {}, error: null }),
       maybeSingle: vi.fn().mockResolvedValue({ data: {}, error: null }),
@@ -45,8 +52,20 @@ describe("supabase adapter", () => {
       },
     };
 
+    const storageBucket = {
+      upload: vi.fn().mockResolvedValue({ data: {}, error: null }),
+      createSignedUrl: vi.fn().mockResolvedValue({
+        data: { signedUrl: "https://signed.test" },
+        error: null,
+      }),
+      remove: vi.fn().mockResolvedValue({ data: [], error: null }),
+    };
+
     mockClient = {
       from: vi.fn().mockReturnValue(chainable),
+      storage: {
+        from: vi.fn().mockReturnValue(storageBucket),
+      },
     };
 
     vi.doMock("@/lib/supabase", () => ({
@@ -80,6 +99,21 @@ describe("supabase adapter", () => {
     expect(chainable.gte).toHaveBeenCalledWith("price_sale", 100);
     expect(chainable.lte).toHaveBeenCalledWith("price_sale", 1000);
     expect(chainable.or).toHaveBeenCalled();
+  });
+
+  it("searchProducts sanitizes PostgREST OR search terms", async () => {
+    const adapter = await getAdapter();
+    await adapter.searchProducts({
+      query:
+        "Laptop coding, study I want a laptop under 20 million VND for coding and study. (20%)",
+    });
+
+    const orFilter = chainable.or.mock.calls.at(-1)?.[0] as string;
+    expect(orFilter).toContain(
+      "name.ilike.%Laptop coding study I want a laptop under 20 million VND for coding and study. 20%",
+    );
+    expect(orFilter).not.toContain("coding, study");
+    expect(orFilter).not.toContain("(20%)");
   });
 
   it("getProductById", async () => {
@@ -199,28 +233,54 @@ describe("supabase adapter", () => {
   it("getOrCreateConversation - exists", async () => {
     const adapter = await getAdapter();
     chainable.maybeSingle.mockResolvedValueOnce({
-      data: { id: "c1", session_id: "s1", messages: [] },
+      data: { id: "c1", session_id: "s1", messages: [], agent_context: {} },
       error: null,
     });
     const res = await adapter.getOrCreateConversation("s1");
     expect(res.id).toBe("c1");
+    expect(res.agentContext).toEqual({});
   });
 
   it("getOrCreateConversation - creates new", async () => {
     const adapter = await getAdapter();
     chainable.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
     chainable.single.mockResolvedValueOnce({
-      data: { id: "c2", session_id: "s1", messages: [] },
+      data: { id: "c2", session_id: "s1", messages: [], agent_context: {} },
       error: null,
     });
     const res = await adapter.getOrCreateConversation("s1");
     expect(res.id).toBe("c2");
+    expect(chainable.insert).toHaveBeenCalledWith({
+      id: expect.any(String),
+      session_id: "s1",
+      messages: [],
+    });
+  });
+
+  it("getConversationContext returns the persisted agent context", async () => {
+    const adapter = await getAdapter();
+    chainable.maybeSingle.mockResolvedValueOnce({
+      data: {
+        id: "c1",
+        session_id: "s1",
+        messages: [],
+        agent_context: {
+          preferences: { category: "Laptop", budgetMax: 20000000 },
+        },
+      },
+      error: null,
+    });
+
+    const context = await adapter.getConversationContext("s1");
+    expect(context).toMatchObject({
+      preferences: { category: "Laptop", budgetMax: 20000000 },
+    });
   });
 
   it("addMessage", async () => {
     const adapter = await getAdapter();
     chainable.maybeSingle.mockResolvedValueOnce({
-      data: { id: "c1", session_id: "s1", messages: [] },
+      data: { id: "c1", session_id: "s1", messages: [], agent_context: {} },
       error: null,
     });
     chainable.single.mockResolvedValueOnce({
@@ -237,6 +297,184 @@ describe("supabase adapter", () => {
     });
     expect(res.messages.length).toBe(1);
     expect(chainable.update).toHaveBeenCalled();
+  });
+
+  it("updateConversationContext merges preferences without dropping nested fields", async () => {
+    const adapter = await getAdapter();
+    chainable.maybeSingle.mockResolvedValueOnce({
+      data: {
+        id: "c1",
+        session_id: "s1",
+        messages: [],
+        agent_context: {
+          preferences: { category: "Laptop", budgetMax: 20000000 },
+          failureCount: 1,
+        },
+      },
+      error: null,
+    });
+    chainable.single.mockResolvedValueOnce({
+      data: {
+        id: "c1",
+        session_id: "s1",
+        messages: [],
+        agent_context: {
+          preferences: {
+            category: "Laptop",
+            budgetMax: 20000000,
+            useCase: "coding",
+          },
+          pending: {
+            kind: "collect_budget_use_case",
+            askedAt: "2026-07-08T00:00:00.000Z",
+            missingFields: [],
+            sourceIntent: "product_discovery",
+          },
+          failureCount: 0,
+        },
+      },
+      error: null,
+    });
+
+    const conversation = await adapter.updateConversationContext("s1", {
+      preferences: { useCase: "coding" },
+      pending: {
+        kind: "collect_budget_use_case",
+        askedAt: "2026-07-08T00:00:00.000Z",
+        missingFields: [],
+        sourceIntent: "product_discovery",
+      },
+      failureCount: 0,
+    });
+
+    expect(chainable.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        agent_context: expect.objectContaining({
+          preferences: expect.objectContaining({
+            category: "Laptop",
+            budgetMax: 20000000,
+            useCase: "coding",
+          }),
+        }),
+      }),
+    );
+    expect(conversation.agentContext?.preferences).toMatchObject({
+      category: "Laptop",
+      budgetMax: 20000000,
+      useCase: "coding",
+    });
+  });
+
+  it("createConversationAttachment", async () => {
+    const adapter = await getAdapter();
+    chainable.single.mockResolvedValueOnce({
+      data: {
+        id: "a1",
+        conversation_id: "c1",
+        session_id: "s1",
+        storage_bucket: "conversation-attachments",
+        storage_path: "s1/c1/a1.jpg",
+        content_type: "image/jpeg",
+        byte_size: 1024,
+        status: "uploaded",
+      },
+      error: null,
+    });
+    const res = await adapter.createConversationAttachment({
+      conversationId: "c1",
+      sessionId: "s1",
+      storageBucket: "conversation-attachments",
+      storagePath: "s1/c1/a1.jpg",
+      contentType: "image/jpeg",
+      byteSize: 1024,
+    });
+    expect(res.id).toBe("a1");
+    expect(mockClient.from).toHaveBeenCalledWith("conversation_attachments");
+  });
+
+  it("getConversationAttachment", async () => {
+    const adapter = await getAdapter();
+    chainable.maybeSingle.mockResolvedValueOnce({
+      data: {
+        id: "a1",
+        conversation_id: "c1",
+        session_id: "s1",
+        storage_bucket: "conversation-attachments",
+        storage_path: "s1/c1/a1.jpg",
+        content_type: "image/jpeg",
+        byte_size: 1024,
+        status: "uploaded",
+      },
+      error: null,
+    });
+    const res = await adapter.getConversationAttachment("a1");
+    expect(res?.id).toBe("a1");
+    expect(chainable.is).toHaveBeenCalledWith("deleted_at", null);
+  });
+
+  it("markConversationAttachmentStatus", async () => {
+    const adapter = await getAdapter();
+    chainable.single.mockResolvedValueOnce({
+      data: {
+        id: "a1",
+        conversation_id: "c1",
+        session_id: "s1",
+        storage_bucket: "conversation-attachments",
+        storage_path: "s1/c1/a1.jpg",
+        content_type: "image/jpeg",
+        byte_size: 1024,
+        status: "matched",
+      },
+      error: null,
+    });
+    const res = await adapter.markConversationAttachmentStatus({
+      attachmentId: "a1",
+      status: "matched",
+      analysis: { confidence: "high" },
+    });
+    expect(res.status).toBe("matched");
+    expect(chainable.update).toHaveBeenCalled();
+  });
+
+  it("createAttachmentSignedUrl", async () => {
+    const adapter = await getAdapter();
+    const res = await adapter.createAttachmentSignedUrl({
+      bucket: "conversation-attachments",
+      path: "s1/c1/a1.jpg",
+      expiresInSeconds: 300,
+    });
+    expect(res).toBe("https://signed.test");
+    expect(mockClient.storage.from).toHaveBeenCalledWith(
+      "conversation-attachments",
+    );
+  });
+
+  it("deleteExpiredConversationAttachments", async () => {
+    const adapter = await getAdapter();
+    chainable.then = function (resolve: (val: unknown) => void) {
+      resolve({
+        data: [
+          {
+            id: "a1",
+            conversation_id: "c1",
+            session_id: "s1",
+            storage_bucket: "conversation-attachments",
+            storage_path: "s1/c1/a1.jpg",
+            content_type: "image/jpeg",
+            byte_size: 1024,
+            status: "uploaded",
+          },
+        ],
+        error: null,
+      });
+    };
+    const res = await adapter.deleteExpiredConversationAttachments(
+      new Date("2026-07-07T00:00:00.000Z"),
+    );
+    expect(res).toHaveLength(1);
+    expect(mockClient.storage.from).toHaveBeenCalledWith(
+      "conversation-attachments",
+    );
   });
 
   it("createOrder", async () => {

@@ -10,6 +10,7 @@ vi.mock("@/lib/supabase", () => ({
       eq: vi.fn().mockReturnThis(),
       insert: vi.fn().mockReturnThis(),
       select: vi.fn().mockReturnThis(),
+      in: vi.fn().mockReturnThis(),
     })),
   },
 }));

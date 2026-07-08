@@ -1,6 +1,12 @@
+import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { AIChatWidget } from "@/components/chat/AIChatWidget";
+
+vi.mock("next/image", () => ({
+  default: (props: React.ImgHTMLAttributes<HTMLImageElement>) =>
+    React.createElement("img", { ...props, alt: props.alt ?? "" }),
+}));
 
 // Mock session
 vi.mock("@/lib/session", () => ({
@@ -16,6 +22,8 @@ function mockResponse(data: unknown): Response {
 describe("AIChatWidget", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview-image");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
 
     // Default fetch mock that just returns empty object for any unknown endpoint
     global.fetch = vi.fn().mockImplementation(async (): Promise<Response> => {
@@ -39,7 +47,9 @@ describe("AIChatWidget", () => {
     fireEvent.click(screen.getByRole("button"));
 
     // Type and send
-    const input = screen.getByPlaceholderText("Nhập câu hỏi...");
+    const input = screen.getByPlaceholderText(
+      "Ask anything or upload a product image...",
+    );
     fireEvent.change(input, { target: { value: "hi" } });
     fireEvent.submit(input.closest("form")!);
 
@@ -74,7 +84,9 @@ describe("AIChatWidget", () => {
 
     render(<AIChatWidget />);
     fireEvent.click(screen.getByRole("button"));
-    const input = screen.getByPlaceholderText("Nhập câu hỏi...");
+    const input = screen.getByPlaceholderText(
+      "Ask anything or upload a product image...",
+    );
     fireEvent.change(input, { target: { value: "help" } });
     fireEvent.submit(input.closest("form")!);
 
@@ -105,12 +117,14 @@ describe("AIChatWidget", () => {
 
     render(<AIChatWidget />);
     fireEvent.click(screen.getByRole("button"));
-    const input = screen.getByPlaceholderText("Nhập câu hỏi...");
+    const input = screen.getByPlaceholderText(
+      "Ask anything or upload a product image...",
+    );
     fireEvent.change(input, { target: { value: "add" } });
     fireEvent.submit(input.closest("form")!);
 
     await waitFor(() => {
-      const undoBtn = screen.getByText("Hoàn tác (Undo)");
+      const undoBtn = screen.getByText("Undo");
       expect(undoBtn).not.toBeNull();
       fireEvent.click(undoBtn);
     });
@@ -136,7 +150,9 @@ describe("AIChatWidget", () => {
 
     render(<AIChatWidget />);
     fireEvent.click(screen.getByRole("button"));
-    const input = screen.getByPlaceholderText("Nhập câu hỏi...");
+    const input = screen.getByPlaceholderText(
+      "Ask anything or upload a product image...",
+    );
     fireEvent.change(input, { target: { value: "help" } });
     fireEvent.submit(input.closest("form")!);
 
@@ -194,20 +210,139 @@ describe("AIChatWidget", () => {
 
     render(<AIChatWidget />);
     fireEvent.click(screen.getByRole("button"));
-    const input = screen.getByPlaceholderText("Nhập câu hỏi...");
+    const input = screen.getByPlaceholderText(
+      "Ask anything or upload a product image...",
+    );
     fireEvent.change(input, { target: { value: "show laptops" } });
     fireEvent.submit(input.closest("form")!);
 
     await waitFor(() => {
       expect(screen.getByText("Laptop Pro")).not.toBeNull();
       expect(screen.getByText("Laptop Basic")).not.toBeNull();
-      expect(screen.getByText("No Img")).not.toBeNull();
+      expect(screen.getByText("No Image")).not.toBeNull();
+    });
+  });
+
+  it("renders product cards from payload arrays", async () => {
+    vi.spyOn(global, "fetch").mockImplementation(
+      async (url): Promise<Response> => {
+        if (url === "/api/chat") {
+          return mockResponse({
+            message: "Top matches for you.",
+            payloads: [
+              {
+                type: "message",
+                markdown: "Top matches for you.",
+              },
+              {
+                type: "product_cards",
+                products: [
+                  {
+                    product: {
+                      id: "p3",
+                      name: "Laptop Expert",
+                      priceOriginal: 22000000,
+                      priceSale: 19990000,
+                      imageUrls: ["img3.jpg"],
+                    },
+                    reasonCodes: ["use_case_fit", "budget_fit"],
+                  },
+                ],
+              },
+            ],
+          });
+        }
+        return mockResponse({});
+      },
+    );
+
+    render(<AIChatWidget />);
+    fireEvent.click(screen.getByRole("button"));
+    const input = screen.getByPlaceholderText(
+      "Ask anything or upload a product image...",
+    );
+    fireEvent.change(input, { target: { value: "need a laptop" } });
+    fireEvent.submit(input.closest("form")!);
+
+    await waitFor(() => {
+      expect(screen.getByText("Top matches for you.")).not.toBeNull();
+      expect(screen.getByText("Laptop Expert")).not.toBeNull();
     });
   });
 
   it("has a voice call button", () => {
     render(<AIChatWidget />);
     fireEvent.click(screen.getByRole("button")); // open chat
-    expect(screen.getByTitle("Gọi Voice")).not.toBeNull();
+    expect(screen.getByTitle("Voice Call")).not.toBeNull();
+  });
+
+  it("uploads image before sending chat request", async () => {
+    vi.spyOn(global, "fetch").mockImplementation(
+      async (url): Promise<Response> => {
+        if (url === "/api/chat/upload") {
+          return {
+            ok: true,
+            json: async () => ({
+              attachmentId: "attachment-1",
+              signedPreviewUrl: "https://preview.test",
+              expiresAt: "2026-07-08T00:00:00.000Z",
+            }),
+          } as Response;
+        }
+
+        if (url === "/api/chat") {
+          return {
+            ok: true,
+            json: async () => ({
+              id: "assistant-1",
+              content: "Found a close match.",
+            }),
+          } as Response;
+        }
+
+        return {
+          ok: true,
+          json: async () => ({}),
+        } as Response;
+      },
+    );
+
+    render(<AIChatWidget />);
+    fireEvent.click(screen.getByRole("button"));
+
+    const uploadButton = screen.getByTitle("Upload image");
+    const fileInput = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+
+    const file = new File([new Uint8Array([1, 2, 3])], "camera.jpg", {
+      type: "image/jpeg",
+    });
+
+    fireEvent.click(uploadButton);
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    const input = screen.getByPlaceholderText(
+      "Ask anything or upload a product image...",
+    );
+    fireEvent.change(input, { target: { value: "find this product" } });
+    fireEvent.submit(input.closest("form")!);
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledWith(
+        "/api/chat/upload",
+        expect.objectContaining({
+          method: "POST",
+          body: expect.any(FormData),
+        }),
+      );
+      expect(global.fetch).toHaveBeenCalledWith(
+        "/api/chat",
+        expect.objectContaining({
+          method: "POST",
+          body: expect.stringContaining('"attachmentId":"attachment-1"'),
+        }),
+      );
+    });
   });
 });

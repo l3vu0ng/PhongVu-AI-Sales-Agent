@@ -15,3 +15,14 @@ export function supabaseConfigurationResponse(): Response {
     { status: 503 },
   );
 }
+
+export function supabaseConfigurationResponseEnglish(): Response {
+  return Response.json(
+    {
+      error: "supabase_not_configured",
+      message:
+        "Supabase is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, then restart the server.",
+    },
+    { status: 503 },
+  );
+}

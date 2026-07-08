@@ -59,7 +59,10 @@ export function StoreHeader() {
           </Link>
 
           <form className="header-search-bar" action="/products">
-            <input name="query" placeholder="Bạn muốn tìm gì hôm nay..." />
+            <input
+              name="query"
+              placeholder="What are you shopping for today?"
+            />
           </form>
 
           <nav
@@ -72,10 +75,10 @@ export function StoreHeader() {
             }}
           >
             <Link href="/products" className="nav-link">
-              Sản phẩm
+              Products
             </Link>
             <Link href="/cart" className="cart-pill">
-              Giỏ hàng
+              Cart
               <span>{count}</span>
             </Link>
           </nav>

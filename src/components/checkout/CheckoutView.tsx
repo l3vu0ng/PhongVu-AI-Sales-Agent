@@ -1,33 +1,24 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/useCart";
 import { formatVnd } from "@/lib/format";
 import { EmptyState } from "@/components/ui/StateViews";
+import { getSessionId } from "@/lib/session";
 
 export function CheckoutView() {
+  const router = useRouter();
   const { items, subtotal, emptyCart } = useCart();
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-
-  if (success) {
-    return (
-      <EmptyState
-        title="Đặt hàng thành công!"
-        text="Cảm ơn bạn đã mua sắm tại hệ thống."
-        actionHref="/products"
-        actionLabel="Tiếp tục mua hàng"
-      />
-    );
-  }
 
   if (!items.length) {
     return (
       <EmptyState
-        title="Giỏ hàng trống"
-        text="Vui lòng thêm sản phẩm trước khi thanh toán."
+        title="Your cart is empty"
+        text="Add products before moving to checkout."
         actionHref="/products"
-        actionLabel="Xem sản phẩm"
+        actionLabel="View products"
       />
     );
   }
@@ -42,10 +33,7 @@ export function CheckoutView() {
     const shippingAddress = formData.get("shippingAddress") as string;
 
     try {
-      const sessionId =
-        typeof window !== "undefined"
-          ? localStorage.getItem("pv_session_id") || "test-session"
-          : "test-session";
+      const sessionId = getSessionId() || "test-session";
 
       const response = await fetch("/api/orders", {
         method: "POST",
@@ -71,23 +59,29 @@ export function CheckoutView() {
         throw new Error("Failed to place order");
       }
 
+      const data = (await response.json()) as { orderId?: string };
+
       emptyCart();
-      setSuccess(true);
+      if (data.orderId) {
+        router.push(`/checkout/success?orderId=${data.orderId}`);
+        return;
+      }
+      router.push("/products");
     } catch (error) {
       console.error("Order error:", error);
-      alert("Có lỗi xảy ra khi đặt hàng. Vui lòng thử lại!");
+      alert("Something went wrong while placing the order. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <section
+    <form
+      onSubmit={submit}
       className="checkout-layout pv-container"
       style={{ marginTop: "24px", display: "flex", gap: "24px" }}
     >
-      <form
-        onSubmit={submit}
+      <section
         style={{
           flex: 2,
           padding: "24px",
@@ -100,7 +94,7 @@ export function CheckoutView() {
         }}
       >
         <h2 style={{ fontSize: "18px", fontWeight: 600 }}>
-          Thông tin giao hàng
+          Shipping information
         </h2>
 
         <div
@@ -112,7 +106,7 @@ export function CheckoutView() {
         >
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             <label style={{ fontSize: "13px", fontWeight: 500 }}>
-              Họ và tên
+              Full name
             </label>
             <input
               name="customerName"
@@ -122,12 +116,12 @@ export function CheckoutView() {
                 border: "1px solid #e0e0e0",
                 borderRadius: "4px",
               }}
-              placeholder="Nguyễn Văn A"
+              placeholder="John Doe"
             />
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             <label style={{ fontSize: "13px", fontWeight: 500 }}>
-              Số điện thoại
+              Phone number
             </label>
             <input
               name="customerPhone"
@@ -138,13 +132,13 @@ export function CheckoutView() {
                 border: "1px solid #e0e0e0",
                 borderRadius: "4px",
               }}
-              placeholder="0909..."
+              placeholder="+84..."
             />
           </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          <label style={{ fontSize: "13px", fontWeight: 500 }}>Địa chỉ</label>
+          <label style={{ fontSize: "13px", fontWeight: 500 }}>Address</label>
           <input
             name="shippingAddress"
             required
@@ -153,10 +147,10 @@ export function CheckoutView() {
               border: "1px solid #e0e0e0",
               borderRadius: "4px",
             }}
-            placeholder="Số nhà, đường, phường/xã..."
+            placeholder="Street, ward, district, city..."
           />
         </div>
-      </form>
+      </section>
 
       <aside
         style={{
@@ -178,7 +172,7 @@ export function CheckoutView() {
           }}
         >
           <h2 style={{ fontSize: "16px", fontWeight: 600, margin: 0 }}>
-            Đơn hàng
+            Order summary
           </h2>
 
           <div
@@ -218,7 +212,7 @@ export function CheckoutView() {
               borderTop: "1px solid #eee",
             }}
           >
-            <span style={{ color: "#666", fontSize: "14px" }}>Tổng cộng</span>
+            <span style={{ color: "#666", fontSize: "14px" }}>Total</span>
             <strong style={{ fontSize: "20px", color: "#d71920" }}>
               {formatVnd(subtotal)}
             </strong>
@@ -236,10 +230,10 @@ export function CheckoutView() {
               fontSize: "15px",
             }}
           >
-            {loading ? "Đang xử lý..." : "Đặt hàng"}
+            {loading ? "Processing..." : "Place order"}
           </button>
         </div>
       </aside>
-    </section>
+    </form>
   );
 }

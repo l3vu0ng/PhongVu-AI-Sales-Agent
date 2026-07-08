@@ -2,13 +2,41 @@ import type { Intent, ActionResult } from "./types";
 import type { AgentToolRegistry } from "../toolRegistry";
 import { executeTool } from "../guardedToolExecutor";
 import type { RankedProduct } from "@/server/recommendation/reranker";
-import type { Evidence, Product } from "@/core/types";
+import type { AgentSalesContext, Evidence, Product } from "@/core/types";
+import type { FindProductFromImageResult } from "../image-search/types";
+import type { CommerceAdapter } from "@/lib/supabase/adapter";
+import {
+  buildRecommendationQuery,
+  mergeSessionPreferences,
+  needsBudgetAndUseCase,
+} from "./customerCriteria";
+import {
+  buildBudgetUseCaseQuestion,
+  buildNoMatchQuestion,
+  nextFailureCount,
+} from "./salesOrchestrator";
 
+function productEvidence(product: Product): Evidence {
+  return {
+    source: "products",
+    sourceUrl: product.sourceUrl,
+    dataVersion: product.dataVersion,
+    lastUpdated: product.lastSeenAt,
+    confidence: product.confidence,
+    content:
+      `${product.name} | ${product.brand} | ${product.category} | ${product.description ?? ""}`.trim(),
+  };
+}
 
 export async function handleIntent(
   intent: Intent,
   sessionId: string,
   registry: AgentToolRegistry,
+  options?: {
+    context?: AgentSalesContext;
+    commerce?: Pick<CommerceAdapter, "updateConversationContext">;
+    rawMessage?: string;
+  },
 ): Promise<ActionResult> {
   if (intent.type === "greeting") {
     return {};
@@ -38,15 +66,135 @@ export async function handleIntent(
           quantity: intent.quantity,
         },
         risk: "medium",
-        explanation:
-          "Them vao gio hang la hanh dong anh huong den hanh trinh mua hang.",
+        explanation: "This changes the cart, so I need your confirmation.",
       },
+    };
+  }
+
+  if (intent.type === "visual_product_discovery") {
+    const visualResult = await executeTool<FindProductFromImageResult>(
+      registry,
+      "find_products_from_image",
+      {
+        attachmentId: intent.attachmentId,
+        query: intent.query,
+        priceMax: intent.priceMax,
+      },
+    );
+
+    if (visualResult.outcome === "clarification") {
+      return {
+        clarification: {
+          question: visualResult.question,
+          options: visualResult.options,
+        },
+        evidence: visualResult.evidence,
+      };
+    }
+
+    if (visualResult.outcome === "handoff") {
+      const preferences = mergeSessionPreferences(
+        options?.context?.preferences,
+        {
+          category: intent.category,
+          preferredBrands: intent.preferredBrands,
+          useCase: intent.useCase,
+          budgetMax: intent.priceMax,
+          needsBudgetAndUseCase: false,
+        },
+      );
+      await options?.commerce
+        ?.updateConversationContext(sessionId, {
+          preferences: { ...preferences, language: "en" },
+          pending: {
+            kind: "clarify_product_match",
+            askedAt: new Date().toISOString(),
+            missingFields: ["preferredBrands", "budgetMax"],
+            sourceIntent: "visual_product_discovery",
+          },
+          failureCount: nextFailureCount(options?.context),
+        })
+        .catch(() => undefined);
+      return {
+        clarification: {
+          question:
+            "Please share the product name, brand, or budget so I can narrow it down.",
+        },
+        evidence: visualResult.evidence,
+      };
+    }
+
+    return {
+      products: visualResult.rankedProducts.map((item) => item.product),
+      rankedProducts: visualResult.rankedProducts.map((item) => ({
+        product: item.product,
+        score: item.score,
+        reasonCodes: item.reasonCodes,
+      })),
+      evidence: visualResult.evidence,
     };
   }
 
   const query =
     intent.type === "knowledge_search" ? intent.query : intent.query;
   const isComparison = intent.type === "comparison";
+  const mergedPreferences = mergeSessionPreferences(
+    options?.context?.preferences,
+    {
+      category:
+        intent.type === "product_discovery" || intent.type === "comparison"
+          ? intent.category
+          : undefined,
+      preferredBrands:
+        intent.type === "product_discovery" || intent.type === "comparison"
+          ? intent.preferredBrands
+          : undefined,
+      useCase:
+        intent.type === "product_discovery" || intent.type === "comparison"
+          ? intent.useCase
+          : undefined,
+      budgetMax:
+        intent.type === "product_discovery" || intent.type === "comparison"
+          ? intent.priceMax
+          : undefined,
+      needsBudgetAndUseCase: false,
+    },
+  );
+
+  if (
+    intent.type === "product_discovery" &&
+    needsBudgetAndUseCase(
+      mergedPreferences,
+      intent.needsBudgetAndUseCase ||
+        options?.context?.pending?.kind === "collect_budget_use_case",
+    )
+  ) {
+    await options?.commerce
+      ?.updateConversationContext(sessionId, {
+        preferences: { ...mergedPreferences, language: "en" },
+        pending: {
+          kind: "collect_budget_use_case",
+          askedAt: new Date().toISOString(),
+          missingFields: [
+            ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
+            ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
+          ],
+          sourceIntent: "product_discovery",
+        },
+      })
+      .catch(() => undefined);
+
+    return {
+      clarification: {
+        question: buildBudgetUseCaseQuestion(mergedPreferences),
+      },
+    };
+  }
+
+  const recommendationQuery = buildRecommendationQuery({
+    rawQuery: options?.rawMessage?.trim() || query,
+    preferences: mergedPreferences,
+  });
 
   let rankedProducts: RankedProduct[] = [];
   try {
@@ -54,58 +202,84 @@ export async function handleIntent(
       registry,
       "recommend_products",
       {
-        query,
-        priceMax:
-          intent.type === "product_discovery" || intent.type === "comparison"
-            ? intent.priceMax
-            : undefined,
+        query: recommendationQuery,
+        category: mergedPreferences.category,
+        preferredBrands: mergedPreferences.preferredBrands,
+        useCase: mergedPreferences.useCase,
+        priceMax: mergedPreferences.budgetMax,
       },
     );
   } catch (error) {
     console.error("Tool execution failed:", error);
     return {
-      handoffReason: "lỗi hệ thống khi gọi tool",
-      handoffSummary:
-        "Gặp lỗi trong quá trình xử lý yêu cầu. Cần nhân viên hỗ trợ.",
+      clarification: {
+        question: buildBudgetUseCaseQuestion(mergedPreferences),
+      },
     };
   }
 
   if (!rankedProducts.length) {
+    const failureCount = nextFailureCount(options?.context);
+    await options?.commerce
+      ?.updateConversationContext(sessionId, {
+        preferences: { ...mergedPreferences, language: "en" },
+        pending: {
+          kind: "collect_budget_use_case",
+          askedAt: new Date().toISOString(),
+          missingFields: [
+            ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
+            ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
+          ],
+          sourceIntent: "product_discovery",
+        },
+        failureCount,
+      })
+      .catch(() => undefined);
     await executeTool(registry, "record_event", {
       sessionId,
       eventType: "handoff",
-      metadata: { reason: "no_product_data", query },
+      metadata: {
+        reason: "no_product_data",
+        query: recommendationQuery,
+        category: mergedPreferences.category,
+        preferredBrands: mergedPreferences.preferredBrands,
+      },
     }).catch(() => undefined);
-    // REMOVED handoff return here to allow RAG search to run for general questions
+    return {
+      clarification: {
+        question: buildNoMatchQuestion(mergedPreferences),
+      },
+    };
   }
 
   const selectedRankedProducts = rankedProducts.slice(0, isComparison ? 4 : 3);
   const selectedProducts = selectedRankedProducts.map((item) => item.product);
 
-  function productEvidence(product: Product): Evidence {
-    return {
-      source: "products",
-      sourceUrl: product.sourceUrl,
-      dataVersion: product.dataVersion,
-      lastUpdated: product.lastSeenAt,
-      confidence: product.confidence,
-      content:
-        `${product.name} | ${product.brand} | ${product.category} | ${product.description ?? ""}`.trim(),
-    };
-  }
-
   const evidence = [
     ...selectedProducts.map(productEvidence),
     ...(
-      await executeTool<Evidence[]>(registry, "rag_knowledge_search", { query })
+      await executeTool<Evidence[]>(registry, "rag_knowledge_search", {
+        query: recommendationQuery,
+      })
     ).slice(0, 3),
   ];
+
+  await options?.commerce
+    ?.updateConversationContext(sessionId, {
+      preferences: { ...mergedPreferences, language: "en" },
+      pending: undefined,
+      failureCount: 0,
+      lastRecommendation: {
+        productIds: selectedProducts.map((product) => product.id),
+      },
+    })
+    .catch(() => undefined);
 
   await executeTool(registry, "record_event", {
     sessionId,
     eventType: "chat_start",
     metadata: {
-      query,
+      query: recommendationQuery,
       productIds: selectedProducts.map((product) => product.id),
       evidenceCount: evidence.length,
     },

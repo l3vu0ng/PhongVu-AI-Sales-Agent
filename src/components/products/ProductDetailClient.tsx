@@ -10,9 +10,10 @@ import { Reveal } from "@/components/motion/Reveal";
 import { PriceDisplay } from "./PriceDisplay";
 import { StockBadge } from "./StockBadge";
 import {
-  addVietnameseAccents,
+  getHighlightedSpecs,
+  mapCategoryLabel,
+  normalizeProductDescription,
   mapSpecKey,
-  filterSpecKeys,
 } from "@/lib/textUtils";
 
 export function ProductDetailClient({ productId }: { productId: string }) {
@@ -28,7 +29,7 @@ export function ProductDetailClient({ productId }: { productId: string }) {
           const data = (await response.json().catch(() => ({}))) as {
             message?: string;
           };
-          throw new Error(data.message ?? "Không tìm thấy sản phẩm");
+          throw new Error(data.message ?? "Product not found");
         }
         return (await response.json()) as {
           product: Product;
@@ -45,9 +46,11 @@ export function ProductDetailClient({ productId }: { productId: string }) {
   if (error) return <ErrorState message={error} />;
   if (!product) return <SkeletonGrid />;
 
-  const specs = Object.entries(product.specs).filter(([k]) =>
-    filterSpecKeys(k),
-  );
+  const specs = getHighlightedSpecs({
+    category: product.category,
+    specs: product.specs,
+    limit: 8,
+  });
 
   return (
     <Reveal
@@ -108,9 +111,8 @@ export function ProductDetailClient({ productId }: { productId: string }) {
           }}
         >
           <span style={{ fontSize: "13px", color: "#666" }}>
-            Thương hiệu:{" "}
-            <strong style={{ color: "#0065EE" }}>{product.brand}</strong> | SKU:{" "}
-            <strong>{product.sku}</strong>
+            Brand: <strong style={{ color: "#0065EE" }}>{product.brand}</strong>{" "}
+            | SKU: <strong>{product.sku}</strong>
           </span>
           <StockBadge status={product.stockStatus} />
         </div>
@@ -125,6 +127,52 @@ export function ProductDetailClient({ productId }: { productId: string }) {
         >
           {product.name}
         </h1>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            gap: "10px",
+          }}
+        >
+          <div style={{ fontSize: "13px", color: "#444" }}>
+            Category: <strong>{mapCategoryLabel(product.category)}</strong>
+          </div>
+          <div style={{ fontSize: "13px", color: "#444" }}>
+            Warranty:{" "}
+            <strong>
+              {product.warrantyMonths
+                ? `${product.warrantyMonths} months`
+                : "Contact us"}
+            </strong>
+          </div>
+          <div style={{ fontSize: "13px", color: "#444" }}>
+            Installments:{" "}
+            <strong>
+              {product.installmentAvailable ? "Available" : "Not available"}
+            </strong>
+          </div>
+          <div style={{ fontSize: "13px", color: "#444" }}>
+            Last update:{" "}
+            <strong>
+              {product.lastSeenAt
+                ? new Intl.DateTimeFormat("en-US", {
+                    dateStyle: "medium",
+                  }).format(new Date(product.lastSeenAt))
+                : "N/A"}
+            </strong>
+          </div>
+          {typeof product.rating === "number" ? (
+            <div style={{ fontSize: "13px", color: "#444" }}>
+              Rating: <strong>{product.rating.toFixed(1)} / 5</strong>
+            </div>
+          ) : null}
+          {typeof product.reviewCount === "number" ? (
+            <div style={{ fontSize: "13px", color: "#444" }}>
+              Reviews: <strong>{product.reviewCount}</strong>
+            </div>
+          ) : null}
+        </div>
 
         <div
           style={{
@@ -153,7 +201,7 @@ export function ProductDetailClient({ productId }: { productId: string }) {
               color: "#333",
             }}
           >
-            Thông số nổi bật
+            Key specifications
           </h3>
           <ul
             style={{
@@ -192,7 +240,7 @@ export function ProductDetailClient({ productId }: { productId: string }) {
               opacity: product.stockStatus === "out_of_stock" ? 0.5 : 1,
             }}
           >
-            Thêm vào giỏ
+            Add to cart
           </button>
         </div>
 
@@ -214,7 +262,7 @@ export function ProductDetailClient({ productId }: { productId: string }) {
                 fontSize: "14px",
               }}
             >
-              Khuyến mãi đang áp dụng
+              Active promotions
             </strong>
             {promotions.map((promotion) => (
               <p
@@ -222,8 +270,36 @@ export function ProductDetailClient({ productId }: { productId: string }) {
                 style={{ fontSize: "13px", color: "#333", marginBottom: "4px" }}
               >
                 • {promotion.title}
+                {promotion.description ? `: ${promotion.description}` : ""}
               </p>
             ))}
+          </div>
+        ) : null}
+
+        {product.warrantyDetails ? (
+          <div
+            style={{
+              marginTop: "8px",
+              padding: "14px 16px",
+              borderRadius: "8px",
+              backgroundColor: "#f7f9fc",
+              border: "1px solid #e5e7eb",
+            }}
+          >
+            <strong
+              style={{
+                display: "block",
+                marginBottom: "6px",
+                color: "#111827",
+              }}
+            >
+              Warranty details
+            </strong>
+            <span
+              style={{ color: "#4b5563", fontSize: "14px", lineHeight: 1.6 }}
+            >
+              {product.warrantyDetails}
+            </span>
           </div>
         ) : null}
 
@@ -231,10 +307,10 @@ export function ProductDetailClient({ productId }: { productId: string }) {
           <h3
             style={{ fontSize: "18px", fontWeight: 600, marginBottom: "12px" }}
           >
-            Mô tả sản phẩm
+            Product description
           </h3>
           <p style={{ color: "#444", fontSize: "14px", lineHeight: 1.6 }}>
-            {addVietnameseAccents(product.description)}
+            {normalizeProductDescription(product.description)}
           </p>
         </div>
       </section>

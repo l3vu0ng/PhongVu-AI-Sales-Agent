@@ -17,6 +17,7 @@ import {
   type RagRetriever,
 } from "./tools/systemTools";
 import { createScrapeCompetitorPriceTool } from "./tools/zenrows";
+import { createFindProductsFromImageTool } from "./tools/findProductsFromImageTool";
 
 export type ToolName =
   | "search_products"
@@ -30,7 +31,8 @@ export type ToolName =
   | "record_event"
   | "handoff_to_human"
   | "rag_knowledge_search"
-  | "scrape_competitor_prices";
+  | "scrape_competitor_prices"
+  | "find_products_from_image";
 
 export type AgentTool<TInput = Record<string, unknown>, TOutput = unknown> = {
   name: ToolName;
@@ -50,6 +52,8 @@ type CommerceForTools = Pick<
   | "getActivePromotions"
   | "addToCart"
   | "recordEvent"
+  | "getConversationAttachment"
+  | "markConversationAttachmentStatus"
 >;
 
 export function createToolRegistry(params: {
@@ -71,6 +75,7 @@ export function createToolRegistry(params: {
     handoff_to_human: createHandoffToHumanTool(commerce),
     rag_knowledge_search: createRagKnowledgeSearchTool(ragRetriever),
     scrape_competitor_prices: createScrapeCompetitorPriceTool() as AgentTool,
+    find_products_from_image: createFindProductsFromImageTool({ commerce }),
   };
 }
 

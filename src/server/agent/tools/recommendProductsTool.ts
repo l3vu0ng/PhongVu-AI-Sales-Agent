@@ -13,11 +13,14 @@ export function createRecommendProductsTool(params: {
     description: "Rank products with transparent reason codes.",
     execute: async (input) => {
       const args = input as RecommendationContext & { query?: string };
+      const preferredBrand = args.preferredBrands?.[0];
+      const hasStructuredFilters = Boolean(args.category || preferredBrand);
       const products = await params.commerce.searchProducts({
-        query: args.query,
+        query: hasStructuredFilters ? undefined : args.query,
         category: args.category,
-        priceMax: args.priceMax,
+        brand: preferredBrand,
       });
+
       return rankProducts(products, args);
     },
   };

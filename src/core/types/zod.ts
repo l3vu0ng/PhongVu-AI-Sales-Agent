@@ -13,6 +13,7 @@ import type {
   AgentPayload,
   AgentActionType,
   AgentAction,
+  MessageAttachment,
   SessionPreferences,
   AgentSession,
 } from "./index";
@@ -64,6 +65,23 @@ export const conversationMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
   content: z.string(),
   timestamp: z.date(),
+  payload: z.lazy(() => agentPayloadSchema).optional(),
+  payloads: z.array(z.lazy(() => agentPayloadSchema)).optional(),
+  attachments: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        type: z.literal("image"),
+        contentType: z.string(),
+        previewUrl: z.string().optional(),
+        width: z.number().optional(),
+        height: z.number().optional(),
+        status: z
+          .enum(["uploaded", "analyzing", "matched", "no_match", "failed"])
+          .optional(),
+      }) satisfies z.ZodType<MessageAttachment>,
+    )
+    .optional(),
 }) satisfies z.ZodType<ConversationMessage>;
 
 export const conversationSchema = z.object({
@@ -71,6 +89,7 @@ export const conversationSchema = z.object({
   sessionId: z.string(),
   userId: z.string().optional(),
   messages: z.array(conversationMessageSchema),
+  agentContext: z.record(z.string(), z.any()).optional(),
   summary: z.string().optional(),
   resolutionType: z.enum(["resolved", "handoff", "abandoned"]).optional(),
   inquiryCategory: z.string().optional(),
@@ -188,6 +207,10 @@ export const agentPayloadSchema = z.discriminatedUnion("type", [
     action: agentActionSchema,
     risk: z.enum(["low", "medium", "high"]),
     explanation: z.string(),
+  }),
+  z.object({
+    type: z.literal("action_success"),
+    product_id: z.string().optional(),
   }),
   z.object({
     type: z.literal("handoff"),

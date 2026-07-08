@@ -23,6 +23,19 @@ export interface ProductCard {
   reasonCodes: string[];
 }
 
+export type MessageAttachmentStatus =
+  "uploaded" | "analyzing" | "matched" | "no_match" | "failed";
+
+export type MessageAttachment = {
+  id: string;
+  type: "image";
+  contentType: string;
+  previewUrl?: string;
+  width?: number;
+  height?: number;
+  status?: MessageAttachmentStatus;
+};
+
 export interface ComparisonProduct {
   product: Product;
   pros: string[];
@@ -101,6 +114,26 @@ export interface SessionPreferences {
   urgency?: "low" | "medium" | "high";
 }
 
+export interface AgentSalesPendingState {
+  kind: "collect_budget_use_case" | "clarify_product_match";
+  askedAt: string;
+  missingFields: Array<
+    "budgetMax" | "useCase" | "category" | "preferredBrands"
+  >;
+  sourceIntent?: "product_discovery" | "visual_product_discovery";
+}
+
+export interface AgentSalesContext {
+  preferences?: SessionPreferences & {
+    language?: "en";
+  };
+  pending?: AgentSalesPendingState;
+  lastRecommendation?: {
+    productIds: string[];
+  };
+  failureCount?: number;
+}
+
 export interface AgentSession {
   id: string;
   preferences: SessionPreferences;
@@ -114,6 +147,8 @@ export interface ConversationMessage {
   content: string;
   timestamp: Date;
   payload?: AgentPayload;
+  payloads?: AgentPayload[];
+  attachments?: MessageAttachment[];
 }
 
 export interface Conversation {
@@ -121,6 +156,7 @@ export interface Conversation {
   sessionId: string;
   userId?: string;
   messages: ConversationMessage[];
+  agentContext?: AgentSalesContext;
   summary?: string;
   resolutionType?: "resolved" | "handoff" | "abandoned";
   inquiryCategory?: string;

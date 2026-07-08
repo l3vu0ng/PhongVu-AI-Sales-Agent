@@ -14,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Phong Vũ Storefront",
+  title: "Phong Vu Storefront",
   description:
-    "Phong Vũ storefront với sản phẩm Supabase và thanh toán giả lập.",
+    "Phong Vu storefront with live Supabase products and a guided checkout flow.",
 };
 
 export default function RootLayout({
@@ -25,7 +25,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
         {children}
         <AIChatWidget />

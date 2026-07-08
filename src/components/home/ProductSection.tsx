@@ -57,7 +57,7 @@ export async function ProductSection({
             fontWeight: 500,
           }}
         >
-          Xem tất cả &rarr;
+          View all &rarr;
         </a>
       </div>
       <div className="grid-5-cols">

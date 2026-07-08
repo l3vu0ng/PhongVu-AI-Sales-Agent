@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { ErrorState, SkeletonGrid } from "@/components/ui/StateViews";
 import { Reveal } from "@/components/motion/Reveal";
 import { ProductGrid } from "./ProductGrid";
+import { mapCategoryLabel } from "@/lib/textUtils";
 
 type ProductResponse = {
   products: Product[];
@@ -39,7 +40,7 @@ export function ProductCatalog() {
             message?: string;
             error?: string;
           };
-          throw new Error(data.message ?? "Không thể tải catalog");
+          throw new Error(data.message ?? "Unable to load catalog");
         }
         return (await response.json()) as ProductResponse;
       })
@@ -84,18 +85,18 @@ export function ProductCatalog() {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Tìm laptop, màn hình, PC..."
+            placeholder="Search laptops, monitors, PCs..."
           />
-          <Button type="submit">Tìm kiếm</Button>
+          <Button type="submit">Search</Button>
         </form>
         <select
           value={searchParams.get("sort") ?? ""}
           onChange={(event) => setParam("sort", event.target.value)}
-          aria-label="Sắp xếp"
+          aria-label="Sort products"
         >
-          <option value="">Liên quan</option>
-          <option value="price_asc">Giá thấp đến cao</option>
-          <option value="price_desc">Giá cao đến thấp</option>
+          <option value="">Most relevant</option>
+          <option value="price_asc">Price: low to high</option>
+          <option value="price_desc">Price: high to low</option>
         </select>
       </div>
 
@@ -105,7 +106,7 @@ export function ProductCatalog() {
           className={!searchParams.get("category") ? "active" : ""}
           onClick={() => setParam("category", "")}
         >
-          Tất cả
+          All
         </button>
         {(data?.categories ?? []).map((category) => (
           <button
@@ -116,7 +117,7 @@ export function ProductCatalog() {
             }
             onClick={() => setParam("category", category)}
           >
-            {category}
+            {mapCategoryLabel(category)}
           </button>
         ))}
       </div>
@@ -129,8 +130,8 @@ export function ProductCatalog() {
         <Reveal className="catalog-results">
           {showingSuggestions ? (
             <div className="catalog-notice reveal-item">
-              <strong>Không có kết quả chính xác</strong>
-              <span>Đang hiển thị sản phẩm gợi ý để bạn tiếp tục lướt.</span>
+              <strong>No exact matches found</strong>
+              <span>Showing suggested products so you can keep browsing.</span>
             </div>
           ) : null}
           <ProductGrid products={visibleProducts} />
