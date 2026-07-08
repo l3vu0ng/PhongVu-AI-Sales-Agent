@@ -97,8 +97,11 @@ function extractCategory(tokens: string[]): string | undefined {
 
 function extractModelCode(rawText: string): string | undefined {
   const normalized = normalizeText(rawText);
-  const tokenMatches = normalized.match(/[A-Za-z]{0,4}\d[A-Za-z0-9-]{2,}/g) ?? [];
-  const bestMatch = tokenMatches.sort((left, right) => right.length - left.length)[0];
+  const tokenMatches =
+    normalized.match(/[A-Za-z]{0,4}\d[A-Za-z0-9-]{2,}/g) ?? [];
+  const bestMatch = tokenMatches.sort(
+    (left, right) => right.length - left.length,
+  )[0];
   return bestMatch?.trim();
 }
 

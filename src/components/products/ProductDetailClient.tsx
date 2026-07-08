@@ -111,9 +111,8 @@ export function ProductDetailClient({ productId }: { productId: string }) {
           }}
         >
           <span style={{ fontSize: "13px", color: "#666" }}>
-            Brand:{" "}
-            <strong style={{ color: "#0065EE" }}>{product.brand}</strong> | SKU:{" "}
-            <strong>{product.sku}</strong>
+            Brand: <strong style={{ color: "#0065EE" }}>{product.brand}</strong>{" "}
+            | SKU: <strong>{product.sku}</strong>
           </span>
           <StockBadge status={product.stockStatus} />
         </div>
@@ -140,13 +139,28 @@ export function ProductDetailClient({ productId }: { productId: string }) {
             Category: <strong>{mapCategoryLabel(product.category)}</strong>
           </div>
           <div style={{ fontSize: "13px", color: "#444" }}>
-            Warranty: <strong>{product.warrantyMonths ? `${product.warrantyMonths} months` : "Contact us"}</strong>
+            Warranty:{" "}
+            <strong>
+              {product.warrantyMonths
+                ? `${product.warrantyMonths} months`
+                : "Contact us"}
+            </strong>
           </div>
           <div style={{ fontSize: "13px", color: "#444" }}>
-            Installments: <strong>{product.installmentAvailable ? "Available" : "Not available"}</strong>
+            Installments:{" "}
+            <strong>
+              {product.installmentAvailable ? "Available" : "Not available"}
+            </strong>
           </div>
           <div style={{ fontSize: "13px", color: "#444" }}>
-            Last update: <strong>{product.lastSeenAt ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(new Date(product.lastSeenAt)) : "N/A"}</strong>
+            Last update:{" "}
+            <strong>
+              {product.lastSeenAt
+                ? new Intl.DateTimeFormat("en-US", {
+                    dateStyle: "medium",
+                  }).format(new Date(product.lastSeenAt))
+                : "N/A"}
+            </strong>
           </div>
           {typeof product.rating === "number" ? (
             <div style={{ fontSize: "13px", color: "#444" }}>
@@ -272,10 +286,18 @@ export function ProductDetailClient({ productId }: { productId: string }) {
               border: "1px solid #e5e7eb",
             }}
           >
-            <strong style={{ display: "block", marginBottom: "6px", color: "#111827" }}>
+            <strong
+              style={{
+                display: "block",
+                marginBottom: "6px",
+                color: "#111827",
+              }}
+            >
               Warranty details
             </strong>
-            <span style={{ color: "#4b5563", fontSize: "14px", lineHeight: 1.6 }}>
+            <span
+              style={{ color: "#4b5563", fontSize: "14px", lineHeight: 1.6 }}
+            >
               {product.warrantyDetails}
             </span>
           </div>

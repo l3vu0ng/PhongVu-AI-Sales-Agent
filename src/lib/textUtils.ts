@@ -71,17 +71,15 @@ export function getHighlightedSpecs(params: {
   limit?: number;
 }): Array<[string, string]> {
   const normalizedEntries = Object.entries(params.specs)
-    .filter(([key, value]) => filterSpecKeys(key) && value !== undefined && value !== null)
+    .filter(
+      ([key, value]) =>
+        filterSpecKeys(key) && value !== undefined && value !== null,
+    )
     .map(([key, value]) => [key, String(value)] as [string, string]);
 
-  const preferredKeys =
-    CATEGORY_HIGHLIGHT_KEYS.find(({ match }) => match.test(params.category))?.keys ?? [
-      "cpu",
-      "ram",
-      "storage",
-      "screen",
-      "battery",
-    ];
+  const preferredKeys = CATEGORY_HIGHLIGHT_KEYS.find(({ match }) =>
+    match.test(params.category),
+  )?.keys ?? ["cpu", "ram", "storage", "screen", "battery"];
 
   const ordered = preferredKeys
     .map((preferredKey) =>

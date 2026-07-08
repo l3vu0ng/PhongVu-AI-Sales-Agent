@@ -1,12 +1,7 @@
 import type { Evidence, Product } from "@/core/types";
 
 export type UploadedImageAttachmentStatus =
-  | "uploaded"
-  | "analyzing"
-  | "matched"
-  | "no_match"
-  | "failed"
-  | "deleted";
+  "uploaded" | "analyzing" | "matched" | "no_match" | "failed" | "deleted";
 
 export type UploadedImageAttachment = {
   id: string;

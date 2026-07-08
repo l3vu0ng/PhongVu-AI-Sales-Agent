@@ -118,7 +118,9 @@ export function scoreVisualMatches(params: {
         mismatchReasons,
         score,
         confidence:
-          score >= 24 || reasonCodes.includes("model_match") ? "high" : "medium",
+          score >= 24 || reasonCodes.includes("model_match")
+            ? "high"
+            : "medium",
       } satisfies VisualRankedProduct;
     })
     .sort((left, right) => right.score - left.score);

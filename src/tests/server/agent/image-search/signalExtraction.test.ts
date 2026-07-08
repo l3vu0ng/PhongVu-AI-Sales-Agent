@@ -12,7 +12,14 @@ describe("extractProductSignals", () => {
     expect(signals.category).toBe("Laptop");
     expect(signals.modelCode?.toLowerCase()).toContain("fa507nv");
     expect(signals.tokens).toEqual(
-      expect.arrayContaining(["asus", "tuf", "gaming", "a15", "laptop", "fa507nv"]),
+      expect.arrayContaining([
+        "asus",
+        "tuf",
+        "gaming",
+        "a15",
+        "laptop",
+        "fa507nv",
+      ]),
     );
   });
 });

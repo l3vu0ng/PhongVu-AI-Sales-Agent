@@ -19,9 +19,8 @@ vi.mock("@/server/agent/image-search/attachmentStore", async () => {
 });
 
 vi.mock("@/lib/supabase", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/supabase")>(
-    "@/lib/supabase",
-  );
+  const actual =
+    await vi.importActual<typeof import("@/lib/supabase")>("@/lib/supabase");
 
   return {
     ...actual,
@@ -89,7 +88,10 @@ describe("POST /api/chat/upload", () => {
   });
 
   it("rejects oversized files", async () => {
-    const originalSize = Object.getOwnPropertyDescriptor(File.prototype, "size");
+    const originalSize = Object.getOwnPropertyDescriptor(
+      File.prototype,
+      "size",
+    );
     Object.defineProperty(File.prototype, "size", {
       configurable: true,
       get() {

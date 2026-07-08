@@ -50,9 +50,12 @@ describe("CheckoutView", () => {
     fireEvent.change(screen.getByPlaceholderText("+84..."), {
       target: { value: "+84909090909" },
     });
-    fireEvent.change(screen.getByPlaceholderText("Street, ward, district, city..."), {
-      target: { value: "123 Nguyen Trai, Ho Chi Minh City" },
-    });
+    fireEvent.change(
+      screen.getByPlaceholderText("Street, ward, district, city..."),
+      {
+        target: { value: "123 Nguyen Trai, Ho Chi Minh City" },
+      },
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Place order" }));
 
@@ -65,7 +68,9 @@ describe("CheckoutView", () => {
         }),
       );
       expect(emptyCartMock).toHaveBeenCalled();
-      expect(pushMock).toHaveBeenCalledWith("/checkout/success?orderId=order-1");
+      expect(pushMock).toHaveBeenCalledWith(
+        "/checkout/success?orderId=order-1",
+      );
     });
   });
 });

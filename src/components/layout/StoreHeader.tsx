@@ -59,7 +59,10 @@ export function StoreHeader() {
           </Link>
 
           <form className="header-search-bar" action="/products">
-            <input name="query" placeholder="What are you shopping for today?" />
+            <input
+              name="query"
+              placeholder="What are you shopping for today?"
+            />
           </form>
 
           <nav

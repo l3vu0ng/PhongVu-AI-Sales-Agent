@@ -45,8 +45,7 @@ export function toMessageAttachment(
     previewUrl,
     width: attachment.width,
     height: attachment.height,
-    status:
-      attachment.status === "deleted" ? "failed" : attachment.status,
+    status: attachment.status === "deleted" ? "failed" : attachment.status,
   };
 }
 
@@ -63,7 +62,9 @@ export function createAttachmentStore(
       width?: number;
       height?: number;
     }) {
-      const conversation = await commerce.getOrCreateConversation(params.sessionId);
+      const conversation = await commerce.getOrCreateConversation(
+        params.sessionId,
+      );
       const attachmentId = crypto.randomUUID();
       const storagePath = buildAttachmentPath({
         sessionId: params.sessionId,

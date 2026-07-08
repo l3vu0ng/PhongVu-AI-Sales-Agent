@@ -197,7 +197,8 @@ export function ProductCard({ product }: { product: Product }) {
                 padding: "4px 8px",
               }}
             >
-              {product.rating.toFixed(1)} star{product.reviewCount ? ` • ${product.reviewCount} reviews` : ""}
+              {product.rating.toFixed(1)} star
+              {product.reviewCount ? ` • ${product.reviewCount} reviews` : ""}
             </span>
           ) : null}
         </div>
