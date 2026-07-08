@@ -1,4 +1,5 @@
 import { commerceAdapter } from "@/lib/supabase/adapter";
+import { searchDemoProducts } from "@/lib/demoCatalog";
 import type { Product } from "@/core/types";
 import {
   isSupabaseConfigurationError,
@@ -48,6 +49,16 @@ function getCategories(products: Product[]): string[] {
   return Array.from(new Set(products.map((product) => product.category)));
 }
 
+function shouldUseDemoExactMatches(params: {
+  products: Product[];
+  demoProducts: Product[];
+  hasFilters: boolean;
+}): boolean {
+  if (!params.demoProducts.length) return false;
+  if (!params.hasFilters) return params.products.length === 0;
+  return params.products.length === 0 || params.products.length < 5;
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const priceMin = parseNumberParam(searchParams, "priceMin");
@@ -67,13 +78,23 @@ export async function GET(request: Request) {
       ...searchInput,
     });
     const stock = searchParams.get("stock");
-    const sourceProducts = products;
+    const hasFilters = hasProductFilters(searchParams);
+    const demoExactProducts = searchDemoProducts({
+      ...searchInput,
+      stock,
+    });
+    const sourceProducts = shouldUseDemoExactMatches({
+      products,
+      demoProducts: demoExactProducts,
+      hasFilters,
+    })
+      ? demoExactProducts
+      : products;
     const filtered = stock
       ? sourceProducts.filter((product) => product.stockStatus === stock)
       : sourceProducts;
     const sorted = sortProducts(filtered, searchParams.get("sort"));
-    const shouldSuggest =
-      sorted.length === 0 && hasProductFilters(searchParams);
+    const shouldSuggest = sorted.length === 0 && hasFilters;
     const suggestedProducts = shouldSuggest
       ? sortProducts(
           await commerceAdapter.searchProducts(),
