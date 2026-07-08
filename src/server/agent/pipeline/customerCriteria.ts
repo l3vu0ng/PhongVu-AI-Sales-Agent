@@ -1,0 +1,161 @@
+import type { SessionPreferences } from "@/core/types";
+
+const CATEGORY_PATTERNS: Array<{ category: string; patterns: RegExp[] }> = [
+  {
+    category: "Laptop",
+    patterns: [/\blaptop\b/i, /\bnotebook\b/i, /\bmacbook\b/i],
+  },
+  {
+    category: "Monitor",
+    patterns: [/\bmonitor\b/i, /\bscreen\b/i, /\bdisplay\b/i],
+  },
+  {
+    category: "Desktop",
+    patterns: [/\bdesktop\b/i, /\bpc\b/i, /\bcomputer\b/i],
+  },
+  {
+    category: "Headphones",
+    patterns: [/\bheadphones?\b/i, /\bheadset\b/i, /\bearbuds?\b/i],
+  },
+];
+
+const BRAND_PATTERNS: Array<{ brand: string; patterns: RegExp[] }> = [
+  { brand: "Apple", patterns: [/\bapple\b/i, /\bmacbook\b/i] },
+  { brand: "ASUS", patterns: [/\basus\b/i, /\btuf\b/i, /\brog\b/i] },
+  { brand: "Dell", patterns: [/\bdell\b/i] },
+  { brand: "HP", patterns: [/\bhp\b/i, /\bomen\b/i, /\bpavilion\b/i] },
+  {
+    brand: "Lenovo",
+    patterns: [/\blenovo\b/i, /\bthinkpad\b/i, /\blegion\b/i],
+  },
+  { brand: "Acer", patterns: [/\bacer\b/i, /\bpredator\b/i] },
+  { brand: "MSI", patterns: [/\bmsi\b/i] },
+];
+
+const USE_CASE_PATTERNS: Array<{ label: string; patterns: RegExp[] }> = [
+  {
+    label: "coding",
+    patterns: [/\bcoding\b/i, /\bprogramming\b/i, /\bdeveloper\b/i],
+  },
+  { label: "study", patterns: [/\bstudy\b/i, /\bschool\b/i, /\bstudent\b/i] },
+  { label: "office", patterns: [/\boffice\b/i, /\bwork\b/i, /\bexcel\b/i] },
+  { label: "gaming", patterns: [/\bgaming\b/i, /\bgame\b/i, /\besports?\b/i] },
+  {
+    label: "design",
+    patterns: [/\bdesign\b/i, /\bphotoshop\b/i, /\bvideo editing\b/i],
+  },
+  {
+    label: "ai",
+    patterns: [/\bai\b/i, /\bmachine learning\b/i, /\bdocker\b/i],
+  },
+];
+
+const BROAD_INTENT_PATTERN =
+  /\b(i want|want|need|looking for|look for|buy|purchase|get)\b/i;
+
+export type ExtractedCustomerCriteria = {
+  category?: string;
+  preferredBrands?: string[];
+  useCase?: string;
+  budgetMax?: number;
+  needsBudgetAndUseCase: boolean;
+};
+
+export function extractBudgetMax(message: string): number | undefined {
+  const millionMatch = message.match(
+    /(\d+(?:[.,]\d+)?)\s*(m|million|mil|trieu|triệu)/i,
+  );
+  if (millionMatch?.[1]) {
+    return Math.round(Number(millionMatch[1].replace(",", ".")) * 1_000_000);
+  }
+
+  const underMatch = message.match(
+    /(?:under|below|around|max|budget)\s*(\d{7,})/i,
+  );
+  if (underMatch?.[1]) {
+    return Number(underMatch[1]);
+  }
+
+  const rawAmount = message.match(/\b(\d{7,})\b/);
+  return rawAmount?.[1] ? Number(rawAmount[1]) : undefined;
+}
+
+export function extractCustomerCriteria(
+  message: string,
+): ExtractedCustomerCriteria {
+  const category = CATEGORY_PATTERNS.find(({ patterns }) =>
+    patterns.some((pattern) => pattern.test(message)),
+  )?.category;
+
+  const preferredBrands = BRAND_PATTERNS.filter(({ patterns }) =>
+    patterns.some((pattern) => pattern.test(message)),
+  ).map(({ brand }) => brand);
+
+  const useCases = USE_CASE_PATTERNS.filter(({ patterns }) =>
+    patterns.some((pattern) => pattern.test(message)),
+  ).map(({ label }) => label);
+
+  const budgetMax = extractBudgetMax(message);
+  const needsBudgetAndUseCase = Boolean(
+    category && BROAD_INTENT_PATTERN.test(message),
+  );
+
+  return {
+    category,
+    preferredBrands: preferredBrands.length ? preferredBrands : undefined,
+    useCase: useCases.length ? useCases.join(", ") : undefined,
+    budgetMax,
+    needsBudgetAndUseCase,
+  };
+}
+
+export function mergeSessionPreferences(
+  current: SessionPreferences | undefined,
+  next: ExtractedCustomerCriteria,
+): SessionPreferences {
+  return {
+    ...current,
+    category: next.category ?? current?.category,
+    budgetMax: next.budgetMax ?? current?.budgetMax,
+    useCase: next.useCase ?? current?.useCase,
+    preferredBrands:
+      next.preferredBrands && next.preferredBrands.length > 0
+        ? next.preferredBrands
+        : current?.preferredBrands,
+  };
+}
+
+export function buildRecommendationQuery(params: {
+  rawQuery: string;
+  preferences: SessionPreferences | undefined;
+}): string {
+  const parts = [
+    params.preferences?.category,
+    params.preferences?.preferredBrands?.join(" "),
+    params.preferences?.useCase,
+    params.rawQuery,
+  ]
+    .map((part) => part?.trim())
+    .filter(Boolean);
+
+  return Array.from(new Set(parts)).join(" ").trim();
+}
+
+export function needsBudgetAndUseCase(
+  preferences: SessionPreferences | undefined,
+  intentNeedsBudgetAndUseCase = false,
+): boolean {
+  if (!preferences?.category) {
+    return false;
+  }
+
+  if (
+    !intentNeedsBudgetAndUseCase &&
+    preferences.budgetMax &&
+    preferences.useCase
+  ) {
+    return false;
+  }
+
+  return !preferences.budgetMax || !preferences.useCase;
+}

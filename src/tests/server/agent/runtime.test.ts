@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import type { CartItem, LLMProviderClient, Product } from "@/core/types";
+import type {
+  AgentSalesContext,
+  CartItem,
+  LLMProviderClient,
+  Product,
+} from "@/core/types";
 import { createAgentRuntime } from "@/server/agent/runtime";
 
 const product: Product = {
@@ -25,6 +30,15 @@ const product: Product = {
 };
 
 function createCommerce(overrides = {}) {
+  const conversationState = {
+    id: "conversation-1",
+    sessionId: "session-1",
+    messages: [],
+    agentContext: {} as AgentSalesContext,
+    createdAt: new Date("2026-07-04T00:00:00.000Z"),
+    updatedAt: new Date("2026-07-04T00:00:00.000Z"),
+  };
+
   return {
     searchProducts: vi.fn().mockResolvedValue([product]),
     getProductById: vi.fn().mockResolvedValue(product),
@@ -38,7 +52,52 @@ function createCommerce(overrides = {}) {
       addedAt: new Date("2026-07-04T00:00:00.000Z"),
     } satisfies CartItem),
     recordEvent: vi.fn().mockResolvedValue(undefined),
-    addMessage: vi.fn().mockResolvedValue(undefined),
+    getOrCreateConversation: vi
+      .fn()
+      .mockImplementation(async (sessionId: string) => ({
+        ...conversationState,
+        sessionId,
+      })),
+    updateConversationContext: vi
+      .fn()
+      .mockImplementation(
+        async (_sessionId: string, patch: AgentSalesContext) => {
+          conversationState.agentContext = {
+            ...conversationState.agentContext,
+            ...patch,
+            preferences: {
+              ...(conversationState.agentContext.preferences ?? {}),
+              ...(patch.preferences ?? {}),
+            },
+          };
+
+          if ("pending" in patch) {
+            conversationState.agentContext.pending = patch.pending;
+          }
+          if ("lastRecommendation" in patch) {
+            conversationState.agentContext.lastRecommendation =
+              patch.lastRecommendation;
+          }
+          if ("failureCount" in patch) {
+            conversationState.agentContext.failureCount = patch.failureCount;
+          }
+
+          return {
+            ...conversationState,
+          };
+        },
+      ),
+    addMessage: vi.fn().mockImplementation(async ({ message }) => ({
+      ...conversationState,
+      messages: [
+        ...conversationState.messages,
+        {
+          id: crypto.randomUUID(),
+          timestamp: new Date(),
+          ...message,
+        },
+      ],
+    })),
     getConversationAttachment: vi.fn().mockResolvedValue({
       id: "attachment-1",
       sessionId: "session-1",
@@ -54,6 +113,9 @@ function createCommerce(overrides = {}) {
       updatedAt: new Date("2026-07-07T00:00:00.000Z"),
     }),
     markConversationAttachmentStatus: vi.fn().mockResolvedValue(undefined),
+    getConversationContext: vi
+      .fn()
+      .mockImplementation(async () => conversationState.agentContext),
     ...overrides,
   };
 }
@@ -79,7 +141,7 @@ describe("agent runtime", () => {
       message: "xin chao",
     });
 
-    expect(response.message).toContain("Phong Vu");
+    expect(response.message).toContain("budget");
     expect(response.payloads[0]).toMatchObject({ type: "message" });
     expect(llm.chat).not.toHaveBeenCalled();
     expect(commerce.searchProducts).not.toHaveBeenCalled();
@@ -97,8 +159,9 @@ describe("agent runtime", () => {
 
     expect(commerce.searchProducts).toHaveBeenCalledWith(
       expect.objectContaining({
-        query: "Tu van laptop hoc AI duoi 25 trieu",
-        priceMax: 25000000,
+        category: "Laptop",
+        brand: undefined,
+        query: undefined,
       }),
     );
     expect(response.payloads).toContainEqual(
@@ -118,7 +181,7 @@ describe("agent runtime", () => {
     });
   });
 
-  it("returns handoff instead of inventing facts when no product data exists", async () => {
+  it("asks for clarification instead of exposing handoff for broad shopping intents", async () => {
     const commerce = createCommerce({
       searchProducts: vi.fn().mockResolvedValue([]),
     });
@@ -126,11 +189,81 @@ describe("agent runtime", () => {
 
     const response = await runtime.chat({
       sessionId: "session-1",
-      message: "Co may nao duoi 5 trieu?",
+      message: "I want to buy a new laptop",
     });
 
-    expect(response.payloads[0]).toMatchObject({ type: "handoff" });
-    expect(response.message).toContain("reliable");
+    expect(response.payloads[0]).toMatchObject({ type: "clarification" });
+    expect(response.message).toContain("budget");
+  });
+
+  it("persists session criteria and recommends products on the next turn", async () => {
+    const commerce = createCommerce();
+    const llm = createLlm();
+    const runtime = createAgentRuntime({ commerce, llm });
+
+    const firstTurn = await runtime.chat({
+      sessionId: "session-1",
+      message: "I want to buy a new laptop",
+    });
+    expect(firstTurn.payloads[0]).toMatchObject({ type: "clarification" });
+
+    const secondTurn = await runtime.chat({
+      sessionId: "session-1",
+      message: "Budget 20 million, coding and study",
+    });
+
+    expect(secondTurn.payloads).toContainEqual(
+      expect.objectContaining({
+        type: "product_cards",
+      }),
+    );
+    expect(commerce.updateConversationContext).toHaveBeenCalled();
+    expect(commerce.searchProducts).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: "Laptop",
+        query: undefined,
+      }),
+    );
+  });
+
+  it("does not ask for budget again when a complete English request has budget and use case", async () => {
+    const commerce = createCommerce();
+    const llm = createLlm();
+    const runtime = createAgentRuntime({ commerce, llm });
+
+    const response = await runtime.chat({
+      sessionId: "session-1",
+      message: "I want a laptop under 20 million VND for coding and study.",
+    });
+
+    expect(response.payloads[0]).not.toMatchObject({ type: "clarification" });
+    expect(response.payloads).toContainEqual(
+      expect.objectContaining({
+        type: "product_cards",
+      }),
+    );
+    expect(commerce.searchProducts).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: "Laptop",
+        query: undefined,
+      }),
+    );
+  });
+
+  it("does not ask for budget or main use again when a complete request has no catalog match", async () => {
+    const commerce = createCommerce({
+      searchProducts: vi.fn().mockResolvedValue([]),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    const response = await runtime.chat({
+      sessionId: "session-1",
+      message: "I want a laptop under 20 million VND for coding and study.",
+    });
+
+    expect(response.payloads[0]).toMatchObject({ type: "clarification" });
+    expect(response.message).not.toContain("budget and main use");
+    expect(response.message).toContain("brand");
   });
 
   it("handles image-led product discovery and returns grounded product cards", async () => {
@@ -230,7 +363,6 @@ describe("agent runtime", () => {
       message: "Tim laptop sinh vien",
     });
 
-    // It should handoff or return a safe error message, not crash
-    expect(response.payloads[0].type).toBe("handoff");
+    expect(response.payloads[0].type).toBe("clarification");
   });
 });

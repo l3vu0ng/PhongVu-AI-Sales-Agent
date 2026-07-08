@@ -34,31 +34,75 @@ export function createAgentRuntime(
 
   return {
     async chat(input: ChatInput): Promise<AgentChatResponse> {
+      const conversation = await commerce.getOrCreateConversation(
+        input.sessionId,
+      );
       const intent = routeChatIntent(input);
       const actionResult = await handleIntent(
         intent,
         input.sessionId,
         toolRegistry,
+        {
+          context: conversation.agentContext,
+          commerce,
+          rawMessage: input.message?.trim() ?? "",
+        },
       );
       const rawMessage = input.message?.trim() ?? "";
 
+      if (rawMessage) {
+        await commerce
+          .addMessage({
+            conversationId: conversation.id,
+            message: {
+              role: "user",
+              content: rawMessage,
+            },
+          })
+          .catch(() => undefined);
+      }
+
       try {
-        return await generateResponse(
+        const response = await generateResponse(
           intent,
           actionResult,
           input.sessionId,
           primaryLlm,
           rawMessage,
         );
+        await commerce
+          .addMessage({
+            conversationId: conversation.id,
+            message: {
+              role: "assistant",
+              content: response.message,
+              payloads: response.payloads,
+              payload: response.payloads[0],
+            },
+          })
+          .catch(() => undefined);
+        return response;
       } catch (error) {
         console.warn("Primary LLM failed, using fallback LLM:", error);
-        return await generateResponse(
+        const response = await generateResponse(
           intent,
           actionResult,
           input.sessionId,
           fallbackLlm,
           rawMessage,
         );
+        await commerce
+          .addMessage({
+            conversationId: conversation.id,
+            message: {
+              role: "assistant",
+              content: response.message,
+              payloads: response.payloads,
+              payload: response.payloads[0],
+            },
+          })
+          .catch(() => undefined);
+        return response;
       }
     },
   };

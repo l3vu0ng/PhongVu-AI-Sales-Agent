@@ -54,9 +54,10 @@ describe("supabase adapter", () => {
 
     const storageBucket = {
       upload: vi.fn().mockResolvedValue({ data: {}, error: null }),
-      createSignedUrl: vi
-        .fn()
-        .mockResolvedValue({ data: { signedUrl: "https://signed.test" }, error: null }),
+      createSignedUrl: vi.fn().mockResolvedValue({
+        data: { signedUrl: "https://signed.test" },
+        error: null,
+      }),
       remove: vi.fn().mockResolvedValue({ data: [], error: null }),
     };
 
@@ -98,6 +99,21 @@ describe("supabase adapter", () => {
     expect(chainable.gte).toHaveBeenCalledWith("price_sale", 100);
     expect(chainable.lte).toHaveBeenCalledWith("price_sale", 1000);
     expect(chainable.or).toHaveBeenCalled();
+  });
+
+  it("searchProducts sanitizes PostgREST OR search terms", async () => {
+    const adapter = await getAdapter();
+    await adapter.searchProducts({
+      query:
+        "Laptop coding, study I want a laptop under 20 million VND for coding and study. (20%)",
+    });
+
+    const orFilter = chainable.or.mock.calls.at(-1)?.[0] as string;
+    expect(orFilter).toContain(
+      "name.ilike.%Laptop coding study I want a laptop under 20 million VND for coding and study. 20%",
+    );
+    expect(orFilter).not.toContain("coding, study");
+    expect(orFilter).not.toContain("(20%)");
   });
 
   it("getProductById", async () => {
@@ -217,28 +233,54 @@ describe("supabase adapter", () => {
   it("getOrCreateConversation - exists", async () => {
     const adapter = await getAdapter();
     chainable.maybeSingle.mockResolvedValueOnce({
-      data: { id: "c1", session_id: "s1", messages: [] },
+      data: { id: "c1", session_id: "s1", messages: [], agent_context: {} },
       error: null,
     });
     const res = await adapter.getOrCreateConversation("s1");
     expect(res.id).toBe("c1");
+    expect(res.agentContext).toEqual({});
   });
 
   it("getOrCreateConversation - creates new", async () => {
     const adapter = await getAdapter();
     chainable.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
     chainable.single.mockResolvedValueOnce({
-      data: { id: "c2", session_id: "s1", messages: [] },
+      data: { id: "c2", session_id: "s1", messages: [], agent_context: {} },
       error: null,
     });
     const res = await adapter.getOrCreateConversation("s1");
     expect(res.id).toBe("c2");
+    expect(chainable.insert).toHaveBeenCalledWith({
+      id: expect.any(String),
+      session_id: "s1",
+      messages: [],
+    });
+  });
+
+  it("getConversationContext returns the persisted agent context", async () => {
+    const adapter = await getAdapter();
+    chainable.maybeSingle.mockResolvedValueOnce({
+      data: {
+        id: "c1",
+        session_id: "s1",
+        messages: [],
+        agent_context: {
+          preferences: { category: "Laptop", budgetMax: 20000000 },
+        },
+      },
+      error: null,
+    });
+
+    const context = await adapter.getConversationContext("s1");
+    expect(context).toMatchObject({
+      preferences: { category: "Laptop", budgetMax: 20000000 },
+    });
   });
 
   it("addMessage", async () => {
     const adapter = await getAdapter();
     chainable.maybeSingle.mockResolvedValueOnce({
-      data: { id: "c1", session_id: "s1", messages: [] },
+      data: { id: "c1", session_id: "s1", messages: [], agent_context: {} },
       error: null,
     });
     chainable.single.mockResolvedValueOnce({
@@ -255,6 +297,72 @@ describe("supabase adapter", () => {
     });
     expect(res.messages.length).toBe(1);
     expect(chainable.update).toHaveBeenCalled();
+  });
+
+  it("updateConversationContext merges preferences without dropping nested fields", async () => {
+    const adapter = await getAdapter();
+    chainable.maybeSingle.mockResolvedValueOnce({
+      data: {
+        id: "c1",
+        session_id: "s1",
+        messages: [],
+        agent_context: {
+          preferences: { category: "Laptop", budgetMax: 20000000 },
+          failureCount: 1,
+        },
+      },
+      error: null,
+    });
+    chainable.single.mockResolvedValueOnce({
+      data: {
+        id: "c1",
+        session_id: "s1",
+        messages: [],
+        agent_context: {
+          preferences: {
+            category: "Laptop",
+            budgetMax: 20000000,
+            useCase: "coding",
+          },
+          pending: {
+            kind: "collect_budget_use_case",
+            askedAt: "2026-07-08T00:00:00.000Z",
+            missingFields: [],
+            sourceIntent: "product_discovery",
+          },
+          failureCount: 0,
+        },
+      },
+      error: null,
+    });
+
+    const conversation = await adapter.updateConversationContext("s1", {
+      preferences: { useCase: "coding" },
+      pending: {
+        kind: "collect_budget_use_case",
+        askedAt: "2026-07-08T00:00:00.000Z",
+        missingFields: [],
+        sourceIntent: "product_discovery",
+      },
+      failureCount: 0,
+    });
+
+    expect(chainable.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        agent_context: expect.objectContaining({
+          preferences: expect.objectContaining({
+            category: "Laptop",
+            budgetMax: 20000000,
+            useCase: "coding",
+          }),
+        }),
+      }),
+    );
+    expect(conversation.agentContext?.preferences).toMatchObject({
+      category: "Laptop",
+      budgetMax: 20000000,
+      useCase: "coding",
+    });
   });
 
   it("createConversationAttachment", async () => {

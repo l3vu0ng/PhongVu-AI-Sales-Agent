@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
+  AgentSalesContext,
   CartItem,
   Conversation,
   ConversationMessage,
@@ -86,6 +87,7 @@ type ConversationRow = {
   session_id: string;
   user_id: string | null;
   messages: ConversationMessage[] | null;
+  agent_context: AgentSalesContext | null;
   summary: string | null;
   resolution_type: Conversation["resolutionType"] | null;
   inquiry_category: string | null;
@@ -187,6 +189,14 @@ function toDate(value: string | null | undefined): Date {
   return value ? new Date(value) : new Date(0);
 }
 
+function sanitizePostgrestSearchTerm(value: string): string {
+  return value
+    .trim()
+    .replace(/[%,()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function mapProduct(row: ProductRow): Product {
   const imageUrls = row.image_urls?.length
     ? row.image_urls
@@ -263,11 +273,33 @@ function mapConversation(row: ConversationRow): Conversation {
     sessionId: row.session_id,
     userId: row.user_id ?? undefined,
     messages: row.messages ?? [],
+    agentContext: row.agent_context ?? {},
     summary: row.summary ?? undefined,
     resolutionType: row.resolution_type ?? undefined,
     inquiryCategory: row.inquiry_category ?? undefined,
     createdAt: toDate(row.created_at),
     updatedAt: toDate(row.updated_at),
+  };
+}
+
+function mergeAgentSalesContext(
+  current: AgentSalesContext | undefined,
+  patch: AgentSalesContext,
+): AgentSalesContext {
+  return {
+    ...current,
+    ...patch,
+    preferences: {
+      ...(current?.preferences ?? {}),
+      ...(patch.preferences ?? {}),
+    },
+    pending: "pending" in patch ? patch.pending : current?.pending,
+    lastRecommendation:
+      "lastRecommendation" in patch
+        ? patch.lastRecommendation
+        : current?.lastRecommendation,
+    failureCount:
+      "failureCount" in patch ? patch.failureCount : current?.failureCount,
   };
 }
 
@@ -411,6 +443,11 @@ export interface CommerceAdapter {
   recordEvent: (event: Omit<Event, "id" | "createdAt">) => Promise<Event>;
   getEventsBySession: (sessionId: string) => Promise<Event[]>;
   getOrCreateConversation: (sessionId: string) => Promise<Conversation>;
+  getConversationContext: (sessionId: string) => Promise<AgentSalesContext>;
+  updateConversationContext: (
+    sessionId: string,
+    patch: AgentSalesContext,
+  ) => Promise<Conversation>;
   addMessage: (params: {
     conversationId: string;
     message: Omit<ConversationMessage, "id" | "timestamp">;
@@ -481,10 +518,12 @@ export function createSupabaseCommerceAdapter(
       if (params.priceMax !== undefined)
         query = query.lte("price_sale", params.priceMax);
       if (params.query?.trim()) {
-        const escaped = params.query.trim().replaceAll("%", "");
-        query = query.or(
-          `name.ilike.%${escaped}%,brand.ilike.%${escaped}%,category.ilike.%${escaped}%,description.ilike.%${escaped}%`,
-        );
+        const escaped = sanitizePostgrestSearchTerm(params.query);
+        if (escaped) {
+          query = query.or(
+            `name.ilike.%${escaped}%,brand.ilike.%${escaped}%,category.ilike.%${escaped}%,description.ilike.%${escaped}%`,
+          );
+        }
       }
 
       const { data, error } = await query;
@@ -606,7 +645,37 @@ export function createSupabaseCommerceAdapter(
 
       const { data, error } = await client
         .from("conversations")
-        .insert({ session_id: sessionId, messages: [] })
+        .insert({
+          id: crypto.randomUUID(),
+          session_id: sessionId,
+          messages: [],
+        })
+        .select("*")
+        .single();
+      if (error) throw error;
+      return mapConversation(data as ConversationRow);
+    },
+
+    async getConversationContext(sessionId) {
+      const conversation = await this.getOrCreateConversation(sessionId);
+      return conversation.agentContext ?? {};
+    },
+
+    async updateConversationContext(sessionId, patch) {
+      assertSupabaseRuntimeConfigured();
+      const conversation = await this.getOrCreateConversation(sessionId);
+      const nextContext = mergeAgentSalesContext(
+        conversation.agentContext,
+        patch,
+      );
+
+      const { data, error } = await client
+        .from("conversations")
+        .update({
+          agent_context: nextContext,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", conversation.id)
         .select("*")
         .single();
       if (error) throw error;
@@ -753,7 +822,8 @@ export function createSupabaseCommerceAdapter(
 
       const storagePathsByBucket = new Map<string, string[]>();
       for (const attachment of attachments) {
-        const current = storagePathsByBucket.get(attachment.storageBucket) ?? [];
+        const current =
+          storagePathsByBucket.get(attachment.storageBucket) ?? [];
         current.push(attachment.storagePath);
         storagePathsByBucket.set(attachment.storageBucket, current);
       }
@@ -946,6 +1016,8 @@ export const eventAdapter = {
 
 export const conversationAdapter = {
   getOrCreateConversation: commerceAdapter.getOrCreateConversation,
+  getConversationContext: commerceAdapter.getConversationContext,
+  updateConversationContext: commerceAdapter.updateConversationContext,
   addMessage: commerceAdapter.addMessage,
 };
 

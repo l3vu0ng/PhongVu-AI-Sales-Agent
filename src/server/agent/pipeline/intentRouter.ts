@@ -1,20 +1,9 @@
 import type { Intent } from "./types";
 import type { ChatInput } from "@/server/agent/chatInput";
+import { extractCustomerCriteria } from "./customerCriteria";
 
 function isGreeting(message: string): boolean {
   return /^(xin chao|chao|hi|hello|hey)\b/i.test(message.trim());
-}
-
-function extractPriceMax(message: string): number | undefined {
-  const millionMatch = message.match(
-    /(\d+(?:[.,]\d+)?)\s*(trieu|triệu|m|million)/i,
-  );
-  if (millionMatch?.[1]) {
-    return Math.round(Number(millionMatch[1].replace(",", ".")) * 1_000_000);
-  }
-
-  const vndMatch = message.match(/(?:duoi|dưới|under)\s*(\d{7,})/i);
-  return vndMatch?.[1] ? Number(vndMatch[1]) : undefined;
 }
 
 function extractProductId(message: string): string | undefined {
@@ -52,19 +41,26 @@ export function routeIntent(message: string): Intent {
     };
   }
 
-  const priceMax = extractPriceMax(trimmed);
+  const criteria = extractCustomerCriteria(trimmed);
   if (wantsComparison(trimmed)) {
     return {
       type: "comparison",
       query: trimmed,
-      priceMax,
+      priceMax: criteria.budgetMax,
+      category: criteria.category,
+      preferredBrands: criteria.preferredBrands,
+      useCase: criteria.useCase,
     };
   }
 
   return {
     type: "product_discovery",
     query: trimmed,
-    priceMax,
+    priceMax: criteria.budgetMax,
+    category: criteria.category,
+    preferredBrands: criteria.preferredBrands,
+    useCase: criteria.useCase,
+    needsBudgetAndUseCase: criteria.needsBudgetAndUseCase,
   };
 }
 
@@ -72,11 +68,15 @@ export function routeChatIntent(input: ChatInput): Intent {
   const message = input.message?.trim() ?? "";
 
   if (input.attachmentId) {
+    const criteria = extractCustomerCriteria(message);
     return {
       type: "visual_product_discovery",
       attachmentId: input.attachmentId,
       query: message || undefined,
-      priceMax: message ? extractPriceMax(message) : undefined,
+      priceMax: criteria.budgetMax,
+      category: criteria.category,
+      preferredBrands: criteria.preferredBrands,
+      useCase: criteria.useCase,
     };
   }
 

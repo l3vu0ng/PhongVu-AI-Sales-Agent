@@ -42,9 +42,8 @@ export function AIChatWidget() {
     },
   ]);
   const [isLoading, setIsLoading] = useState(false);
-  const [pendingImage, setPendingImage] = useState<PendingImageAttachment | null>(
-    null,
-  );
+  const [pendingImage, setPendingImage] =
+    useState<PendingImageAttachment | null>(null);
 
   const { addProduct, removeProduct } = useCart();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -63,13 +62,15 @@ export function AIChatWidget() {
       setMessages((prev) =>
         prev.map((m) => {
           if (m.id === msgId) {
+            const successPayload = {
+              type: "action_success" as const,
+              product_id: action.productId,
+            };
             return {
               ...m,
               content: "Added to cart successfully.",
-              payload: {
-                type: "action_success",
-                product_id: action.productId,
-              },
+              payload: successPayload,
+              payloads: [successPayload],
             };
           }
           return m;
@@ -116,7 +117,9 @@ export function AIChatWidget() {
     }
 
     const previewUrl =
-      typeof URL.createObjectURL === "function" ? URL.createObjectURL(file) : "";
+      typeof URL.createObjectURL === "function"
+        ? URL.createObjectURL(file)
+        : "";
 
     setPendingImage({
       file,
@@ -228,14 +231,17 @@ export function AIChatWidget() {
 
     const hasText = messageText.trim().length > 0;
     const hasImage = Boolean(pendingImage);
-    if ((!hasText && !hasImage) || isLoading || pendingImage?.uploadError) return;
+    if ((!hasText && !hasImage) || isLoading || pendingImage?.uploadError)
+      return;
 
     const currentPendingImage = pendingImage;
 
     const userMsg: ConversationMessage = {
       id: generateId(),
       role: "user",
-      content: hasText ? messageText : "Please identify this product from the image.",
+      content: hasText
+        ? messageText
+        : "Please identify this product from the image.",
       attachments: currentPendingImage
         ? [
             {
@@ -267,12 +273,13 @@ export function AIChatWidget() {
       });
       const data = await response.json();
 
-      // Extract the message and the first payload if available
       const messageContent = data.message || data.content || "";
-      const primaryPayload =
-        data.payloads && data.payloads.length > 0
-          ? data.payloads[0]
-          : data.payload;
+      const payloads = Array.isArray(data.payloads)
+        ? data.payloads
+        : data.payload
+          ? [data.payload]
+          : [];
+      const primaryPayload = payloads[0];
 
       setMessages((prev) => [
         ...prev,
@@ -281,6 +288,7 @@ export function AIChatWidget() {
           role: "assistant",
           content: messageContent,
           payload: primaryPayload,
+          payloads,
           attachments: data.attachments,
           timestamp: new Date(),
         },
@@ -477,187 +485,209 @@ export function AIChatWidget() {
               ) : null,
             )}
 
-            {msg.payload?.type === "product_cards" && (
-              <div
-                style={{ display: "flex", flexDirection: "column", gap: "8px" }}
-              >
-                {msg.payload.products.map((pc, idx) => (
-                  <Link
-                    key={idx}
-                    href={`/products/${pc.product.id}`}
-                    style={{ textDecoration: "none" }}
-                  >
+            {(msg.payloads ?? (msg.payload ? [msg.payload] : [])).map(
+              (payload, payloadIndex) => {
+                if (payload.type === "product_cards") {
+                  return (
                     <div
+                      key={`${msg.id}-payload-${payloadIndex}`}
                       style={{
                         display: "flex",
-                        gap: "12px",
-                        backgroundColor: "#fff",
-                        border: "1px solid #e0e0e0",
-                        borderRadius: "8px",
-                        padding: "8px",
-                        alignItems: "center",
+                        flexDirection: "column",
+                        gap: "8px",
                       }}
                     >
-                      <div
-                        style={{
-                          width: "60px",
-                          height: "60px",
-                          backgroundColor: "#f4f4f4",
-                          borderRadius: "4px",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        {pc.product.imageUrls?.[0] ? (
-                          <Image
-                            src={pc.product.imageUrls[0]}
-                            width={60}
-                            height={60}
-                            unoptimized
+                      {payload.products.map((pc, idx) => (
+                        <Link
+                          key={idx}
+                          href={`/products/${pc.product.id}`}
+                          style={{ textDecoration: "none" }}
+                        >
+                          <div
                             style={{
-                              maxWidth: "100%",
-                              maxHeight: "100%",
-                              objectFit: "contain",
+                              display: "flex",
+                              gap: "12px",
+                              backgroundColor: "#fff",
+                              border: "1px solid #e0e0e0",
+                              borderRadius: "8px",
+                              padding: "8px",
+                              alignItems: "center",
                             }}
-                            alt=""
-                          />
-                        ) : (
-                          <span style={{ fontSize: "10px", color: "#999" }}>
-                            No Image
-                          </span>
-                        )}
-                      </div>
-                      <div
+                          >
+                            <div
+                              style={{
+                                width: "60px",
+                                height: "60px",
+                                backgroundColor: "#f4f4f4",
+                                borderRadius: "4px",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                              }}
+                            >
+                              {pc.product.imageUrls?.[0] ? (
+                                <Image
+                                  src={pc.product.imageUrls[0]}
+                                  width={60}
+                                  height={60}
+                                  unoptimized
+                                  style={{
+                                    maxWidth: "100%",
+                                    maxHeight: "100%",
+                                    objectFit: "contain",
+                                  }}
+                                  alt=""
+                                />
+                              ) : (
+                                <span
+                                  style={{ fontSize: "10px", color: "#999" }}
+                                >
+                                  No Image
+                                </span>
+                              )}
+                            </div>
+                            <div
+                              style={{
+                                flex: 1,
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "4px",
+                              }}
+                            >
+                              <strong
+                                style={{
+                                  fontSize: "13px",
+                                  color: "#333",
+                                  display: "-webkit-box",
+                                  WebkitLineClamp: 2,
+                                  WebkitBoxOrient: "vertical",
+                                  overflow: "hidden",
+                                }}
+                              >
+                                {pc.product.name}
+                              </strong>
+                              <span
+                                style={{
+                                  color: "#d71920",
+                                  fontSize: "13px",
+                                  fontWeight: 600,
+                                }}
+                              >
+                                {formatVnd(
+                                  pc.product.priceSale ||
+                                    pc.product.priceOriginal,
+                                )}
+                              </span>
+                            </div>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  );
+                }
+
+                if (payload.type === "action_success") {
+                  return (
+                    <div
+                      key={`${msg.id}-payload-${payloadIndex}`}
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "8px",
+                        marginTop: "4px",
+                      }}
+                    >
+                      <button
+                        onClick={() =>
+                          payload.product_id &&
+                          removeProduct(payload.product_id)
+                        }
                         style={{
-                          flex: 1,
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: "4px",
+                          backgroundColor: "#fff",
+                          color: "#d71920",
+                          border: "1px solid #d71920",
+                          borderRadius: "4px",
+                          padding: "6px 12px",
+                          cursor: "pointer",
+                          fontSize: "13px",
+                          fontWeight: 600,
                         }}
                       >
-                        <strong
-                          style={{
-                            fontSize: "13px",
-                            color: "#333",
-                            display: "-webkit-box",
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: "vertical",
-                            overflow: "hidden",
-                          }}
-                        >
-                          {pc.product.name}
-                        </strong>
-                        <span
-                          style={{
-                            color: "#d71920",
-                            fontSize: "13px",
-                            fontWeight: 600,
-                          }}
-                        >
-                          {formatVnd(
-                            pc.product.priceSale || pc.product.priceOriginal,
-                          )}
-                        </span>
-                      </div>
+                        Undo
+                      </button>
                     </div>
-                  </Link>
-                ))}
-              </div>
-            )}
+                  );
+                }
 
-            {msg.payload?.type === "action_success" && (
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "8px",
-                  marginTop: "4px",
-                }}
-              >
-                <button
-                  onClick={() =>
-                    (msg.payload as { product_id?: string })?.product_id &&
-                    removeProduct(
-                      (msg.payload as { product_id?: string }).product_id!,
-                    )
-                  }
-                  style={{
-                    backgroundColor: "#fff",
-                    color: "#d71920",
-                    border: "1px solid #d71920",
-                    borderRadius: "4px",
-                    padding: "6px 12px",
-                    cursor: "pointer",
-                    fontSize: "13px",
-                    fontWeight: 600,
-                  }}
-                >
-                  Undo
-                </button>
-              </div>
-            )}
+                if (payload.type === "action_confirmation" && payload.action) {
+                  return (
+                    <div
+                      key={`${msg.id}-payload-${payloadIndex}`}
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "8px",
+                        marginTop: "4px",
+                      }}
+                    >
+                      <button
+                        onClick={() =>
+                          handleActionConfirmation(
+                            msg.id,
+                            payload.action as AgentAction,
+                          )
+                        }
+                        style={{
+                          backgroundColor: "#0065EE",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: "4px",
+                          padding: "6px 12px",
+                          cursor: "pointer",
+                          fontSize: "13px",
+                          fontWeight: 600,
+                        }}
+                      >
+                        Confirm add to cart
+                      </button>
+                    </div>
+                  );
+                }
 
-            {msg.payload?.type === "action_confirmation" &&
-              (msg.payload as { action: AgentAction }).action && (
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "8px",
-                    marginTop: "4px",
-                  }}
-                >
-                  <button
-                    onClick={() =>
-                      handleActionConfirmation(
-                        msg.id,
-                        (msg.payload as { action: AgentAction }).action,
-                      )
-                    }
-                    style={{
-                      backgroundColor: "#0065EE",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: "4px",
-                      padding: "6px 12px",
-                      cursor: "pointer",
-                      fontSize: "13px",
-                      fontWeight: 600,
-                    }}
-                  >
-                    Confirm add to cart
-                  </button>
-                </div>
-              )}
+                if (payload.type === "clarification" && payload.options) {
+                  return (
+                    <div
+                      key={`${msg.id}-payload-${payloadIndex}`}
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "8px",
+                        marginTop: "4px",
+                      }}
+                    >
+                      {payload.options.map((option: string, idx: number) => (
+                        <button
+                          key={idx}
+                          onClick={() => sendMessage(option)}
+                          style={{
+                            backgroundColor: "#fff",
+                            color: "#0065EE",
+                            border: "1px solid #0065EE",
+                            borderRadius: "16px",
+                            padding: "6px 12px",
+                            cursor: "pointer",
+                            fontSize: "13px",
+                          }}
+                        >
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                }
 
-            {msg.payload?.type === "clarification" && msg.payload.options && (
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: "8px",
-                  marginTop: "4px",
-                }}
-              >
-                {msg.payload.options.map((option: string, idx: number) => (
-                  <button
-                    key={idx}
-                    onClick={() => sendMessage(option)}
-                    style={{
-                      backgroundColor: "#fff",
-                      color: "#0065EE",
-                      border: "1px solid #0065EE",
-                      borderRadius: "16px",
-                      padding: "6px 12px",
-                      cursor: "pointer",
-                      fontSize: "13px",
-                    }}
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
+                return null;
+              },
             )}
           </div>
         ))}
@@ -811,7 +841,9 @@ export function AIChatWidget() {
         <button
           type="submit"
           disabled={
-            (!input.trim() && !pendingImage) || isLoading || !!pendingImage?.uploadError
+            (!input.trim() && !pendingImage) ||
+            isLoading ||
+            !!pendingImage?.uploadError
           }
           style={{
             backgroundColor:

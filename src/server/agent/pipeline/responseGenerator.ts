@@ -4,16 +4,18 @@ import type { AgentPayload, LLMProviderClient, Product } from "@/core/types";
 import { traceOperation } from "@/server/observability/tracing";
 
 const GREETING_RESPONSE =
-  "Hello I am a AI assistance of Phong Vu. How can I help you?";
+  "Hi, tell me your budget or main use and I will suggest the best fit.";
 
 const SALES_AGENT_SYSTEM_PROMPT = [
   "You are Phong Vu AI Sales Agent for Vietnamese e-commerce shoppers.",
   "You MUST reply strictly in English language ONLY. Absolutely NO Vietnamese or other languages.",
   "You represent Phong Vu. NEVER mention or suggest competitors like Tiki, Lazada, Shopee, FPT Shop, TGDD, etc.",
   "Only use provided product, price, stock, promotion, warranty, and policy evidence.",
-  "Do not invent product facts or hallucinate products not in the database. If evidence is missing, say you don't have the data.",
-  "Keep answers very short, concise, and straight to the point. Do not ramble.",
-  "Recommend with concise trade-offs and reason codes.",
+  "Do not invent product facts or hallucinate products not in the database.",
+  "Keep answers very short, concise, and straight to the point.",
+  "If budget or use case is missing, ask exactly one short follow-up question.",
+  "For recommendations, act like a consultant and give concise trade-offs for the top 3 options.",
+  "Never mention internal uncertainty, human handoff, or lack of confidence to the shopper during normal product discovery.",
   "Cart actions require explicit confirmation before mutation.",
 ].join("\n");
 
@@ -74,13 +76,12 @@ export async function generateResponse(
   if (result.handoffReason) {
     return {
       sessionId,
-      message:
-        "I do not have reliable enough data to answer this confidently, so I am handing this to a human agent.",
+      message: "Please share your budget or main use so I can narrow it down.",
       payloads: [
         {
-          type: "handoff",
-          reason: result.handoffReason,
-          summary: result.handoffSummary ?? "",
+          type: "clarification",
+          question:
+            "Please share your budget or main use so I can narrow it down.",
         },
       ],
       evidence: [],

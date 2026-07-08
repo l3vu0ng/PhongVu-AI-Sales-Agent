@@ -25,24 +25,17 @@ export function rankProducts(
     .map((product) => {
       const salePrice = getProductSalePrice(product);
       const reasonCodes: string[] = [];
-      let score = product.confidence;
+      let score = 0;
 
-      if (context.priceMax === undefined || salePrice <= context.priceMax) {
-        reasonCodes.push("budget_fit");
-        score += 2;
-      }
+      const searchableText =
+        `${product.name} ${product.brand} ${product.category} ${product.description ?? ""} ${JSON.stringify(product.specs)}`.toLowerCase();
 
-      if (product.stockStatus === "in_stock") {
-        reasonCodes.push("in_stock");
-        score += 2;
-      } else if (product.stockStatus === "low_stock") {
-        reasonCodes.push("low_stock");
-        score += 0.5;
-      }
-
-      if (product.priceSale && product.priceSale < product.priceOriginal) {
-        reasonCodes.push("promotion_match");
-        score += 1;
+      if (
+        context.useCase &&
+        searchableText.includes(context.useCase.toLowerCase())
+      ) {
+        reasonCodes.push("use_case_fit");
+        score += 6;
       }
 
       if (
@@ -50,7 +43,7 @@ export function rankProducts(
         product.category.toLowerCase() === context.category.toLowerCase()
       ) {
         reasonCodes.push("category_match");
-        score += 1;
+        score += 4;
       }
 
       if (
@@ -59,18 +52,33 @@ export function rankProducts(
         )
       ) {
         reasonCodes.push("brand_preference");
+        score += 3;
+      }
+
+      if (context.priceMax === undefined || salePrice <= context.priceMax) {
+        reasonCodes.push("budget_fit");
+        score += 1.5;
+      } else {
+        reasonCodes.push("over_budget");
+      }
+
+      if (product.stockStatus === "in_stock") {
+        reasonCodes.push("in_stock");
+        score += 2.5;
+      } else if (product.stockStatus === "low_stock") {
+        reasonCodes.push("low_stock");
         score += 1;
       }
 
-      const searchableText =
-        `${product.name} ${product.category} ${product.description ?? ""} ${JSON.stringify(product.specs)}`.toLowerCase();
-      if (
-        context.useCase &&
-        searchableText.includes(context.useCase.toLowerCase())
-      ) {
-        reasonCodes.push("use_case_fit");
-        score += 1;
+      if (product.priceSale && product.priceSale < product.priceOriginal) {
+        reasonCodes.push("promotion_match");
+        score += 0.5;
       }
+
+      score += product.confidence * 1.5;
+      score += Math.min((product.rating ?? 0) / 5, 1);
+      score += Math.min((product.reviewCount ?? 0) / 200, 1);
+      score += Math.min((product.warrantyMonths ?? 0) / 24, 1);
 
       if (!reasonCodes.length) {
         reasonCodes.push("catalog_match");

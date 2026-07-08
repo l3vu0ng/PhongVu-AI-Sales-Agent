@@ -223,6 +223,53 @@ describe("AIChatWidget", () => {
     });
   });
 
+  it("renders product cards from payload arrays", async () => {
+    vi.spyOn(global, "fetch").mockImplementation(
+      async (url): Promise<Response> => {
+        if (url === "/api/chat") {
+          return mockResponse({
+            message: "Top matches for you.",
+            payloads: [
+              {
+                type: "message",
+                markdown: "Top matches for you.",
+              },
+              {
+                type: "product_cards",
+                products: [
+                  {
+                    product: {
+                      id: "p3",
+                      name: "Laptop Expert",
+                      priceOriginal: 22000000,
+                      priceSale: 19990000,
+                      imageUrls: ["img3.jpg"],
+                    },
+                    reasonCodes: ["use_case_fit", "budget_fit"],
+                  },
+                ],
+              },
+            ],
+          });
+        }
+        return mockResponse({});
+      },
+    );
+
+    render(<AIChatWidget />);
+    fireEvent.click(screen.getByRole("button"));
+    const input = screen.getByPlaceholderText(
+      "Ask anything or upload a product image...",
+    );
+    fireEvent.change(input, { target: { value: "need a laptop" } });
+    fireEvent.submit(input.closest("form")!);
+
+    await waitFor(() => {
+      expect(screen.getByText("Top matches for you.")).not.toBeNull();
+      expect(screen.getByText("Laptop Expert")).not.toBeNull();
+    });
+  });
+
   it("has a voice call button", () => {
     render(<AIChatWidget />);
     fireEvent.click(screen.getByRole("button")); // open chat
