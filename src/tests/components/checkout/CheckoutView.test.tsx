@@ -41,7 +41,7 @@ describe("CheckoutView", () => {
     } as Response);
   });
 
-  it("submits order details when place order is clicked", async () => {
+  it("submits checkout through mock payment so payment is recorded", async () => {
     render(<CheckoutView />);
 
     fireEvent.change(screen.getByPlaceholderText("John Doe"), {
@@ -61,12 +61,22 @@ describe("CheckoutView", () => {
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        "/api/orders",
+        "/api/checkout/mock-payment",
         expect.objectContaining({
           method: "POST",
           body: expect.stringContaining('"sessionId":"session-1"'),
         }),
       );
+      const [, request] = vi.mocked(global.fetch).mock.calls[0];
+      const body = JSON.parse(String(request?.body));
+      expect(body).toMatchObject({
+        customer: {
+          name: "John Doe",
+          phone: "+84909090909",
+          shippingAddress: "123 Nguyen Trai, Ho Chi Minh City",
+        },
+        paymentMethod: "mock_card",
+      });
       expect(emptyCartMock).toHaveBeenCalled();
       expect(pushMock).toHaveBeenCalledWith(
         "/checkout/success?orderId=order-1",

@@ -1,3 +1,5 @@
+import { langfuse } from "@/lib/langfuse";
+
 type TraceMetadata = Record<string, unknown>;
 
 type TraceEvent = {
@@ -38,8 +40,42 @@ export async function traceOperation<T>(
   }
 }
 
-async function recordTrace(_event: TraceEvent): Promise<void> {
-  void _event;
-  // Langfuse is wired through env in production. Tests and local dev should not fail
-  // when tracing credentials are absent, so this function is intentionally best-effort.
+async function recordTrace(event: TraceEvent): Promise<void> {
+  if (!process.env.LANGFUSE_SECRET_KEY || !process.env.LANGFUSE_PUBLIC_KEY) {
+    return;
+  }
+
+  try {
+    const client = langfuse as unknown as {
+      span: (params: {
+        name: string;
+        input?: unknown;
+        metadata?: TraceMetadata;
+      }) => {
+        end: (params: {
+          output?: unknown;
+          statusMessage?: string;
+          level?: "ERROR";
+        }) => void;
+      };
+      flushAsync?: () => Promise<void>;
+    };
+
+    const span = client.span({
+      name: event.name,
+      input: event.input,
+      metadata: {
+        ...event.metadata,
+        error: event.error,
+      },
+    });
+    span.end(
+      event.error
+        ? { statusMessage: String(event.error), level: "ERROR" }
+        : { output: event.output },
+    );
+    await client.flushAsync?.();
+  } catch {
+    // Langfuse is best-effort; observability must not break shopper flows.
+  }
 }

@@ -18,6 +18,36 @@ export interface Evidence {
   content: string;
 }
 
+export type ReasoningStageName =
+  | "input"
+  | "intent_classification"
+  | "context_retrieval"
+  | "tool_selection"
+  | "planning"
+  | "tool_execution"
+  | "verification"
+  | "response_generation";
+
+export type ReasoningTraceStage = {
+  name: ReasoningStageName;
+  startedAt: string;
+  endedAt?: string;
+  metadata?: Record<string, unknown>;
+};
+
+export type ReasoningTraceToolCall = {
+  name: string;
+  startedAt: string;
+  endedAt?: string;
+  ok?: boolean;
+  error?: string;
+};
+
+export type ReasoningTrace = {
+  stages: ReasoningTraceStage[];
+  toolCalls: ReasoningTraceToolCall[];
+};
+
 export interface ProductCard {
   product: Product;
   reasonCodes: string[];

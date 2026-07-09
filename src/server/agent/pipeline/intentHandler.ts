@@ -28,6 +28,28 @@ function productEvidence(product: Product): Evidence {
   };
 }
 
+function inferContextualUseCase(params: {
+  intent: Intent;
+  context?: AgentSalesContext;
+  rawMessage?: string;
+}): string | undefined {
+  if (
+    params.intent.type !== "product_discovery" ||
+    params.intent.useCase ||
+    params.context?.preferences?.category?.toLowerCase() !== "monitor"
+  ) {
+    return undefined;
+  }
+
+  const message = params.rawMessage?.trim() ?? "";
+  const sizeMatch = message.match(/\b(2[247]|3[024])\s*(?:inch|in|")?\b/i);
+  if (!sizeMatch?.[1]) {
+    return undefined;
+  }
+
+  return `${sizeMatch[1]} inch monitor`;
+}
+
 export async function handleIntent(
   intent: Intent,
   sessionId: string,
@@ -138,6 +160,11 @@ export async function handleIntent(
   const query =
     intent.type === "knowledge_search" ? intent.query : intent.query;
   const isComparison = intent.type === "comparison";
+  const contextualUseCase = inferContextualUseCase({
+    intent,
+    context: options?.context,
+    rawMessage: options?.rawMessage,
+  });
   const mergedPreferences = mergeSessionPreferences(
     options?.context?.preferences,
     {
@@ -151,7 +178,7 @@ export async function handleIntent(
           : undefined,
       useCase:
         intent.type === "product_discovery" || intent.type === "comparison"
-          ? intent.useCase
+          ? (intent.useCase ?? contextualUseCase)
           : undefined,
       budgetMax:
         intent.type === "product_discovery" || intent.type === "comparison"
