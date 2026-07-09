@@ -20,6 +20,7 @@ describe("POST /api/chat", () => {
       payloads: [],
       evidence: [],
     });
+    delete process.env.AGENT_DEBUG_TRACES;
   });
 
   it("rejects empty requests before reaching the agent runtime", async () => {
@@ -49,11 +50,14 @@ describe("POST /api/chat", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(chatMock).toHaveBeenCalledWith({
-      sessionId: "session-1",
-      attachmentId: "attachment-1",
-      message: undefined,
-    });
+    expect(chatMock).toHaveBeenCalledWith(
+      {
+        sessionId: "session-1",
+        attachmentId: "attachment-1",
+        message: undefined,
+      },
+      { debug: false },
+    );
   });
 
   it("accepts text and image together", async () => {
@@ -69,10 +73,59 @@ describe("POST /api/chat", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(chatMock).toHaveBeenCalledWith({
+    expect(chatMock).toHaveBeenCalledWith(
+      {
+        sessionId: "session-1",
+        message: "ASUS M1502NAQ-BQ021W",
+        attachmentId: "attachment-1",
+      },
+      { debug: false },
+    );
+  });
+
+  it("does not include debug trace unless explicitly enabled", async () => {
+    chatMock.mockResolvedValue({
       sessionId: "session-1",
-      message: "ASUS M1502NAQ-BQ021W",
-      attachmentId: "attachment-1",
+      message: "ok",
+      payloads: [],
+      evidence: [],
+      debug: { trace: { stages: [], toolCalls: [] } },
     });
+
+    const response = await POST(
+      new Request("http://localhost/api/chat", {
+        method: "POST",
+        body: JSON.stringify({
+          sessionId: "session-1",
+          message: "hello",
+        }),
+      }),
+    );
+
+    await expect(response.json()).resolves.not.toHaveProperty("debug");
+  });
+
+  it("includes debug trace when enabled and requested", async () => {
+    process.env.AGENT_DEBUG_TRACES = "1";
+    chatMock.mockResolvedValue({
+      sessionId: "session-1",
+      message: "ok",
+      payloads: [],
+      evidence: [],
+      debug: { trace: { stages: [], toolCalls: [] } },
+    });
+
+    const response = await POST(
+      new Request("http://localhost/api/chat", {
+        method: "POST",
+        headers: { "x-agent-debug": "1" },
+        body: JSON.stringify({
+          sessionId: "session-1",
+          message: "hello",
+        }),
+      }),
+    );
+
+    await expect(response.json()).resolves.toHaveProperty("debug");
   });
 });

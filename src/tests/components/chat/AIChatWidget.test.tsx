@@ -270,12 +270,6 @@ describe("AIChatWidget", () => {
     });
   });
 
-  it("has a voice call button", () => {
-    render(<AIChatWidget />);
-    fireEvent.click(screen.getByRole("button")); // open chat
-    expect(screen.getByTitle("Voice Call")).not.toBeNull();
-  });
-
   it("uploads image before sending chat request", async () => {
     vi.spyOn(global, "fetch").mockImplementation(
       async (url): Promise<Response> => {

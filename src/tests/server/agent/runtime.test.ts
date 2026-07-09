@@ -3,6 +3,7 @@ import type {
   AgentSalesContext,
   CartItem,
   LLMProviderClient,
+  LLMMessage,
   Product,
 } from "@/core/types";
 import { createAgentRuntime } from "@/server/agent/runtime";
@@ -25,6 +26,28 @@ const product: Product = {
   dataVersion: "supabase-v1",
   lastSeenAt: new Date("2026-07-04T00:00:00.000Z"),
   confidence: 0.98,
+  createdAt: new Date("2026-07-04T00:00:00.000Z"),
+  updatedAt: new Date("2026-07-04T00:00:00.000Z"),
+};
+
+const monitorProduct: Product = {
+  id: "33333333-3333-4333-8333-333333333333",
+  sku: "PV-MON-024",
+  name: "ASUS EyeCare 24 Monitor",
+  brand: "ASUS",
+  category: "Monitor",
+  priceOriginal: 2990000,
+  priceSale: 2790000,
+  installmentAvailable: false,
+  specs: { size: "24 inch", refreshRate: "75Hz" },
+  description: "24 inch monitor for office work and study.",
+  imageUrls: ["https://example.com/monitor.jpg"],
+  warrantyMonths: 36,
+  stockStatus: "in_stock",
+  sourceUrl: "https://phongvu.vn/p/pv-mon-024",
+  dataVersion: "supabase-v1",
+  lastSeenAt: new Date("2026-07-04T00:00:00.000Z"),
+  confidence: 0.97,
   createdAt: new Date("2026-07-04T00:00:00.000Z"),
   updatedAt: new Date("2026-07-04T00:00:00.000Z"),
 };
@@ -122,16 +145,42 @@ function createCommerce(overrides = {}) {
 
 function createLlm(): LLMProviderClient {
   return {
-    chat: vi.fn().mockResolvedValue({
-      content:
-        "Mau nay phu hub vi cau hinh manh, con hang va nam trong ngan sach.",
-      model: "moonshot-v1-8k",
+    chat: vi.fn().mockImplementation(async (params) => {
+      const prompt = params.messages
+        .map((message: LLMMessage) => message.content)
+        .join("\n");
+      const followUp = prompt.match(/Required follow-up question: (.+)/)?.[1];
+      if (followUp) {
+        return { content: followUp, model: "gpt-4o-mini" };
+      }
+      if (prompt.includes("Pending action requires confirmation")) {
+        return {
+          content: "Please confirm before I add this item to your cart.",
+          model: "gpt-4o-mini",
+        };
+      }
+      if (prompt.includes(monitorProduct.name)) {
+        return {
+          content: `Here is the best 24 inch monitor match.\n1. ${monitorProduct.name} - good value and in stock`,
+          model: "gpt-4o-mini",
+        };
+      }
+      if (prompt.includes(product.name)) {
+        return {
+          content: `Here are the best laptop matches.\n1. ${product.name} - strong fit and in stock`,
+          model: "gpt-4o-mini",
+        };
+      }
+      return {
+        content: "Tell me your budget or main use and I will help.",
+        model: "gpt-4o-mini",
+      };
     }),
   };
 }
 
 describe("agent runtime", () => {
-  it("handles greetings without calling Kimi or commerce tools", async () => {
+  it("uses the LLM for greetings without calling commerce tools", async () => {
     const commerce = createCommerce();
     const llm = createLlm();
     const runtime = createAgentRuntime({ commerce, llm });
@@ -143,7 +192,7 @@ describe("agent runtime", () => {
 
     expect(response.message).toContain("budget");
     expect(response.payloads[0]).toMatchObject({ type: "message" });
-    expect(llm.chat).not.toHaveBeenCalled();
+    expect(llm.chat).toHaveBeenCalled();
     expect(commerce.searchProducts).not.toHaveBeenCalled();
   });
 
@@ -217,6 +266,8 @@ describe("agent runtime", () => {
         type: "product_cards",
       }),
     );
+    expect(secondTurn.message).toContain(product.name);
+    expect(secondTurn.message).toContain("1.");
     expect(commerce.updateConversationContext).toHaveBeenCalled();
     expect(commerce.searchProducts).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -264,6 +315,114 @@ describe("agent runtime", () => {
     expect(response.payloads[0]).toMatchObject({ type: "clarification" });
     expect(response.message).not.toContain("budget and main use");
     expect(response.message).toContain("brand");
+  });
+
+  it("asks monitor-specific follow-up instead of repeating a brand question on no-match", async () => {
+    const commerce = createCommerce({
+      searchProducts: vi.fn().mockResolvedValue([]),
+      getOrCreateConversation: vi.fn().mockResolvedValue({
+        id: "conversation-1",
+        sessionId: "session-1",
+        messages: [],
+        agentContext: {
+          preferences: {
+            category: "Monitor",
+            budgetMax: 3000000,
+            language: "en",
+          },
+        },
+        createdAt: new Date("2026-07-04T00:00:00.000Z"),
+        updatedAt: new Date("2026-07-04T00:00:00.000Z"),
+      }),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    const response = await runtime.chat({
+      sessionId: "session-1",
+      message: "under 3 million is oke",
+    });
+
+    expect(response.payloads[0]).toMatchObject({ type: "clarification" });
+    expect(response.message).toContain("24 or 27 inch");
+    expect(response.message).not.toContain("brand");
+  });
+
+  it("uses a short monitor size follow-up instead of asking the same question again", async () => {
+    const commerce = createCommerce({
+      searchProducts: vi.fn().mockImplementation(async (params) => {
+        if (params?.category === "Monitor") return [monitorProduct];
+        return [product];
+      }),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    const firstTurn = await runtime.chat({
+      sessionId: "session-1",
+      message: "I want to buy monitor",
+    });
+    expect(firstTurn.message).toContain("budget");
+
+    const secondTurn = await runtime.chat({
+      sessionId: "session-1",
+      message: "under 3 million is oke",
+    });
+    expect(secondTurn.message).toContain("24 or 27 inch");
+
+    const thirdTurn = await runtime.chat({
+      sessionId: "session-1",
+      message: "24",
+    });
+
+    expect(thirdTurn.payloads[0]).not.toMatchObject({ type: "clarification" });
+    expect(thirdTurn.payloads).toContainEqual(
+      expect.objectContaining({
+        type: "product_cards",
+        products: [
+          expect.objectContaining({
+            product: monitorProduct,
+          }),
+        ],
+      }),
+    );
+    expect(thirdTurn.message).not.toContain("24 or 27 inch");
+  });
+
+  it("does not let stale monitor context hijack a laptop comparison", async () => {
+    const commerce = createCommerce({
+      searchProducts: vi.fn().mockImplementation(async (params) => {
+        if (params?.category === "Laptop") return [product];
+        return [];
+      }),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    await runtime.chat({
+      sessionId: "session-1",
+      message: "I want to buy monitor",
+    });
+    await runtime.chat({
+      sessionId: "session-1",
+      message: "under 3 million is oke",
+    });
+
+    const response = await runtime.chat({
+      sessionId: "session-1",
+      message: "Compare ASUS and Lenovo laptops under 25 million VND.",
+    });
+
+    expect(response.payloads[0]).not.toMatchObject({ type: "clarification" });
+    expect(response.payloads).toContainEqual(
+      expect.objectContaining({
+        type: "comparison",
+      }),
+    );
+    expect(commerce.searchProducts).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: "Laptop",
+        brand: "ASUS",
+      }),
+    );
+    expect(response.message).not.toContain("monitor");
   });
 
   it("handles image-led product discovery and returns grounded product cards", async () => {
@@ -314,8 +473,8 @@ describe("agent runtime", () => {
     };
     const fallbackLlm = {
       chat: vi.fn().mockResolvedValue({
-        content: "Fallback response from Kimi",
-        model: "moonshot-v1-8k",
+        content: "Fallback response from OpenAI",
+        model: "gpt-4o-mini",
       }),
     };
     const runtime = createAgentRuntime({
@@ -344,8 +503,7 @@ describe("agent runtime", () => {
       message: "   \n  ",
     });
 
-    // Intent router should probably classify empty as unknown or greeting
-    expect(llm.chat).not.toHaveBeenCalled();
+    expect(llm.chat).toHaveBeenCalled();
     expect(response.payloads[0].type).toBe("message");
   });
 
