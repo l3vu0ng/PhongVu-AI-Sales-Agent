@@ -35,23 +35,25 @@ export function CheckoutView() {
     try {
       const sessionId = getSessionId() || "test-session";
 
-      const response = await fetch("/api/orders", {
+      const response = await fetch("/api/checkout/mock-payment", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           sessionId,
-          customerName,
-          customerPhone,
-          shippingAddress,
-          subtotal,
+          customer: {
+            name: customerName,
+            phone: customerPhone,
+            shippingAddress,
+          },
           items: items.map((item) => ({
             productId: item.productId,
             quantity: item.quantity,
             unitPrice: item.unitPrice,
             productSnapshot: item.productSnapshot,
           })),
+          paymentMethod: "mock_card",
         }),
       });
 
@@ -59,7 +61,11 @@ export function CheckoutView() {
         throw new Error("Failed to place order");
       }
 
-      const data = (await response.json()) as { orderId?: string };
+      const data = (await response.json()) as {
+        orderId?: string;
+        paymentId?: string;
+        status?: string;
+      };
 
       emptyCart();
       if (data.orderId) {

@@ -1,6 +1,18 @@
 import { agentRuntime } from "@/server/agent/runtime";
 import { parseChatRequestBody } from "@/server/agent/chatInput";
 
+function isDebugEnabled(request: Request): boolean {
+  const debugHeader = request.headers.get("x-agent-debug");
+  const envEnabled = process.env.AGENT_DEBUG_TRACES === "1";
+  const notProd = process.env.NODE_ENV !== "production";
+  return debugHeader === "1" && envEnabled && notProd;
+}
+
+function stripDebug<T extends { debug?: unknown }>(value: T): Omit<T, "debug"> {
+  const { debug: _debug, ...rest } = value;
+  return rest;
+}
+
 export async function POST(request: Request) {
   const parsed = parseChatRequestBody(await request.json().catch(() => ({})));
   if (!parsed.ok) {
@@ -8,9 +20,12 @@ export async function POST(request: Request) {
   }
 
   try {
-    const response = await agentRuntime.chat(parsed.value);
+    const debugEnabled = isDebugEnabled(request);
+    const response = await agentRuntime.chat(parsed.value, {
+      debug: debugEnabled,
+    });
 
-    return Response.json(response);
+    return Response.json(debugEnabled ? response : stripDebug(response));
   } catch (error) {
     console.error("Chat API Error:", error);
     const errorMessage = error instanceof Error ? error.message : String(error);

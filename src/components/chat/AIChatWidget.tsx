@@ -6,11 +6,6 @@ import { formatVnd } from "@/lib/format";
 import type { ConversationMessage, AgentAction } from "@/core/types/agent";
 import { getSessionId } from "@/lib/session";
 import { useCart } from "@/lib/useCart";
-import type {
-  IAgoraRTCClient,
-  IMicrophoneAudioTrack,
-  IRemoteAudioTrack,
-} from "agora-rtc-sdk-ng";
 
 const CHAT_IMAGE_UPLOAD_MAX_BYTES = 8 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -78,11 +73,6 @@ export function AIChatWidget() {
       );
     }
   };
-
-  // Voice State
-  const [isVoiceActive, setIsVoiceActive] = useState(false);
-  const rtcClientRef = useRef<IAgoraRTCClient | null>(null);
-  const localAudioTrackRef = useRef<IMicrophoneAudioTrack | null>(null);
 
   const clearPendingImage = () => {
     if (pendingImage?.previewUrl.startsWith("blob:")) {
@@ -162,67 +152,6 @@ export function AIChatWidget() {
     );
 
     return data.attachmentId as string;
-  };
-
-  const startVoiceCall = async () => {
-    try {
-      setIsVoiceActive(true);
-      const sessionId = getSessionId();
-      const channelName = `call-${sessionId}`;
-
-      // 1. Get Token
-      const tokenRes = await fetch("/api/voice/token", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ channelName }),
-      });
-      const tokenData = await tokenRes.json();
-      if (!tokenData.token) throw new Error("No token returned");
-
-      // 2. Init Agora Client
-      const AgoraRTC = (await import("agora-rtc-sdk-ng")).default;
-      rtcClientRef.current = AgoraRTC.createClient({
-        mode: "rtc",
-        codec: "vp8",
-      });
-
-      rtcClientRef.current.on("user-published", async (user, mediaType) => {
-        await rtcClientRef.current?.subscribe(user, mediaType);
-        if (mediaType === "audio") {
-          const remoteAudioTrack = user.audioTrack as IRemoteAudioTrack;
-          remoteAudioTrack.play();
-        }
-      });
-
-      // 3. Join Channel & Publish Audio
-      const appId = process.env.NEXT_PUBLIC_AGORA_APP_ID || "";
-      await rtcClientRef.current.join(
-        appId,
-        channelName,
-        tokenData.token,
-        null,
-      );
-      localAudioTrackRef.current = await AgoraRTC.createMicrophoneAudioTrack();
-      await rtcClientRef.current.publish([localAudioTrackRef.current]);
-
-      // 4. Trigger Agent to join
-      await fetch("/api/voice/agent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ channelName }),
-      });
-    } catch (error) {
-      console.error("Voice call failed:", error);
-      endVoiceCall();
-    }
-  };
-
-  const endVoiceCall = async () => {
-    setIsVoiceActive(false);
-    localAudioTrackRef.current?.close();
-    localAudioTrackRef.current = null;
-    await rtcClientRef.current?.leave();
-    rtcClientRef.current = null;
   };
 
   const sendMessage = async (e: React.FormEvent | string) => {
@@ -385,22 +314,6 @@ export function AIChatWidget() {
         </h3>
         <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
           <button
-            title="Voice Call"
-            onClick={isVoiceActive ? endVoiceCall : startVoiceCall}
-            style={{
-              background: "none",
-              border: "none",
-              color: isVoiceActive ? "#ff4d4f" : "#fff",
-              cursor: "pointer",
-              fontSize: "14px",
-              display: "flex",
-              alignItems: "center",
-              gap: "4px",
-            }}
-          >
-            {isVoiceActive ? "⏹ End" : "📞 Voice"}
-          </button>
-          <button
             onClick={() => setIsOpen(false)}
             style={{
               background: "none",
@@ -450,6 +363,7 @@ export function AIChatWidget() {
                       : "16px 16px 16px 4px",
                   fontSize: "14px",
                   lineHeight: 1.5,
+                  whiteSpace: "pre-wrap",
                 }}
               >
                 {msg.content}

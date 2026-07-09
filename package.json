@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "format:check": "prettier . --check",
     "format": "prettier . --write",
-    "test": "vitest run"
+    "test": "vitest run",
+    "eval:agent": "vitest run src/tests/server/agent/evals"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -19,8 +20,6 @@
     "@terminal3/t3n-sdk": "^4.2.0",
     "@tiny-fish/sdk": "^0.0.9",
     "@types/uuid": "^11.0.0",
-    "agora-rtc-sdk-ng": "^4.24.5",
-    "agora-token": "^2.0.5",
     "gsap": "^3.15.0",
     "langfuse": "^3.38.20",
     "next": "16.2.10",

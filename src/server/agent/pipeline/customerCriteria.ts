@@ -3,15 +3,15 @@ import type { SessionPreferences } from "@/core/types";
 const CATEGORY_PATTERNS: Array<{ category: string; patterns: RegExp[] }> = [
   {
     category: "Laptop",
-    patterns: [/\blaptop\b/i, /\bnotebook\b/i, /\bmacbook\b/i],
+    patterns: [/\blaptops?\b/i, /\bnotebooks?\b/i, /\bmacbooks?\b/i],
   },
   {
     category: "Monitor",
-    patterns: [/\bmonitor\b/i, /\bscreen\b/i, /\bdisplay\b/i],
+    patterns: [/\bmonitors?\b/i, /\bscreens?\b/i, /\bdisplays?\b/i],
   },
   {
     category: "Desktop",
-    patterns: [/\bdesktop\b/i, /\bpc\b/i, /\bcomputer\b/i],
+    patterns: [/\bdesktops?\b/i, /\bpc\b/i, /\bcomputers?\b/i],
   },
   {
     category: "Headphones",
@@ -113,15 +113,22 @@ export function mergeSessionPreferences(
   current: SessionPreferences | undefined,
   next: ExtractedCustomerCriteria,
 ): SessionPreferences {
+  const categoryChanged = Boolean(
+    current?.category &&
+    next.category &&
+    current.category.toLowerCase() !== next.category.toLowerCase(),
+  );
+  const base = categoryChanged ? undefined : current;
+
   return {
-    ...current,
-    category: next.category ?? current?.category,
-    budgetMax: next.budgetMax ?? current?.budgetMax,
-    useCase: next.useCase ?? current?.useCase,
+    ...base,
+    category: next.category ?? base?.category,
+    budgetMax: next.budgetMax ?? base?.budgetMax,
+    useCase: next.useCase ?? base?.useCase,
     preferredBrands:
       next.preferredBrands && next.preferredBrands.length > 0
         ? next.preferredBrands
-        : current?.preferredBrands,
+        : base?.preferredBrands,
   };
 }
 

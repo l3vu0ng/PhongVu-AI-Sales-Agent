@@ -32,6 +32,17 @@ describe("routeChatIntent", () => {
     });
   });
 
+  it("extracts plural product categories from comparison requests", () => {
+    expect(
+      routeIntent("Compare ASUS and Lenovo laptops under 25 million VND."),
+    ).toMatchObject({
+      type: "comparison",
+      category: "Laptop",
+      priceMax: 25000000,
+      preferredBrands: ["ASUS", "Lenovo"],
+    });
+  });
+
   it("routes attachment-only input to visual product discovery", () => {
     expect(
       routeChatIntent({

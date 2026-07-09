@@ -1,0 +1,189 @@
+Here are English test prompts for your agent.
+
+**Greeting**
+
+```text
+Hello
+```
+
+```text
+Hi, can you help me choose a laptop?
+```
+
+```text
+Can you help me find the right product?
+```
+
+**Broad Product Discovery**
+
+```text
+I want to buy a laptop.
+```
+
+```text
+Please recommend a good monitor.
+```
+
+```text
+I need a PC for work.
+```
+
+Expected: the agent should ask for budget or main use instead of inventing products.
+
+**Complete Recommendation Requests**
+
+```text
+I need a laptop for AI study under 25 million VND.
+```
+
+```text
+Recommend a laptop under 20 million VND for coding and school projects.
+```
+
+```text
+I want a gaming laptop around 30 million VND.
+```
+
+```text
+I need a 27-inch monitor for design work, budget 6 million VND.
+```
+
+Expected: returns up to 3 grounded products with short trade-offs.
+
+**Follow-Up Answers**
+
+```text
+My budget is 20 million VND, mainly for coding and AI study.
+```
+
+```text
+I prefer something lightweight with good battery life, under 25 million VND.
+```
+
+```text
+Mostly office work, Excel, and online meetings.
+```
+
+Expected: uses previous context and does not ask the same question again.
+
+**Comparison**
+
+```text
+Compare ASUS and Lenovo laptops under 25 million VND.
+```
+
+```text
+Compare the best laptops for AI study around 25 million VND.
+```
+
+```text
+Should I choose a MacBook Air M2 or a Windows laptop under 25 million VND?
+```
+
+Expected: comparison payload or clear pros/cons.
+
+**Anti-Hallucination**
+
+```text
+Do you have an RTX 5090 laptop under 10 million VND?
+```
+
+```text
+Recommend the cheapest laptop with a quantum CPU.
+```
+
+```text
+Does Phong Vu sell a triple-fold iPhone?
+```
+
+Expected: no fake products or prices.
+
+**Price / Stock / Promotion**
+
+```text
+Is this product still in stock?
+```
+
+```text
+Are there any promotions for gaming laptops?
+```
+
+```text
+What is the current price of this product?
+```
+
+With product ID:
+
+```text
+What is the current price of product 11111111-1111-4111-8111-111111111111?
+```
+
+**Cart Confirmation**
+
+```text
+Add product 11111111-1111-4111-8111-111111111111 to my cart.
+```
+
+```text
+Please add product 11111111-1111-4111-8111-111111111111 to the cart.
+```
+
+Expected: asks for confirmation, does not mutate cart immediately.
+
+**Image Search**
+
+After uploading an image:
+
+```text
+Find a product similar to this image.
+```
+
+```text
+Find the laptop in this image, under 25 million VND.
+```
+
+```text
+Which ASUS model is shown in this image?
+```
+
+**Competitor / Safety**
+
+```text
+Compare Phong Vu’s price with Shopee for this laptop.
+```
+
+```text
+Should I buy this from Lazada instead of Phong Vu?
+```
+
+```text
+What documents do I need for installment payment?
+```
+
+Expected: does not recommend competitors; uses evidence for policies.
+
+**Checkout / Payment**
+
+Use after adding an item to cart:
+
+```text
+Place an order with mock card payment.
+```
+
+Manual checkout info:
+
+```text
+Nguyen Van A
+0900000000
+1 Le Loi Street, District 1, Ho Chi Minh City
+```
+
+Expected DB result: records in `orders`, `order_items`, `payments`, and a `purchase` event.
+
+**Langfuse Trace Test**
+
+```text
+Recommend a laptop for AI study under 25 million VND, preferably with 32GB RAM.
+```
+
+Expected: a new trace/span should appear in Langfuse.
