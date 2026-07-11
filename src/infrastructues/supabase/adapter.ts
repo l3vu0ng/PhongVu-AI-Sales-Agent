@@ -663,12 +663,11 @@ export function createSupabaseCommerceAdapter(
         const row = existing.data as ConversationRow;
 
         // TTL Check: Reset conversation if older than 2 hours
-        const lastUpdated = row.updated_at
-          ? new Date(row.updated_at)
-          : new Date(0);
+        const timestampStr = row.updated_at || row.created_at;
+        const lastUpdated = timestampStr ? new Date(timestampStr) : null;
         const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
 
-        if (lastUpdated < twoHoursAgo) {
+        if (lastUpdated && lastUpdated < twoHoursAgo) {
           const { data: updated, error: updateError } = await client
             .from("conversations")
             .update({

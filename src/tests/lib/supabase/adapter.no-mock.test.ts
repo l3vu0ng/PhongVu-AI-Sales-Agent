@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 describe("Supabase production adapter", () => {
   it("does not hardcode product, promotion, cart, event, or conversation data", () => {
     const source = readFileSync(
-      resolve(process.cwd(), "src/lib/supabase/adapter.ts"),
+      resolve(process.cwd(), "src/infrastructues/supabase/adapter.ts"),
       "utf8",
     );
 

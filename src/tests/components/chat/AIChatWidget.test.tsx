@@ -9,7 +9,7 @@ vi.mock("next/image", () => ({
 }));
 
 // Mock session
-vi.mock("@/lib/session", () => ({
+vi.mock("@/infrastructues/session", () => ({
   getSessionId: vi.fn(() => "test-session-id"),
 }));
 

@@ -46,7 +46,7 @@ describe("Product Tools", () => {
   ];
 
   // Mock product adapter
-  vi.mock("@/lib/supabase/adapter", () => ({
+  vi.mock("@/infrastructues/supabase/adapter", () => ({
     productAdapter: {
       getProducts: vi.fn().mockResolvedValue(mockProducts),
       getProductById: vi.fn().mockResolvedValue(mockProduct),

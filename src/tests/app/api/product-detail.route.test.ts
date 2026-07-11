@@ -6,7 +6,7 @@ const commerceAdapter = {
   getActivePromotions: vi.fn(),
 };
 
-vi.mock("@/lib/supabase/adapter", () => ({ commerceAdapter }));
+vi.mock("@/infrastructues/supabase/adapter", () => ({ commerceAdapter }));
 
 describe("GET /api/products/[id]", () => {
   beforeEach(() => {

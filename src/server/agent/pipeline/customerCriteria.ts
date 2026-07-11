@@ -210,6 +210,14 @@ export function needsBudgetAndUseCase(
     return false;
   }
 
+  // Monitor category needs size/use-case in addition to budget
+  if (preferences.category.toLowerCase() === "monitor") {
+    if (preferences.budgetMax && preferences.useCase) {
+      return false;
+    }
+    return true;
+  }
+
   // Category + budget is sufficient to search — useCase is nice-to-have
   if (preferences.budgetMax) {
     return false;

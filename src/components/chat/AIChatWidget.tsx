@@ -224,6 +224,7 @@ export function AIChatWidget() {
         body: JSON.stringify({
           message: hasText ? messageText : undefined,
           conversationId: getSessionId(),
+          sessionId: getSessionId(),
           attachmentId,
         }),
       });

@@ -11,11 +11,11 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-vi.mock("@/lib/session", () => ({
+vi.mock("@/infrastructues/session", () => ({
   getSessionId: vi.fn(() => "session-1"),
 }));
 
-vi.mock("@/lib/useCart", () => ({
+vi.mock("@/infrastructues/useCart", () => ({
   useCart: () => ({
     items: [
       {

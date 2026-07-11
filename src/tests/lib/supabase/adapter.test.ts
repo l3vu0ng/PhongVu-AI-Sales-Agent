@@ -70,7 +70,7 @@ describe("supabase adapter", () => {
       },
     };
 
-    vi.doMock("@/lib/supabase", () => ({
+    vi.doMock("@/infrastructues/supabase", () => ({
       isSupabaseConfigured: true,
       supabase: mockClient,
     }));
