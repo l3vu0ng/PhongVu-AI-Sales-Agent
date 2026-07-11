@@ -13,7 +13,44 @@ type ProductResponse = {
   categories: string[];
   suggestedProducts?: Product[];
   hasExactMatches?: boolean;
+  pagination?: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
 };
+
+function getPaginationRange(currentPage: number, totalPages: number) {
+  const delta = 2;
+  const range: number[] = [];
+  const rangeWithDots: (number | string)[] = [];
+  let l: number | undefined;
+
+  for (let i = 1; i <= totalPages; i++) {
+    if (
+      i === 1 ||
+      i === totalPages ||
+      (i >= currentPage - delta && i <= currentPage + delta)
+    ) {
+      range.push(i);
+    }
+  }
+
+  for (const i of range) {
+    if (l !== undefined) {
+      if (i - l === 2) {
+        rangeWithDots.push(l + 1);
+      } else if (i - l > 2) {
+        rangeWithDots.push("...");
+      }
+    }
+    rangeWithDots.push(i);
+    l = i;
+  }
+
+  return rangeWithDots;
+}
 
 export function ProductCatalog() {
   const router = useRouter();
@@ -61,6 +98,7 @@ export function ProductCatalog() {
     const next = new URLSearchParams(searchParams.toString());
     if (query.trim()) next.set("query", query.trim());
     else next.delete("query");
+    next.delete("page"); // Reset page to 1 on query search
     router.push(`/products?${next.toString()}`);
   }
 
@@ -68,6 +106,9 @@ export function ProductCatalog() {
     const next = new URLSearchParams(searchParams.toString());
     if (value) next.set(name, value);
     else next.delete(name);
+    if (name !== "page") {
+      next.delete("page"); // Reset page when filters change
+    }
     router.push(`/products?${next.toString()}`);
   }
 
@@ -134,6 +175,56 @@ export function ProductCatalog() {
             </div>
           ) : null}
           <ProductGrid products={visibleProducts} />
+
+          {(() => {
+            const pagination = data.pagination;
+            if (!pagination || pagination.totalPages <= 1) return null;
+            return (
+              <div className="catalog-pagination">
+                <button
+                  type="button"
+                  className="pagination-btn prev-btn"
+                  disabled={pagination.page === 1}
+                  onClick={() => setParam("page", String(pagination.page - 1))}
+                >
+                  &larr; Prev
+                </button>
+
+                <div className="pagination-pages">
+                  {getPaginationRange(pagination.page, pagination.totalPages).map((pageNum, index) => {
+                    if (pageNum === "...") {
+                      return (
+                        <span key={`dots-${index}`} className="pagination-page-item dots">
+                          ...
+                        </span>
+                      );
+                    }
+                    return (
+                      <button
+                        type="button"
+                        key={`page-${pageNum}`}
+                        className={`pagination-page-item ${
+                          pagination.page === pageNum ? "active" : ""
+                        }`}
+                        onClick={() => setParam("page", String(pageNum))}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  className="pagination-btn next-btn"
+                  disabled={pagination.page === pagination.totalPages}
+                  onClick={() => setParam("page", String(pagination.page + 1))}
+                >
+                  Next &rarr;
+                </button>
+              </div>
+            );
+          })()}
         </div>
       ) : null}
     </section>

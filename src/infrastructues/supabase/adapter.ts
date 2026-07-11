@@ -439,6 +439,7 @@ export interface CommerceAdapter {
     priceMax?: number;
     query?: string;
     brand?: string;
+    limit?: number;
   }) => Promise<Product[]>;
   getProductById: (productId: string) => Promise<Product | null>;
   checkProductStock: (
@@ -526,9 +527,17 @@ export function createSupabaseCommerceAdapter(
   assertSupabaseConfigured(client);
 
   return {
-    async searchProducts(params = {}) {
+    async searchProducts(params: {
+      category?: string;
+      priceMin?: number;
+      priceMax?: number;
+      query?: string;
+      brand?: string;
+      limit?: number;
+    } = {}) {
       assertSupabaseRuntimeConfigured();
-      let query = client.from("products").select("*").limit(12);
+      const limitVal = params.limit ?? 1000;
+      let query = client.from("products").select("*").limit(limitVal);
 
       if (params.category) query = query.eq("category", params.category);
       if (params.brand) query = query.ilike("brand", params.brand);

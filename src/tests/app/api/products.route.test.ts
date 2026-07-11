@@ -138,4 +138,29 @@ describe("GET /api/products", () => {
     });
     expect(commerceAdapter.searchProducts).toHaveBeenNthCalledWith(2);
   });
+
+  it("paginates products correctly", async () => {
+    const mockProducts = Array.from({ length: 50 }, (_, i) => ({
+      ...testProduct,
+      id: `p-${i}`,
+      sku: `SKU-${i}`,
+    }));
+    commerceAdapter.searchProducts.mockResolvedValue(mockProducts);
+    const { GET } = await import("@/app/api/products/route");
+
+    const response = await GET(
+      new Request("http://localhost/api/products?page=2&limit=20"),
+    );
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.products).toHaveLength(20);
+    expect(body.products[0].id).toBe("p-20");
+    expect(body.pagination).toEqual({
+      total: 50,
+      page: 2,
+      limit: 20,
+      totalPages: 3,
+    });
+  });
 });

@@ -1649,3 +1649,100 @@ img {
   text-transform: uppercase;
   color: #333;
 }
+
+/* Catalog Pagination styling */
+.catalog-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 36px;
+  margin-bottom: 24px;
+}
+
+.pagination-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--pv-blue);
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 180ms cubic-bezier(0.32, 0.72, 0, 1);
+  user-select: none;
+  box-shadow: 0 2px 4px rgb(20 53 195 / 0.04);
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background: var(--surface-soft);
+  border-color: var(--pv-blue);
+  color: var(--pv-blue);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgb(20 53 195 / 0.08);
+}
+
+.pagination-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.pagination-btn:disabled {
+  color: var(--muted);
+  border-color: var(--border);
+  background: #f9fafb;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.pagination-pages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pagination-page-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--foreground);
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 180ms cubic-bezier(0.32, 0.72, 0, 1);
+  user-select: none;
+  box-shadow: 0 2px 4px rgb(20 53 195 / 0.04);
+}
+
+.pagination-page-item:hover:not(.active):not(.dots) {
+  background: var(--surface-soft);
+  border-color: #b9c5d6;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgb(20 53 195 / 0.08);
+}
+
+.pagination-page-item:active:not(.active):not(.dots) {
+  transform: translateY(0);
+}
+
+.pagination-page-item.active {
+  background: var(--pv-blue);
+  color: #fff;
+  border-color: var(--pv-blue);
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgb(20 53 195 / 0.22);
+}
+
+.pagination-page-item.dots {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  cursor: default;
+  color: var(--muted);
+}

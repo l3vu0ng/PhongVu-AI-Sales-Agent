@@ -90,10 +90,33 @@ export async function GET(request: Request) {
     })
       ? demoExactProducts
       : products;
+    const pageParam = searchParams.get("page");
+    const limitParam = searchParams.get("limit");
+    let page = 1;
+    let limit = 40;
+
+    if (pageParam) {
+      const parsedPage = parseInt(pageParam, 10);
+      if (Number.isInteger(parsedPage) && parsedPage > 0) {
+        page = parsedPage;
+      }
+    }
+
+    if (limitParam) {
+      const parsedLimit = parseInt(limitParam, 10);
+      if (Number.isInteger(parsedLimit) && parsedLimit > 0) {
+        limit = parsedLimit;
+      }
+    }
+
     const filtered = stock
       ? sourceProducts.filter((product) => product.stockStatus === stock)
       : sourceProducts;
     const sorted = sortProducts(filtered, searchParams.get("sort"));
+    const total = sorted.length;
+    const totalPages = Math.ceil(total / limit);
+    const paginatedProducts = sorted.slice((page - 1) * limit, page * limit);
+
     const shouldSuggest = sorted.length === 0 && hasFilters;
     const suggestedProducts = shouldSuggest
       ? sortProducts(
@@ -106,10 +129,16 @@ export async function GET(request: Request) {
     );
 
     return Response.json({
-      products: sorted,
+      products: paginatedProducts,
       categories,
       suggestedProducts,
       hasExactMatches: sorted.length > 0 || !shouldSuggest,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages,
+      },
     });
   } catch (error) {
     console.error("Product API failed:", error);
