@@ -2,6 +2,7 @@ import type { Product } from "@/core/types";
 
 export type RecommendationContext = {
   priceMax?: number;
+  priceMin?: number;
   category?: string;
   preferredBrands?: string[];
   useCase?: string;

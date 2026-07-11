@@ -144,11 +144,14 @@ describe("agent eval runner", () => {
 
       const response = await runtime.chat(
         {
-          sessionId: evalCase.input.sessionId,
+          conversationId: evalCase.input.sessionId,
           message: evalCase.input.message,
           attachmentId: evalCase.input.attachmentId,
         },
-        { debug: true },
+        { 
+          sessionId: evalCase.input.sessionId,
+          debug: true 
+        },
       );
 
       expect(response.debug?.trace).toBeTruthy();

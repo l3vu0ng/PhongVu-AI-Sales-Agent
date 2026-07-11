@@ -45,8 +45,7 @@ describe("routeChatIntent", () => {
 
   it("routes attachment-only input to visual product discovery", () => {
     expect(
-      routeChatIntent({
-        sessionId: "session-1",
+      routeChatIntent({ conversationId: "session-1",
         attachmentId: "attachment-1",
       }),
     ).toMatchObject({
@@ -58,8 +57,7 @@ describe("routeChatIntent", () => {
 
   it("preserves text signals when routing visual product discovery", () => {
     expect(
-      routeChatIntent({
-        sessionId: "session-1",
+      routeChatIntent({ conversationId: "session-1",
         attachmentId: "attachment-1",
         message: "Laptop duoi 25 trieu",
       }),

@@ -223,7 +223,7 @@ export function AIChatWidget() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: hasText ? messageText : undefined,
-          sessionId: getSessionId(),
+          conversationId: getSessionId(),
           attachmentId,
         }),
       });

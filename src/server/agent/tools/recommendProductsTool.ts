@@ -19,6 +19,8 @@ export function createRecommendProductsTool(params: {
         query: hasStructuredFilters ? undefined : args.query,
         category: args.category,
         brand: preferredBrand,
+        priceMax: args.priceMax,
+        priceMin: args.priceMin,
       });
 
       return rankProducts(products, args);

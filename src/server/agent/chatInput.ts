@@ -1,5 +1,5 @@
 export type ChatInput = {
-  sessionId: string;
+  conversationId: string;
   message?: string;
   attachmentId?: string;
 };
@@ -16,7 +16,7 @@ export type ParsedChatRequest =
 
 export function parseChatRequestBody(body: unknown): ParsedChatRequest {
   const payload = (body ?? {}) as {
-    sessionId?: string;
+    conversationId?: string;
     message?: string;
     attachmentId?: string;
   };
@@ -34,7 +34,7 @@ export function parseChatRequestBody(body: unknown): ParsedChatRequest {
   return {
     ok: true,
     value: {
-      sessionId: payload.sessionId?.trim() || crypto.randomUUID(),
+      conversationId: payload.conversationId?.trim() || crypto.randomUUID(),
       message,
       attachmentId,
     },

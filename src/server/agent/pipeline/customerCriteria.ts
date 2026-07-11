@@ -3,19 +3,39 @@ import type { SessionPreferences } from "@/core/types";
 const CATEGORY_PATTERNS: Array<{ category: string; patterns: RegExp[] }> = [
   {
     category: "Laptop",
-    patterns: [/\blaptops?\b/i, /\bnotebooks?\b/i, /\bmacbooks?\b/i],
+    patterns: [
+      /\blaptops?\b/i,
+      /\bnotebooks?\b/i,
+      /\bmacbooks?\b/i,
+      /m[áa]y\s*t[íi]nh\s*x[áa]ch\s*tay/i,
+    ],
   },
   {
     category: "Monitor",
-    patterns: [/\bmonitors?\b/i, /\bscreens?\b/i, /\bdisplays?\b/i],
+    patterns: [
+      /\bmonitors?\b/i,
+      /\bscreens?\b/i,
+      /\bdisplays?\b/i,
+      /m[àa]n\s*h[ìi]nh/i,
+    ],
   },
   {
     category: "Desktop",
-    patterns: [/\bdesktops?\b/i, /\bpc\b/i, /\bcomputers?\b/i],
+    patterns: [
+      /\bdesktops?\b/i,
+      /\bpc\b/i,
+      /\bcomputers?\b/i,
+      /m[áa]y\s*t[íi]nh\s*b[àa]n/i,
+    ],
   },
   {
     category: "Headphones",
-    patterns: [/\bheadphones?\b/i, /\bheadset\b/i, /\bearbuds?\b/i],
+    patterns: [
+      /\bheadphones?\b/i,
+      /\bheadset\b/i,
+      /\bearbuds?\b/i,
+      /tai\s*nghe/i,
+    ],
   },
 ];
 
@@ -35,14 +55,53 @@ const BRAND_PATTERNS: Array<{ brand: string; patterns: RegExp[] }> = [
 const USE_CASE_PATTERNS: Array<{ label: string; patterns: RegExp[] }> = [
   {
     label: "coding",
-    patterns: [/\bcoding\b/i, /\bprogramming\b/i, /\bdeveloper\b/i],
+    patterns: [
+      /\bcoding\b/i,
+      /\bprogramming\b/i,
+      /\bdeveloper\b/i,
+      /l[ậa]p\s*tr[ìi]nh/i,
+    ],
   },
-  { label: "study", patterns: [/\bstudy\b/i, /\bschool\b/i, /\bstudent\b/i] },
-  { label: "office", patterns: [/\boffice\b/i, /\bwork\b/i, /\bexcel\b/i] },
-  { label: "gaming", patterns: [/\bgaming\b/i, /\bgame\b/i, /\besports?\b/i] },
+  {
+    label: "study",
+    patterns: [
+      /\bstudy\b/i,
+      /\bschool\b/i,
+      /\bstudent\b/i,
+      /\blearning\b/i,
+      /h[ọo]c\s*t[ậa]p/i,
+      /\bh[ọo]c\b/i,
+      /sinh\s*vi[eê]n/i,
+    ],
+  },
+  {
+    label: "office",
+    patterns: [
+      /\boffice\b/i,
+      /\bwork\b/i,
+      /\bexcel\b/i,
+      /l[àa]m\s*vi[ệe]c/i,
+      /v[ăa]n\s*ph[òo]ng/i,
+    ],
+  },
+  {
+    label: "gaming",
+    patterns: [
+      /\bgaming\b/i,
+      /\bgame\b/i,
+      /\besports?\b/i,
+      /ch[ơo]i\s*game/i,
+    ],
+  },
   {
     label: "design",
-    patterns: [/\bdesign\b/i, /\bphotoshop\b/i, /\bvideo editing\b/i],
+    patterns: [
+      /\bdesign\b/i,
+      /\bphotoshop\b/i,
+      /\bvideo editing\b/i,
+      /thi[ếe]t\s*k[ếe]/i,
+      /[đd][ồo]\s*h[oọ][aạ]/i,
+    ],
   },
   {
     label: "ai",
@@ -51,7 +110,7 @@ const USE_CASE_PATTERNS: Array<{ label: string; patterns: RegExp[] }> = [
 ];
 
 const BROAD_INTENT_PATTERN =
-  /\b(i want|want|need|looking for|look for|buy|purchase|get)\b/i;
+  /\b(i want|want|need|looking for|look for|buy|purchase|get)\b|mu[ốo]n\s*mua|c[ầa]n|t[ìi]m/i;
 
 export type ExtractedCustomerCriteria = {
   category?: string;
@@ -156,13 +215,15 @@ export function needsBudgetAndUseCase(
     return false;
   }
 
-  if (
-    !intentNeedsBudgetAndUseCase &&
-    preferences.budgetMax &&
-    preferences.useCase
-  ) {
+  // Category + budget is sufficient to search — useCase is nice-to-have
+  if (preferences.budgetMax) {
     return false;
   }
 
-  return !preferences.budgetMax || !preferences.useCase;
+  // If not flagged by intent AND useCase exists, proceed without budget
+  if (!intentNeedsBudgetAndUseCase && preferences.useCase) {
+    return false;
+  }
+
+  return true;
 }

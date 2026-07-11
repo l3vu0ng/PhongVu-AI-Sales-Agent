@@ -109,17 +109,18 @@ export function createAgentRuntime(
   return {
     async chat(
       input: ChatInput,
-      options: { debug?: boolean } = {},
+      options?: { debug?: boolean; sessionId?: string; userId?: string },
     ): Promise<AgentChatResponse> {
-      const trace = options.debug ? createTrace() : undefined;
+      const trace = options?.debug ? createTrace() : undefined;
       const inputStage = startStage(trace, "input", {
         hasMessage: Boolean(input.message?.trim()),
         hasAttachment: Boolean(input.attachmentId?.trim()),
       });
 
+      const sessionId = options?.sessionId ?? input.conversationId;
       const contextStage = startStage(trace, "context_retrieval");
       const conversation = await commerce.getOrCreateConversation(
-        input.sessionId,
+        sessionId,
       );
       endStage(trace, contextStage);
 
@@ -141,7 +142,7 @@ export function createAgentRuntime(
       const toolExecutionStage = startStage(trace, "tool_execution");
       const actionResult = await handleIntent(
         intent,
-        input.sessionId,
+        sessionId,
         toolRegistryWithTrace,
         {
           context: conversation.agentContext,
@@ -169,7 +170,7 @@ export function createAgentRuntime(
         const response = await generateResponse(
           intent,
           actionResult,
-          input.sessionId,
+          sessionId,
           primaryLlm,
           rawMessage,
         );
@@ -194,7 +195,7 @@ export function createAgentRuntime(
         const response = await generateResponse(
           intent,
           actionResult,
-          input.sessionId,
+          sessionId,
           fallbackLlm,
           rawMessage,
         );
@@ -209,7 +210,7 @@ export function createAgentRuntime(
               payload: response.payloads[0],
             },
           })
-          .catch(() => undefined);
+          .catch((err) => console.error("[context-write-fail]", err));
         return trace ? { ...response, debug: { trace } } : response;
       }
     },

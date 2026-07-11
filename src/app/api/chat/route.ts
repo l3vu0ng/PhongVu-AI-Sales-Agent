@@ -21,6 +21,7 @@ export async function POST(request: Request) {
 
   try {
     const debugEnabled = isDebugEnabled(request);
+
     const response = await agentRuntime.chat(parsed.value, {
       debug: debugEnabled,
     });
