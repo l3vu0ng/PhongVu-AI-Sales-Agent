@@ -1,4 +1,4 @@
-import type { ExtractedProductSignals } from "./types";
+import type { ExtractedProductSignals, VisualProductSignals } from "./types";
 
 const KNOWN_BRANDS = [
   "apple",
@@ -126,3 +126,102 @@ export function extractProductSignals(params: {
     tokens,
   };
 }
+
+export function mergeSignals(params: {
+  textSignals: ExtractedProductSignals;
+  visualSignals: VisualProductSignals;
+}): {
+  merged: ExtractedProductSignals;
+  uncertaintyReasons: string[];
+} {
+  const { textSignals, visualSignals } = params;
+  const uncertaintyReasons: string[] = [...(visualSignals.uncertaintyReasons ?? [])];
+
+  // 1. Model code: User text outranks visibleText (OCR) and visual modelCode
+  let modelCode = textSignals.modelCode;
+  if (!modelCode && visualSignals.modelCode) {
+    modelCode = visualSignals.modelCode;
+  }
+  // Check if any of visibleText contains a model code structure
+  if (!modelCode && visualSignals.visibleText) {
+    for (const text of visualSignals.visibleText) {
+      const code = extractModelCode(text);
+      if (code) {
+        modelCode = code;
+        break;
+      }
+    }
+  }
+
+  // 2. Category: User text (explicit category keyword) outranks visual inference
+  let category = textSignals.category;
+  if (!category && visualSignals.category) {
+    // Standardize category casing to match catalog categories
+    const normalizedCategory = CATEGORY_KEYWORDS.find(ck => 
+      ck.category.toLowerCase() === visualSignals.category?.toLowerCase()
+    )?.category ?? visualSignals.category;
+    category = normalizedCategory;
+  }
+
+  // Note category conflicts
+  if (textSignals.category && visualSignals.category && 
+      textSignals.category.toLowerCase() !== visualSignals.category.toLowerCase()) {
+    uncertaintyReasons.push(`category_conflict: text says ${textSignals.category}, vision says ${visualSignals.category}`);
+  }
+
+  // 3. Brand: User text brand outranks visual brand
+  let brand = textSignals.brand;
+  if (!brand && visualSignals.brand) {
+    const known = KNOWN_BRANDS.find(b => b === visualSignals.brand?.toLowerCase());
+    brand = known ? known.charAt(0).toUpperCase() + known.slice(1) : visualSignals.brand;
+  }
+  
+  if (textSignals.brand && visualSignals.brand &&
+      textSignals.brand.toLowerCase() !== visualSignals.brand.toLowerCase()) {
+    uncertaintyReasons.push(`brand_conflict: text says ${textSignals.brand}, vision says ${visualSignals.brand}`);
+  }
+
+  // 4. Series
+  const series = textSignals.series || visualSignals.series;
+
+  // 5. Tokens: combine text tokens and visual tokens/visibleText words
+  const tokenSet = new Set<string>(textSignals.tokens);
+  
+  if (visualSignals.tokens) {
+    for (const token of visualSignals.tokens) {
+      tokenSet.add(token.toLowerCase());
+    }
+  }
+  if (visualSignals.visibleText) {
+    for (const phrase of visualSignals.visibleText) {
+      const tokensFromPhrase = toTokens(phrase);
+      for (const t of tokensFromPhrase) {
+        tokenSet.add(t);
+      }
+    }
+  }
+
+  // If color, form factor are present, add them as tokens
+  if (visualSignals.color) {
+    const colorTokens = toTokens(visualSignals.color);
+    for (const t of colorTokens) tokenSet.add(t);
+  }
+  if (visualSignals.formFactor) {
+    const ffTokens = toTokens(visualSignals.formFactor);
+    for (const t of ffTokens) tokenSet.add(t);
+  }
+
+  const mergedTokens = Array.from(tokenSet);
+
+  return {
+    merged: {
+      brand,
+      category,
+      modelCode,
+      series,
+      tokens: mergedTokens,
+    },
+    uncertaintyReasons,
+  };
+}
+

@@ -6,6 +6,7 @@ describe("supabase adapter", () => {
     from: import("vitest").Mock;
     storage: {
       from: import("vitest").Mock;
+      createBucket: import("vitest").Mock;
     };
   };
   let chainable: {
@@ -65,6 +66,7 @@ describe("supabase adapter", () => {
       from: vi.fn().mockReturnValue(chainable),
       storage: {
         from: vi.fn().mockReturnValue(storageBucket),
+        createBucket: vi.fn().mockResolvedValue({ data: {}, error: null }),
       },
     };
 
@@ -531,18 +533,18 @@ describe("supabase adapter", () => {
     expect(res.length).toBe(0);
   });
 
-  it("createMockPayment", async () => {
+  it("createPayment", async () => {
     const adapter = await getAdapter();
     chainable.single.mockResolvedValueOnce({
       data: { id: "pay1", status: "paid", amount: 100 },
       error: null,
     });
-    const res = await adapter.createMockPayment({
+    const res = await adapter.createPayment({
       orderId: "o1",
-      provider: "mock_card",
+      provider: "card",
       amount: 100,
       status: "paid",
-      mockTransactionId: "txn1",
+      transactionId: "txn1",
     });
     expect(res.id).toBe("pay1");
   });
@@ -622,5 +624,53 @@ describe("supabase adapter", () => {
     });
     const res = await adapter.getWarrantyPolicyByCode("code1");
     expect(res?.id).toBe("wp1");
+  });
+
+  it("uploadConversationAttachment - bucket exists", async () => {
+    const adapter = await getAdapter();
+    const mockUpload = vi.fn().mockResolvedValue({ data: {}, error: null });
+    mockClient.storage.from.mockReturnValue({
+      upload: mockUpload,
+    });
+
+    await adapter.uploadConversationAttachment({
+      bucket: "conversation-attachments",
+      path: "s1/c1/a1.jpg",
+      file: new Uint8Array([1, 2]),
+      contentType: "image/jpeg",
+    });
+
+    expect(mockUpload).toHaveBeenCalledWith("s1/c1/a1.jpg", expect.any(Uint8Array), {
+      contentType: "image/jpeg",
+      upsert: false,
+    });
+    expect(mockClient.storage.createBucket).not.toHaveBeenCalled();
+  });
+
+  it("uploadConversationAttachment - bucket does not exist (auto-creates bucket and retries)", async () => {
+    const adapter = await getAdapter();
+    const mockUpload = vi.fn()
+      .mockRejectedValueOnce({
+        message: "Bucket not found",
+        status: 400,
+        statusCode: "404",
+      })
+      .mockResolvedValueOnce({ data: {}, error: null });
+
+    mockClient.storage.from.mockReturnValue({
+      upload: mockUpload,
+    });
+
+    await adapter.uploadConversationAttachment({
+      bucket: "conversation-attachments",
+      path: "s1/c1/a1.jpg",
+      file: new Uint8Array([1, 2]),
+      contentType: "image/jpeg",
+    });
+
+    expect(mockUpload).toHaveBeenCalledTimes(2);
+    expect(mockClient.storage.createBucket).toHaveBeenCalledWith("conversation-attachments", {
+      public: false,
+    });
   });
 });

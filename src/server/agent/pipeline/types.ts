@@ -54,4 +54,6 @@ export type ActionResult = {
   };
   handoffReason?: string;
   handoffSummary?: string;
+  visualOutcome?: "matched" | "category_fallback";
 };
+

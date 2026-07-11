@@ -1,7 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFindProductsFromImageTool } from "@/server/agent/tools/findProductsFromImageTool";
 import type { Product } from "@/core/types";
 import type { FindProductFromImageResult } from "@/server/agent/image-search/types";
+import { extractVisualSignals } from "@/server/agent/image-search/visualSignalExtraction";
+
+vi.mock("@/server/agent/image-search/visualSignalExtraction", () => ({
+  extractVisualSignals: vi.fn(),
+}));
 
 const asusProduct: Product = {
   id: "product-1",
@@ -35,7 +40,22 @@ const dellProduct: Product = {
 };
 
 describe("findProductsFromImageTool", () => {
-  it("matches products from image hints and ranks catalog results", async () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("matches products from image hints and ranks catalog results with exact model", async () => {
+    vi.mocked(extractVisualSignals).mockResolvedValue({
+      category: "Laptop",
+      categoryConfidence: "high",
+      brand: "Asus",
+      brandConfidence: "high",
+      modelCode: "FA507NV",
+      visibleText: ["ASUS TUF FA507NV"],
+      tokens: ["asus", "tuf", "laptop"],
+      uncertaintyReasons: [],
+    });
+
     const commerce = {
       getConversationAttachment: vi.fn().mockResolvedValue({
         id: "attachment-1",
@@ -70,14 +90,63 @@ describe("findProductsFromImageTool", () => {
     );
   });
 
+  it("falls back to category recommendation when exact model is not identified", async () => {
+    vi.mocked(extractVisualSignals).mockResolvedValue({
+      category: "Laptop",
+      categoryConfidence: "high",
+      brandConfidence: "low",
+      visibleText: [],
+      tokens: ["laptop"],
+      uncertaintyReasons: ["unclear"],
+    });
+
+    const commerce = {
+      getConversationAttachment: vi.fn().mockResolvedValue({
+        id: "attachment-1",
+        originalFileName: "unclear-image.jpg",
+      }),
+      markConversationAttachmentStatus: vi.fn().mockResolvedValue(undefined),
+      searchProducts: vi.fn().mockResolvedValue([]),
+    };
+
+    const tool = createFindProductsFromImageTool({ commerce });
+    const result = (await tool.execute({
+      attachmentId: "attachment-1",
+      query: "Laptop recommendation please",
+    })) as FindProductFromImageResult;
+
+    expect(result.outcome).toBe("category_fallback");
+    if (result.outcome !== "category_fallback") {
+      throw new Error("expected category_fallback result");
+    }
+    expect(result.category).toBe("Laptop");
+    expect(commerce.markConversationAttachmentStatus).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        status: "no_match",
+        analysis: expect.objectContaining({
+          stage: "category_fallback",
+          fallbackReason: "category_only",
+        }),
+      }),
+    );
+  });
+
   it("asks for clarification when attachment has no usable search signals", async () => {
+    vi.mocked(extractVisualSignals).mockResolvedValue({
+      categoryConfidence: "low",
+      brandConfidence: "low",
+      visibleText: [],
+      tokens: [],
+      uncertaintyReasons: ["low_confidence"],
+    });
+
     const commerce = {
       getConversationAttachment: vi.fn().mockResolvedValue({
         id: "attachment-1",
         originalFileName: "image.jpg",
       }),
       markConversationAttachmentStatus: vi.fn().mockResolvedValue(undefined),
-      searchProducts: vi.fn(),
+      searchProducts: vi.fn().mockResolvedValue([]),
     };
 
     const tool = createFindProductsFromImageTool({ commerce });
@@ -87,9 +156,41 @@ describe("findProductsFromImageTool", () => {
     })) as FindProductFromImageResult;
 
     expect(result.outcome).toBe("clarification");
-    expect(commerce.searchProducts).not.toHaveBeenCalled();
     expect(commerce.markConversationAttachmentStatus).toHaveBeenLastCalledWith(
-      expect.objectContaining({ status: "no_match" }),
+      expect.objectContaining({
+        status: "no_match",
+        analysis: expect.objectContaining({
+          stage: "vision_extraction",
+          fallbackReason: "no_visual_signal",
+        }),
+      }),
     );
+  });
+
+  it("gracefully falls back to text/filename signals when provider fails", async () => {
+    vi.mocked(extractVisualSignals).mockResolvedValue({
+      categoryConfidence: "low",
+      brandConfidence: "low",
+      visibleText: [],
+      tokens: [],
+      uncertaintyReasons: ["provider_timeout"],
+    });
+
+    const commerce = {
+      getConversationAttachment: vi.fn().mockResolvedValue({
+        id: "attachment-1",
+        originalFileName: "asus-fa507nv-laptop.jpg",
+      }),
+      markConversationAttachmentStatus: vi.fn().mockResolvedValue(undefined),
+      searchProducts: vi.fn().mockResolvedValue([asusProduct]),
+    };
+
+    const tool = createFindProductsFromImageTool({ commerce });
+    const result = (await tool.execute({
+      attachmentId: "attachment-1",
+      query: "",
+    })) as FindProductFromImageResult;
+
+    expect(result.outcome).toBe("matched");
   });
 });

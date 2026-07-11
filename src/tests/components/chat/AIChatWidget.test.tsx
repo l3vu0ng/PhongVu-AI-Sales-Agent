@@ -339,4 +339,79 @@ describe("AIChatWidget", () => {
       );
     });
   });
+
+  it("handles pasting an image into the input field", async () => {
+    render(<AIChatWidget />);
+    fireEvent.click(screen.getByRole("button"));
+
+    const input = screen.getByPlaceholderText(
+      "Ask anything or upload a product image...",
+    );
+
+    const file = new File([new Uint8Array([1, 2, 3])], "pasted.jpg", {
+      type: "image/jpeg",
+    });
+
+    fireEvent.paste(input, {
+      clipboardData: {
+        items: [
+          {
+            type: "image/jpeg",
+            getAsFile: () => file,
+          },
+        ],
+      },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("pasted.jpg")).not.toBeNull();
+    });
+  });
+
+  it("handles non-JSON error response from upload API gracefully", async () => {
+    vi.spyOn(global, "fetch").mockImplementation(
+      async (url): Promise<Response> => {
+        if (url === "/api/chat/upload") {
+          return {
+            ok: false,
+            status: 500,
+            headers: {
+              get: () => "text/html",
+            },
+            text: async () => "Internal Server Error",
+            json: async () => {
+              throw new SyntaxError("Unexpected end of JSON input");
+            },
+          } as unknown as Response;
+        }
+        return mockResponse({});
+      },
+    );
+
+    render(<AIChatWidget />);
+    fireEvent.click(screen.getByRole("button"));
+
+    const uploadButton = screen.getByTitle("Upload image");
+    const fileInput = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+
+    const file = new File([new Uint8Array([1, 2, 3])], "camera.jpg", {
+      type: "image/jpeg",
+    });
+
+    fireEvent.click(uploadButton);
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    const input = screen.getByPlaceholderText(
+      "Ask anything or upload a product image...",
+    );
+    fireEvent.change(input, { target: { value: "find this product" } });
+    fireEvent.submit(input.closest("form")!);
+
+    await waitFor(() => {
+      expect(screen.getByText("camera.jpg")).not.toBeNull();
+      expect(screen.getByText("Image upload failed. Please try another file.")).not.toBeNull();
+    });
+  });
 });

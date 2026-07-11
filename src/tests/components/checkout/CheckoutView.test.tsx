@@ -39,6 +39,20 @@ describe("CheckoutView", () => {
       ok: true,
       json: async () => ({ orderId: "order-1" }),
     } as Response);
+
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: vi.fn().mockImplementation((query) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
   });
 
   it("submits checkout through mock payment so payment is recorded", async () => {
@@ -61,7 +75,7 @@ describe("CheckoutView", () => {
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        "/api/checkout/mock-payment",
+        "/api/checkout/payment",
         expect.objectContaining({
           method: "POST",
           body: expect.stringContaining('"sessionId":"session-1"'),
@@ -75,7 +89,7 @@ describe("CheckoutView", () => {
           phone: "+84909090909",
           shippingAddress: "123 Nguyen Trai, Ho Chi Minh City",
         },
-        paymentMethod: "mock_card",
+        paymentMethod: "card",
       });
       expect(emptyCartMock).toHaveBeenCalled();
       expect(pushMock).toHaveBeenCalledWith(

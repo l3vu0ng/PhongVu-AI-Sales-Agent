@@ -802,11 +802,39 @@ export function createSupabaseCommerceAdapter(
 
     async uploadConversationAttachment({ bucket, path, file, contentType }) {
       assertSupabaseRuntimeConfigured();
-      const { error } = await client.storage.from(bucket).upload(path, file, {
-        contentType,
-        upsert: false,
-      });
-      if (error) throw error;
+      try {
+        const { error } = await client.storage.from(bucket).upload(path, file, {
+          contentType,
+          upsert: false,
+        });
+        if (error) throw error;
+      } catch (err) {
+        const storageError = err as Record<string, unknown> & {
+          message?: string;
+          status?: number;
+          statusCode?: string;
+        };
+        const isBucketNotFound =
+          storageError?.message === "Bucket not found" ||
+          (storageError?.status === 400 && storageError?.statusCode === "404") ||
+          (storageError?.message &&
+            storageError.message.toLowerCase().includes("bucket not found"));
+
+        if (isBucketNotFound) {
+          const { error: createError } = await client.storage.createBucket(bucket, {
+            public: false,
+          });
+          if (createError) throw createError;
+
+          const { error: retryError } = await client.storage.from(bucket).upload(path, file, {
+            contentType,
+            upsert: false,
+          });
+          if (retryError) throw retryError;
+        } else {
+          throw err;
+        }
+      }
     },
 
     async createAttachmentSignedUrl({ bucket, path, expiresInSeconds }) {
