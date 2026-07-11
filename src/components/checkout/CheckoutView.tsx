@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useToast } from "@astryxdesign/core/Toast";
+import type { PaymentMethod } from "@/core/types";
 import { useCart } from "@/lib/useCart";
 import { formatVnd } from "@/lib/format";
 import { EmptyState } from "@/components/ui/StateViews";
@@ -10,6 +12,7 @@ import { getSessionId } from "@/lib/session";
 export function CheckoutView() {
   const router = useRouter();
   const { items, subtotal, emptyCart } = useCart();
+  const toast = useToast();
   const [loading, setLoading] = useState(false);
 
   if (!items.length) {
@@ -35,7 +38,7 @@ export function CheckoutView() {
     try {
       const sessionId = getSessionId() || "test-session";
 
-      const response = await fetch("/api/checkout/mock-payment", {
+      const response = await fetch("/api/checkout/payment", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -53,7 +56,7 @@ export function CheckoutView() {
             unitPrice: item.unitPrice,
             productSnapshot: item.productSnapshot,
           })),
-          paymentMethod: "mock_card",
+          paymentMethod: "card" satisfies PaymentMethod,
         }),
       });
 
@@ -65,9 +68,11 @@ export function CheckoutView() {
         orderId?: string;
         paymentId?: string;
         status?: string;
+        transactionId?: string;
       };
 
       emptyCart();
+      toast({ body: "Order placed successfully. Your receipt is ready." });
       if (data.orderId) {
         router.push(`/checkout/success?orderId=${data.orderId}`);
         return;
@@ -75,7 +80,10 @@ export function CheckoutView() {
       router.push("/products");
     } catch (error) {
       console.error("Order error:", error);
-      alert("Something went wrong while placing the order. Please try again.");
+      toast({
+        body: "Something went wrong while placing the order. Please try again.",
+        type: "error",
+      });
     } finally {
       setLoading(false);
     }

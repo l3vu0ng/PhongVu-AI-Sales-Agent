@@ -13,8 +13,10 @@ import type {
   OrderConfirmation,
   OrderItem,
   Payment,
+  PaymentMethod,
   Product,
   Promotion,
+  StoredPaymentProvider,
   Warranty,
   WarrantyPolicy,
 } from "@/core/types";
@@ -141,7 +143,7 @@ type OrderItemRow = {
 type PaymentRow = {
   id: string;
   order_id: string;
-  provider: Payment["provider"];
+  provider: StoredPaymentProvider;
   amount: number | string;
   status: Payment["status"];
   mock_transaction_id: string;
@@ -354,14 +356,29 @@ function mapOrderItem(row: OrderItemRow): OrderItem {
   };
 }
 
+function normalizePaymentProvider(
+  provider: StoredPaymentProvider,
+): PaymentMethod {
+  if (provider === "mock_card") return "card";
+  if (provider === "mock_bank_transfer") return "bank_transfer";
+  if (provider === "mock_cod") return "cod";
+  return provider;
+}
+
+function toStoredPaymentProvider(provider: PaymentMethod): StoredPaymentProvider {
+  if (provider === "card") return "mock_card";
+  if (provider === "bank_transfer") return "mock_bank_transfer";
+  return "mock_cod";
+}
+
 function mapPayment(row: PaymentRow): Payment {
   return {
     id: row.id,
     orderId: row.order_id,
-    provider: row.provider,
+    provider: normalizePaymentProvider(row.provider),
     amount: toNumber(row.amount),
     status: row.status,
-    mockTransactionId: row.mock_transaction_id,
+    transactionId: row.mock_transaction_id,
     createdAt: toDate(row.created_at),
   };
 }
@@ -493,7 +510,7 @@ export interface CommerceAdapter {
     orderId: string,
     items: CreateOrderItemInput[],
   ) => Promise<OrderItem[]>;
-  createMockPayment: (input: CreatePaymentInput) => Promise<Payment>;
+  createPayment: (input: CreatePaymentInput) => Promise<Payment>;
   getOrderConfirmation: (orderId: string) => Promise<OrderConfirmation | null>;
   createWarrantyTicket: (input: CreateWarrantyInput) => Promise<Warranty>;
   getWarrantyBySerial: (serialNumber: string) => Promise<Warranty | null>;
@@ -893,16 +910,16 @@ export function createSupabaseCommerceAdapter(
       return ((data ?? []) as OrderItemRow[]).map(mapOrderItem);
     },
 
-    async createMockPayment(input) {
+    async createPayment(input) {
       assertSupabaseRuntimeConfigured();
       const { data, error } = await client
         .from("payments")
         .insert({
           order_id: input.orderId,
-          provider: input.provider,
+          provider: toStoredPaymentProvider(input.provider),
           amount: input.amount,
           status: input.status,
-          mock_transaction_id: input.mockTransactionId,
+          mock_transaction_id: input.transactionId,
         })
         .select("*")
         .single();
