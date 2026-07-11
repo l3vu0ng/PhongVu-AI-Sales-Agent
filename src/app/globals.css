@@ -48,6 +48,7 @@ body {
   font-size: 15px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  padding-top: 83px;
 }
 
 * {
@@ -241,9 +242,11 @@ img {
 }
 
 .pv-site-header {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 50;
+  left: 0;
+  right: 0;
+  z-index: 1000;
   width: 100%;
   background: #fff;
   box-shadow: 0 6px 22px rgb(20 53 195 / 0.08);
@@ -1747,15 +1750,15 @@ img {
   color: var(--muted);
 }
 
-/* Checkout Form Input Styling (Black background, white placeholder/text) */
+/* Checkout Form Input Styling (White background, black text, grey placeholder) */
 .checkout-layout input {
-  background-color: #111827 !important;
-  color: #ffffff !important;
-  border: 1px solid #d1d5db !important;
+  background-color: #ffffff !important;
+  color: #111827 !important;
+  border: 1px solid #d9e2f2 !important;
 }
 
 .checkout-layout input::placeholder {
-  color: rgba(255, 255, 255, 0.6) !important;
+  color: #9ca3af !important;
 }
 
 .checkout-layout input:focus {
