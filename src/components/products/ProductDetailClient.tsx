@@ -45,11 +45,12 @@ export function ProductDetailClient({ productId }: { productId: string }) {
   if (error) return <ErrorState message={error} />;
   if (!product) return <SkeletonGrid />;
 
-  const specs = getHighlightedSpecs({
+  const rawSpecs = getHighlightedSpecs({
     category: product.category,
     specs: product.specs,
     limit: 8,
   });
+  const specs = rawSpecs.filter(([key]) => key !== "source" && key !== "checkedAt");
 
   return (
     <section
@@ -109,121 +110,72 @@ export function ProductDetailClient({ productId }: { productId: string }) {
             justifyContent: "space-between",
           }}
         >
-          <span style={{ fontSize: "13px", color: "#666" }}>
-            Brand: <strong style={{ color: "#0065EE" }}>{product.brand}</strong>{" "}
-            | SKU: <strong>{product.sku}</strong>
-          </span>
+          <h1
+            style={{
+              fontSize: "24px",
+              fontWeight: 600,
+              color: "#333",
+              lineHeight: 1.4,
+              margin: 0,
+              paddingRight: "16px",
+            }}
+          >
+            {product.name}
+          </h1>
           <StockBadge status={product.stockStatus} />
-        </div>
-
-        <h1
-          style={{
-            fontSize: "24px",
-            fontWeight: 600,
-            color: "#333",
-            lineHeight: 1.4,
-          }}
-        >
-          {product.name}
-        </h1>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-            gap: "10px",
-          }}
-        >
-          <div style={{ fontSize: "13px", color: "#444" }}>
-            Category: <strong>{mapCategoryLabel(product.category)}</strong>
-          </div>
-          <div style={{ fontSize: "13px", color: "#444" }}>
-            Warranty:{" "}
-            <strong>
-              {product.warrantyMonths
-                ? `${product.warrantyMonths} months`
-                : "Contact us"}
-            </strong>
-          </div>
-          <div style={{ fontSize: "13px", color: "#444" }}>
-            Installments:{" "}
-            <strong>
-              {product.installmentAvailable ? "Available" : "Not available"}
-            </strong>
-          </div>
-          <div style={{ fontSize: "13px", color: "#444" }}>
-            Last update:{" "}
-            <strong>
-              {product.lastSeenAt
-                ? new Intl.DateTimeFormat("en-US", {
-                    dateStyle: "medium",
-                  }).format(new Date(product.lastSeenAt))
-                : "N/A"}
-            </strong>
-          </div>
-          {typeof product.rating === "number" ? (
-            <div style={{ fontSize: "13px", color: "#444" }}>
-              Rating: <strong>{product.rating.toFixed(1)} / 5</strong>
-            </div>
-          ) : null}
-          {typeof product.reviewCount === "number" ? (
-            <div style={{ fontSize: "13px", color: "#444" }}>
-              Reviews: <strong>{product.reviewCount}</strong>
-            </div>
-          ) : null}
         </div>
 
         <div
           style={{
             padding: "16px 0",
-            borderTop: "1px solid #eee",
             borderBottom: "1px solid #eee",
           }}
         >
           <PriceDisplay product={product} />
         </div>
 
-        {/* Specs moved up */}
-        <div
-          style={{
-            backgroundColor: "#F7F9FC",
-            border: "1px solid #e0e0e0",
-            borderRadius: "8px",
-            padding: "16px",
-          }}
-        >
-          <h3
+        {specs.length > 0 && (
+          <div
             style={{
-              fontSize: "15px",
-              fontWeight: 600,
-              marginBottom: "12px",
-              color: "#333",
+              backgroundColor: "#F7F9FC",
+              border: "1px solid #e0e0e0",
+              borderRadius: "8px",
+              padding: "16px",
             }}
           >
-            Key specifications
-          </h3>
-          <ul
-            style={{
-              listStyle: "none",
-              padding: 0,
-              margin: 0,
-              display: "flex",
-              flexDirection: "column",
-              gap: "8px",
-            }}
-          >
-            {specs.map(([key, value]) => (
-              <li key={key} style={{ display: "flex", fontSize: "14px" }}>
-                <span style={{ width: "120px", color: "#666" }}>
-                  {mapSpecKey(key)}:
-                </span>
-                <strong style={{ color: "#333", flex: 1 }}>
-                  {String(value)}
-                </strong>
-              </li>
-            ))}
-          </ul>
-        </div>
+            <h3
+              style={{
+                fontSize: "15px",
+                fontWeight: 600,
+                marginBottom: "12px",
+                color: "#333",
+              }}
+            >
+              Key specifications
+            </h3>
+            <ul
+              style={{
+                listStyle: "none",
+                padding: 0,
+                margin: 0,
+                display: "flex",
+                flexDirection: "column",
+                gap: "8px",
+              }}
+            >
+              {specs.map(([key, value]) => (
+                <li key={key} style={{ display: "flex", fontSize: "14px" }}>
+                  <span style={{ width: "120px", color: "#666" }}>
+                    {mapSpecKey(key)}:
+                  </span>
+                  <strong style={{ color: "#333", flex: 1 }}>
+                    {String(value)}
+                  </strong>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div style={{ display: "flex", gap: "16px", marginTop: "16px" }}>
           <button
@@ -243,7 +195,7 @@ export function ProductDetailClient({ productId }: { productId: string }) {
           </button>
         </div>
 
-        {promotions.length ? (
+        {promotions.length > 0 ? (
           <div
             style={{
               marginTop: "16px",
@@ -302,16 +254,22 @@ export function ProductDetailClient({ productId }: { productId: string }) {
           </div>
         ) : null}
 
-        <div style={{ marginTop: "24px" }}>
-          <h3
-            style={{ fontSize: "18px", fontWeight: 600, marginBottom: "12px" }}
-          >
-            Product description
-          </h3>
-          <p style={{ color: "#444", fontSize: "14px", lineHeight: 1.6 }}>
-            {normalizeProductDescription(product.description)}
-          </p>
-        </div>
+        {(() => {
+          const description = normalizeProductDescription(product.description);
+          if (!description || description.includes("Giá tham chiếu theo Phong Vũ")) return null;
+          return (
+            <div style={{ marginTop: "24px" }}>
+              <h3
+                style={{ fontSize: "18px", fontWeight: 600, marginBottom: "12px" }}
+              >
+                Product description
+              </h3>
+              <p style={{ color: "#444", fontSize: "14px", lineHeight: 1.6 }}>
+                {description}
+              </p>
+            </div>
+          );
+        })()}
       </section>
     </section>
   );
