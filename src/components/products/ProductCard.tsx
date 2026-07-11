@@ -4,8 +4,6 @@
 
 import React from "react";
 import Link from "next/link";
-import { Badge } from "@astryxdesign/core/Badge";
-import { useToast } from "@astryxdesign/core/Toast";
 import type { Product } from "@/core/types";
 import { PriceDisplay } from "./PriceDisplay";
 import { StockBadge } from "./StockBadge";
@@ -14,7 +12,6 @@ import { getHighlightedSpecs, mapSpecKey } from "@/infrastructues/textUtils";
 
 export function ProductCard({ product }: { product: Product }) {
   const { addProduct } = useCart();
-  const toast = useToast();
   const image = product.imageUrls?.[0];
   const highlightedSpecs = getHighlightedSpecs({
     category: product.category,
@@ -217,10 +214,6 @@ export function ProductCard({ product }: { product: Product }) {
         onClick={(e) => {
           e.preventDefault();
           addProduct(product);
-          toast({
-            body: `${product.name} added to cart successfully.`,
-            endContent: <Badge label="Added" variant="success" />,
-          });
         }}
         disabled={product.stockStatus === "out_of_stock"}
         style={{
