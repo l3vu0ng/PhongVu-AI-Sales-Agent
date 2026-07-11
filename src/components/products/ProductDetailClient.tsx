@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from "react";
 import type { Product, Promotion } from "@/core/types";
-import { useCart } from "@/lib/useCart";
+import { useCart } from "@/infrastructues/useCart";
 import { ErrorState, SkeletonGrid } from "@/components/ui/StateViews";
 import { PriceDisplay } from "./PriceDisplay";
 import { StockBadge } from "./StockBadge";
@@ -13,7 +13,7 @@ import {
   mapCategoryLabel,
   normalizeProductDescription,
   mapSpecKey,
-} from "@/lib/textUtils";
+} from "@/infrastructues/textUtils";
 
 export function ProductDetailClient({ productId }: { productId: string }) {
   const [product, setProduct] = useState<Product | null>(null);

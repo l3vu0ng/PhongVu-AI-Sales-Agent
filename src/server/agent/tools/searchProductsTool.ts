@@ -1,5 +1,5 @@
 import type { AgentTool } from "../toolRegistry";
-import type { CommerceAdapter } from "@/lib/supabase/adapter";
+import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 
 export function createSearchProductsTool(params: {
   commerce: Pick<CommerceAdapter, "searchProducts">;

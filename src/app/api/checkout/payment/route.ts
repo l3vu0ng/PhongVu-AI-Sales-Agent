@@ -7,7 +7,7 @@ import {
   isSupabaseConfigurationError,
   supabaseConfigurationResponse,
 } from "@/app/api/_utils";
-import { commerceAdapter } from "@/lib/supabase/adapter";
+import { commerceAdapter } from "@/infrastructues/supabase/adapter";
 
 const PAYMENT_METHODS: PaymentMethod[] = ["card", "bank_transfer", "cod"];
 

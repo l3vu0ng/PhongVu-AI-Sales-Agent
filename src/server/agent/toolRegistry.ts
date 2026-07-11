@@ -1,5 +1,5 @@
 import type { CartItem, Evidence, Product, Promotion } from "@/core/types";
-import type { CommerceAdapter } from "@/lib/supabase/adapter";
+import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 import { createSearchProductsTool } from "./tools/searchProductsTool";
 import { createRecommendProductsTool } from "./tools/recommendProductsTool";
 import { createCompareProductsTool } from "./tools/compareProductsTool";

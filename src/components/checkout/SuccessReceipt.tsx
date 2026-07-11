@@ -10,7 +10,7 @@ import { Stack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import type { OrderConfirmation, PaymentMethod } from "@/core/types";
 import { ErrorState } from "@/components/ui/StateViews";
-import { formatDate, formatVnd } from "@/lib/format";
+import { formatDate, formatVnd } from "@/infrastructues/format";
 
 const paymentMethodLabels: Record<PaymentMethod, string> = {
   card: "Card",

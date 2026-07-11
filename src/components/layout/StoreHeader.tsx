@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCart } from "@/lib/useCart";
+import { useCart } from "@/infrastructues/useCart";
 
 export function StoreHeader() {
   const { count } = useCart();

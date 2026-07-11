@@ -4,7 +4,7 @@ import { executeTool } from "../guardedToolExecutor";
 import type { RankedProduct } from "@/server/recommendation/reranker";
 import type { AgentSalesContext, Evidence, Product } from "@/core/types";
 import type { FindProductFromImageResult } from "../image-search/types";
-import type { CommerceAdapter } from "@/lib/supabase/adapter";
+import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 import {
   buildRecommendationQuery,
   mergeSessionPreferences,
@@ -110,7 +110,8 @@ export async function handleIntent(
       console.error("Image processing failed:", error);
       return {
         clarification: {
-          question: "Xin lỗi, tôi gặp sự cố khi phân tích hình ảnh này. Bạn có thể mô tả sản phẩm bạn đang tìm kiếm thay thế được không?",
+          question:
+            "Xin lỗi, tôi gặp sự cố khi phân tích hình ảnh này. Bạn có thể mô tả sản phẩm bạn đang tìm kiếm thay thế được không?",
         },
       };
     }

@@ -37,9 +37,11 @@ function createMockRegistry(): AgentToolRegistry {
     recommend_products: {
       name: "recommend_products",
       description: "",
-      execute: vi.fn().mockResolvedValue([
-        { product: mockProduct, score: 20, reasonCodes: ["budget_fit"] },
-      ]),
+      execute: vi
+        .fn()
+        .mockResolvedValue([
+          { product: mockProduct, score: 20, reasonCodes: ["budget_fit"] },
+        ]),
     },
     record_event: {
       name: "record_event",
@@ -91,11 +93,14 @@ describe("Multi-turn context — write failure simulation", () => {
       rawMessage: msg2,
     });
 
-    console.log("[Write-fail Turn 2] Result:", JSON.stringify({
-      hasClarification: !!result2.clarification,
-      hasProducts: !!result2.products?.length,
-      clarificationQuestion: result2.clarification?.question,
-    }));
+    console.log(
+      "[Write-fail Turn 2] Result:",
+      JSON.stringify({
+        hasClarification: !!result2.clarification,
+        hasProducts: !!result2.products?.length,
+        clarificationQuestion: result2.clarification?.question,
+      }),
+    );
 
     // With empty context + "30 triệu", there's no category
     // → handleIntent has no category to search
@@ -109,28 +114,26 @@ describe("Multi-turn context — write failure simulation", () => {
     const commerce = {
       updateConversationContext: vi
         .fn()
-        .mockImplementation(
-          (_sessionId: string, patch: AgentSalesContext) => {
-            storedContext = {
-              ...storedContext,
-              ...patch,
-              preferences: {
-                ...(storedContext.preferences ?? {}),
-                ...(patch.preferences ?? {}),
-              },
-              pending: "pending" in patch ? patch.pending : storedContext.pending,
-              lastRecommendation:
-                "lastRecommendation" in patch
-                  ? patch.lastRecommendation
-                  : storedContext.lastRecommendation,
-              failureCount:
-                "failureCount" in patch
-                  ? patch.failureCount
-                  : storedContext.failureCount,
-            };
-            return Promise.resolve({});
-          },
-        ),
+        .mockImplementation((_sessionId: string, patch: AgentSalesContext) => {
+          storedContext = {
+            ...storedContext,
+            ...patch,
+            preferences: {
+              ...(storedContext.preferences ?? {}),
+              ...(patch.preferences ?? {}),
+            },
+            pending: "pending" in patch ? patch.pending : storedContext.pending,
+            lastRecommendation:
+              "lastRecommendation" in patch
+                ? patch.lastRecommendation
+                : storedContext.lastRecommendation,
+            failureCount:
+              "failureCount" in patch
+                ? patch.failureCount
+                : storedContext.failureCount,
+          };
+          return Promise.resolve({});
+        }),
     };
 
     const registry = createMockRegistry();
@@ -154,10 +157,13 @@ describe("Multi-turn context — write failure simulation", () => {
       rawMessage: msg2,
     });
 
-    console.log("[Write-ok Turn 2] Result:", JSON.stringify({
-      hasClarification: !!result2.clarification,
-      hasProducts: !!result2.products?.length,
-    }));
+    console.log(
+      "[Write-ok Turn 2] Result:",
+      JSON.stringify({
+        hasClarification: !!result2.clarification,
+        hasProducts: !!result2.products?.length,
+      }),
+    );
 
     // With working write, turn 2 should return products
     expect(result2.products).toBeDefined();

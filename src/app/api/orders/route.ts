@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { commerceAdapter } from "@/lib/supabase/adapter";
+import { commerceAdapter } from "@/infrastructues/supabase/adapter";
 import type { CreateOrderInput, CreateOrderItemInput } from "@/core/types";
 
 export async function POST(req: Request) {

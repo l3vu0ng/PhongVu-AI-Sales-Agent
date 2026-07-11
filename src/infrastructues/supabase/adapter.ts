@@ -24,7 +24,7 @@ import type {
   UploadedImageAttachment,
   UploadedImageAttachmentStatus,
 } from "@/server/agent/image-search/types";
-import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { isSupabaseConfigured, supabase } from "@/infrastructues/supabase";
 
 type ProductRow = {
   id: string;
@@ -661,11 +661,13 @@ export function createSupabaseCommerceAdapter(
       if (existing.error) throw existing.error;
       if (existing.data) {
         const row = existing.data as ConversationRow;
-        
+
         // TTL Check: Reset conversation if older than 2 hours
-        const lastUpdated = row.updated_at ? new Date(row.updated_at) : new Date(0);
+        const lastUpdated = row.updated_at
+          ? new Date(row.updated_at)
+          : new Date(0);
         const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
-        
+
         if (lastUpdated < twoHoursAgo) {
           const { data: updated, error: updateError } = await client
             .from("conversations")
@@ -677,11 +679,11 @@ export function createSupabaseCommerceAdapter(
             .eq("id", row.id)
             .select("*")
             .single();
-          
+
           if (updateError) throw updateError;
           return mapConversation(updated as ConversationRow);
         }
-        
+
         return mapConversation(row);
       }
 

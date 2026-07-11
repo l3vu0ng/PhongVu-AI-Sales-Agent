@@ -1,5 +1,8 @@
 import type { LLMProviderClient } from "@/core/types";
-import { commerceAdapter, type CommerceAdapter } from "@/lib/supabase/adapter";
+import {
+  commerceAdapter,
+  type CommerceAdapter,
+} from "@/infrastructues/supabase/adapter";
 import { openaiProvider } from "@/server/ai/openaiProvider";
 import { createToolRegistry } from "@/server/agent/toolRegistry";
 import { createRagRetriever } from "@/server/rag/retriever";
@@ -119,9 +122,7 @@ export function createAgentRuntime(
 
       const sessionId = options?.sessionId ?? input.conversationId;
       const contextStage = startStage(trace, "context_retrieval");
-      const conversation = await commerce.getOrCreateConversation(
-        sessionId,
-      );
+      const conversation = await commerce.getOrCreateConversation(sessionId);
       endStage(trace, contextStage);
 
       const intentStage = startStage(trace, "intent_classification");

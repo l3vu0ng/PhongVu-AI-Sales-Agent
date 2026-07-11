@@ -86,12 +86,7 @@ const USE_CASE_PATTERNS: Array<{ label: string; patterns: RegExp[] }> = [
   },
   {
     label: "gaming",
-    patterns: [
-      /\bgaming\b/i,
-      /\bgame\b/i,
-      /\besports?\b/i,
-      /ch[ơo]i\s*game/i,
-    ],
+    patterns: [/\bgaming\b/i, /\bgame\b/i, /\besports?\b/i, /ch[ơo]i\s*game/i],
   },
   {
     label: "design",

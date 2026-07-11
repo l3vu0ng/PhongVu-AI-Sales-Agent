@@ -1,4 +1,4 @@
-import { langfuse } from "@/lib/langfuse";
+import { langfuse } from "@/infrastructues/langfuse";
 
 type TraceMetadata = Record<string, unknown>;
 

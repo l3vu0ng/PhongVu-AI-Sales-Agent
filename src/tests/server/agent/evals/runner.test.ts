@@ -148,9 +148,9 @@ describe("agent eval runner", () => {
           message: evalCase.input.message,
           attachmentId: evalCase.input.attachmentId,
         },
-        { 
+        {
           sessionId: evalCase.input.sessionId,
-          debug: true 
+          debug: true,
         },
       );
 

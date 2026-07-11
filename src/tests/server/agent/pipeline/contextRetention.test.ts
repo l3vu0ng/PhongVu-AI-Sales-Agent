@@ -42,9 +42,11 @@ function createMockRegistry(): AgentToolRegistry {
     recommend_products: {
       name: "recommend_products",
       description: "",
-      execute: vi.fn().mockResolvedValue([
-        { product: mockProduct, score: 20, reasonCodes: ["budget_fit"] },
-      ]),
+      execute: vi
+        .fn()
+        .mockResolvedValue([
+          { product: mockProduct, score: 20, reasonCodes: ["budget_fit"] },
+        ]),
     },
     record_event: {
       name: "record_event",
@@ -69,29 +71,27 @@ describe("Multi-turn context retention — diagnostic", () => {
     const commerce = {
       updateConversationContext: vi
         .fn()
-        .mockImplementation(
-          (_sessionId: string, patch: AgentSalesContext) => {
-            // Simulate mergeAgentSalesContext from adapter.ts (lines 287-306)
-            storedContext = {
-              ...storedContext,
-              ...patch,
-              preferences: {
-                ...(storedContext.preferences ?? {}),
-                ...(patch.preferences ?? {}),
-              },
-              pending: "pending" in patch ? patch.pending : storedContext.pending,
-              lastRecommendation:
-                "lastRecommendation" in patch
-                  ? patch.lastRecommendation
-                  : storedContext.lastRecommendation,
-              failureCount:
-                "failureCount" in patch
-                  ? patch.failureCount
-                  : storedContext.failureCount,
-            };
-            return Promise.resolve({});
-          },
-        ),
+        .mockImplementation((_sessionId: string, patch: AgentSalesContext) => {
+          // Simulate mergeAgentSalesContext from adapter.ts (lines 287-306)
+          storedContext = {
+            ...storedContext,
+            ...patch,
+            preferences: {
+              ...(storedContext.preferences ?? {}),
+              ...(patch.preferences ?? {}),
+            },
+            pending: "pending" in patch ? patch.pending : storedContext.pending,
+            lastRecommendation:
+              "lastRecommendation" in patch
+                ? patch.lastRecommendation
+                : storedContext.lastRecommendation,
+            failureCount:
+              "failureCount" in patch
+                ? patch.failureCount
+                : storedContext.failureCount,
+          };
+          return Promise.resolve({});
+        }),
     };
 
     const registry = createMockRegistry();
@@ -109,12 +109,18 @@ describe("Multi-turn context retention — diagnostic", () => {
       rawMessage: msg1,
     });
 
-    console.log("[Turn 1] Result:", JSON.stringify({
-      hasClarification: !!result1.clarification,
-      hasProducts: !!result1.products?.length,
-      clarificationQuestion: result1.clarification?.question,
-    }));
-    console.log("[Turn 1] Stored context after:", JSON.stringify(storedContext, null, 2));
+    console.log(
+      "[Turn 1] Result:",
+      JSON.stringify({
+        hasClarification: !!result1.clarification,
+        hasProducts: !!result1.products?.length,
+        clarificationQuestion: result1.clarification?.question,
+      }),
+    );
+    console.log(
+      "[Turn 1] Stored context after:",
+      JSON.stringify(storedContext, null, 2),
+    );
 
     // Verify turn 1 extracted category + useCase correctly
     expect(intent1.type).toBe("product_discovery");
@@ -128,7 +134,10 @@ describe("Multi-turn context retention — diagnostic", () => {
     const intent2 = routeIntent(msg2);
 
     console.log("\n[Turn 2] Intent:", JSON.stringify(intent2, null, 2));
-    console.log("[Turn 2] Context passed in:", JSON.stringify(storedContext, null, 2));
+    console.log(
+      "[Turn 2] Context passed in:",
+      JSON.stringify(storedContext, null, 2),
+    );
 
     const result2 = await handleIntent(intent2, sessionId, registry, {
       context: storedContext, // should contain category=Laptop, useCase=gaming from turn 1
@@ -136,12 +145,18 @@ describe("Multi-turn context retention — diagnostic", () => {
       rawMessage: msg2,
     });
 
-    console.log("[Turn 2] Result:", JSON.stringify({
-      hasClarification: !!result2.clarification,
-      hasProducts: !!result2.products?.length,
-      clarificationQuestion: result2.clarification?.question,
-    }));
-    console.log("[Turn 2] Stored context after:", JSON.stringify(storedContext, null, 2));
+    console.log(
+      "[Turn 2] Result:",
+      JSON.stringify({
+        hasClarification: !!result2.clarification,
+        hasProducts: !!result2.products?.length,
+        clarificationQuestion: result2.clarification?.question,
+      }),
+    );
+    console.log(
+      "[Turn 2] Stored context after:",
+      JSON.stringify(storedContext, null, 2),
+    );
 
     // KEY DIAGNOSTIC: After turn 2, should we get products or clarification?
     // If context retention works: category=Laptop + useCase=gaming + budget=30M → search products
@@ -152,7 +167,10 @@ describe("Multi-turn context retention — diagnostic", () => {
     const intent3 = routeIntent(msg3);
 
     console.log("\n[Turn 3] Intent:", JSON.stringify(intent3, null, 2));
-    console.log("[Turn 3] Context passed in:", JSON.stringify(storedContext, null, 2));
+    console.log(
+      "[Turn 3] Context passed in:",
+      JSON.stringify(storedContext, null, 2),
+    );
 
     const result3 = await handleIntent(intent3, sessionId, registry, {
       context: storedContext,
@@ -160,12 +178,18 @@ describe("Multi-turn context retention — diagnostic", () => {
       rawMessage: msg3,
     });
 
-    console.log("[Turn 3] Result:", JSON.stringify({
-      hasClarification: !!result3.clarification,
-      hasProducts: !!result3.products?.length,
-      clarificationQuestion: result3.clarification?.question,
-    }));
-    console.log("[Turn 3] Stored context after:", JSON.stringify(storedContext, null, 2));
+    console.log(
+      "[Turn 3] Result:",
+      JSON.stringify({
+        hasClarification: !!result3.clarification,
+        hasProducts: !!result3.products?.length,
+        clarificationQuestion: result3.clarification?.question,
+      }),
+    );
+    console.log(
+      "[Turn 3] Stored context after:",
+      JSON.stringify(storedContext, null, 2),
+    );
 
     // ── Assertions: what SHOULD happen ──
     // Turn 2 should have used stored category=Laptop + useCase=gaming + new budget=30M

@@ -2,10 +2,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { formatVnd } from "@/lib/format";
+import { formatVnd } from "@/infrastructues/format";
 import type { ConversationMessage, AgentAction } from "@/core/types/agent";
-import { getSessionId } from "@/lib/session";
-import { useCart } from "@/lib/useCart";
+import { getSessionId } from "@/infrastructues/session";
+import { useCart } from "@/infrastructues/useCart";
 
 const CHAT_IMAGE_UPLOAD_MAX_BYTES = 8 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);

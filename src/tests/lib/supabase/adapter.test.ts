@@ -78,7 +78,7 @@ describe("supabase adapter", () => {
 
   const getAdapter = async () => {
     const { createSupabaseCommerceAdapter } =
-      await import("@/lib/supabase/adapter");
+      await import("@/infrastructues/supabase/adapter");
     return createSupabaseCommerceAdapter(
       mockClient as unknown as SupabaseClient,
     );

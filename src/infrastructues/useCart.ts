@@ -11,8 +11,8 @@ import {
   updateCartQuantity,
   writeCart,
   type CartStateItem,
-} from "@/lib/cart";
-import { getSessionId } from "@/lib/session";
+} from "@/infrastructues/cart";
+import { getSessionId } from "@/infrastructues/session";
 
 export function useCart() {
   const cartSnapshot = useSyncExternalStore(
