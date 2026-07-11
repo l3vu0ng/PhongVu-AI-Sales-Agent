@@ -8,6 +8,19 @@ import type {
 } from "@/core/types";
 import { createAgentRuntime } from "@/server/agent/runtime";
 
+vi.mock("@/server/agent/image-search/visualSignalExtraction", () => ({
+  extractVisualSignals: vi.fn().mockResolvedValue({
+    category: "Laptop",
+    categoryConfidence: "high",
+    brand: "Asus",
+    brandConfidence: "high",
+    modelCode: "fa507nv",
+    visibleText: [],
+    tokens: ["asus", "tuf", "laptop", "fa507nv"],
+    uncertaintyReasons: [],
+  }),
+}));
+
 const product: Product = {
   id: "11111111-1111-4111-8111-111111111111",
   sku: "PV-LAP-001",

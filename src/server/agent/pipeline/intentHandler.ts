@@ -9,6 +9,7 @@ import {
   buildRecommendationQuery,
   mergeSessionPreferences,
   needsBudgetAndUseCase,
+  extractCustomerCriteria,
 } from "./customerCriteria";
 import {
   buildBudgetUseCaseQuestion,
@@ -114,6 +115,136 @@ export async function handleIntent(
       };
     }
 
+    if (visualResult.outcome === "category_fallback") {
+      const category = visualResult.category;
+      const criteria = extractCustomerCriteria(intent.query || "");
+      criteria.category = category;
+
+      if (visualResult.mergedSignals.brand && !criteria.preferredBrands) {
+        criteria.preferredBrands = [visualResult.mergedSignals.brand];
+      }
+
+      const mergedPreferences = mergeSessionPreferences(
+        options?.context?.preferences,
+        criteria,
+      );
+
+      if (needsBudgetAndUseCase(mergedPreferences, true)) {
+        await options?.commerce
+          ?.updateConversationContext(sessionId, {
+            preferences: { ...mergedPreferences, language: "en" },
+            pending: {
+              kind: "collect_budget_use_case",
+              askedAt: new Date().toISOString(),
+              missingFields: [
+                ...(mergedPreferences.budgetMax
+                  ? []
+                  : (["budgetMax"] as const)),
+                ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
+              ],
+              sourceIntent: "product_discovery",
+            },
+          })
+          .catch(() => undefined);
+
+        return {
+          clarification: {
+            question: buildBudgetUseCaseQuestion(mergedPreferences),
+          },
+          evidence: visualResult.evidence,
+        };
+      }
+
+      const recommendationQuery = buildRecommendationQuery({
+        rawQuery: intent.query || "",
+        preferences: mergedPreferences,
+      });
+
+      let rankedProducts: RankedProduct[] = [];
+      try {
+        rankedProducts = await executeTool<RankedProduct[]>(
+          registry,
+          "recommend_products",
+          {
+            query: recommendationQuery,
+            category: mergedPreferences.category,
+            preferredBrands: mergedPreferences.preferredBrands,
+            useCase: mergedPreferences.useCase,
+            priceMax: mergedPreferences.budgetMax,
+          },
+        );
+      } catch (error) {
+        console.error("Tool execution failed during visual fallback:", error);
+        return {
+          clarification: {
+            question: buildBudgetUseCaseQuestion(mergedPreferences),
+          },
+          evidence: visualResult.evidence,
+        };
+      }
+
+      if (!rankedProducts.length) {
+        const failureCount = nextFailureCount(options?.context);
+        await options?.commerce
+          ?.updateConversationContext(sessionId, {
+            preferences: { ...mergedPreferences, language: "en" },
+            pending: {
+              kind: "collect_budget_use_case",
+              askedAt: new Date().toISOString(),
+              missingFields: [
+                ...(mergedPreferences.budgetMax
+                  ? []
+                  : (["budgetMax"] as const)),
+                ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
+              ],
+              sourceIntent: "product_discovery",
+            },
+            failureCount,
+          })
+          .catch(() => undefined);
+
+        return {
+          clarification: {
+            question: buildNoMatchQuestion(mergedPreferences),
+          },
+          evidence: visualResult.evidence,
+        };
+      }
+
+      const selectedRankedProducts = rankedProducts.slice(0, 3);
+      const selectedProducts = selectedRankedProducts.map(
+        (item) => item.product,
+      );
+
+      const evidence = [
+        ...visualResult.evidence,
+        ...selectedProducts.map(productEvidence),
+        ...(
+          await executeTool<Evidence[]>(registry, "rag_knowledge_search", {
+            query: recommendationQuery,
+          })
+        ).slice(0, 3),
+      ];
+
+      await options?.commerce
+        ?.updateConversationContext(sessionId, {
+          preferences: { ...mergedPreferences, language: "en" },
+          pending: undefined,
+          failureCount: 0,
+          lastRecommendation: {
+            productIds: selectedProducts.map((product) => product.id),
+          },
+        })
+        .catch(() => undefined);
+
+      return {
+        products: selectedProducts,
+        rankedProducts: selectedRankedProducts,
+        evidence,
+        visualOutcome: "category_fallback",
+      };
+    }
+
     if (visualResult.outcome === "handoff") {
       const preferences = mergeSessionPreferences(
         options?.context?.preferences,
@@ -154,6 +285,7 @@ export async function handleIntent(
         reasonCodes: item.reasonCodes,
       })),
       evidence: visualResult.evidence,
+      visualOutcome: "matched",
     };
   }
 

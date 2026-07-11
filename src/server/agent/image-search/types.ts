@@ -51,11 +51,37 @@ export type VisualRankedProduct = {
   mismatchReasons: string[];
 };
 
+export type VisualProductSignals = {
+  category?: string;
+  categoryConfidence: "high" | "medium" | "low";
+  brand?: string;
+  brandConfidence?: "high" | "medium" | "low";
+  series?: string;
+  modelCode?: string;
+  visibleText: string[];
+  color?: string;
+  formFactor?: string;
+  productTypeDescription?: string;
+  tokens: string[];
+  uncertaintyReasons: string[];
+};
+
+export type AttachmentVisualAnalysis = {
+  stage: "vision_extraction" | "catalog_recall" | "category_fallback";
+  visionProvider: "openai";
+  visualSignals: VisualProductSignals;
+  mergedSignals: ExtractedProductSignals;
+  topScore?: number;
+  matchedProductIds: string[];
+  fallbackReason?: "weak_model_match" | "category_only" | "no_visual_signal";
+};
+
 export type ImageSearchTrace = {
   provider: string;
   attachmentId: string;
   confidence: "high" | "medium" | "low";
   matchedProductIds: string[];
+  fallbackReason?: "weak_model_match" | "category_only" | "no_visual_signal";
 };
 
 export type FindProductFromImageResult =
@@ -63,6 +89,14 @@ export type FindProductFromImageResult =
       outcome: "matched";
       confidence: "high" | "medium";
       rankedProducts: VisualRankedProduct[];
+      evidence: Evidence[];
+      trace: ImageSearchTrace;
+    }
+  | {
+      outcome: "category_fallback";
+      category: string;
+      visualSignals: VisualProductSignals;
+      mergedSignals: ExtractedProductSignals;
       evidence: Evidence[];
       trace: ImageSearchTrace;
     }

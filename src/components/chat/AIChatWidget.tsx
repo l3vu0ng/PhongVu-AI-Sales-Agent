@@ -84,10 +84,7 @@ export function AIChatWidget() {
     }
   };
 
-  const handleImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
+  const handleImageFile = (file: File) => {
     if (!ACCEPTED_IMAGE_TYPES.has(file.type)) {
       setPendingImage({
         file,
@@ -117,6 +114,29 @@ export function AIChatWidget() {
     });
   };
 
+  const handleImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    handleImageFile(file);
+  };
+
+  const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (item.type.indexOf("image") !== -1) {
+        const file = item.getAsFile();
+        if (file) {
+          handleImageFile(file);
+          event.preventDefault();
+          break;
+        }
+      }
+    }
+  };
+
   const uploadPendingImage = async (): Promise<string | undefined> => {
     if (!pendingImage) return undefined;
     if (pendingImage.uploadedAttachmentId) {
@@ -131,8 +151,15 @@ export function AIChatWidget() {
       method: "POST",
       body: formData,
     });
-    const data = await response.json();
-    if (!response.ok || !data.attachmentId) {
+
+    let data: { attachmentId?: string; error?: string } | null = null;
+    try {
+      data = await response.json();
+    } catch {
+      // Ignore JSON parsing errors
+    }
+
+    if (!response.ok || !data || !data.attachmentId) {
       const errorMessage =
         data?.error || "Image upload failed. Please try another file.";
       setPendingImage((current) =>
@@ -741,6 +768,7 @@ export function AIChatWidget() {
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          onPaste={handlePaste}
           disabled={isLoading}
           placeholder="Ask anything or upload a product image..."
           style={{

@@ -155,7 +155,11 @@ export function SuccessReceipt() {
 
       <Card padding={4}>
         <Stack direction="horizontal" gap={3} wrap="wrap">
-          <Button href="/products" label="Continue shopping" variant="primary" />
+          <Button
+            href="/products"
+            label="Continue shopping"
+            variant="primary"
+          />
           <Button href="/cart" label="Cart support" variant="secondary" />
         </Stack>
       </Card>

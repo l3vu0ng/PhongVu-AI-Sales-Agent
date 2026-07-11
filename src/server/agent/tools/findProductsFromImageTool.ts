@@ -1,8 +1,12 @@
 import type { Evidence } from "@/core/types";
 import type { CommerceAdapter } from "@/lib/supabase/adapter";
 import type { AgentTool } from "../toolRegistry";
-import { extractProductSignals } from "../image-search/signalExtraction";
+import {
+  extractProductSignals,
+  mergeSignals,
+} from "../image-search/signalExtraction";
 import { recallCatalogMatches } from "../image-search/catalogRecall";
+import { extractVisualSignals } from "../image-search/visualSignalExtraction";
 import type { FindProductFromImageResult } from "../image-search/types";
 
 type CommerceForImageSearch = Pick<
@@ -47,7 +51,7 @@ export function createFindProductsFromImageTool(params: {
           summary: "The uploaded image could not be found anymore.",
           evidence: [],
           trace: {
-            provider: "catalog_recall",
+            provider: "openai",
             attachmentId: args.attachmentId,
             confidence: "low",
             matchedProductIds: [],
@@ -60,20 +64,43 @@ export function createFindProductsFromImageTool(params: {
         status: "analyzing",
       });
 
-      const signals = extractProductSignals({
+      // 1. Extract visual signals using the OpenAI vision provider
+      const visualSignals = await extractVisualSignals({
+        attachment,
+        userQuery: args.query,
+      });
+
+      // 2. Extract text/filename signals
+      const textSignals = extractProductSignals({
         query: args.query,
         originalFileName: attachment.originalFileName,
       });
 
-      const hasStrongSignals =
+      // 3. Merge visual and text/filename signals
+      const { merged: signals, uncertaintyReasons } = mergeSignals({
+        textSignals,
+        visualSignals,
+      });
+
+      // 4. Check if we have any valid search signals
+      const hasAnySignals =
         Boolean(signals.modelCode || signals.brand || signals.category) ||
         signals.tokens.some((token) => token.length >= 3);
 
-      if (!hasStrongSignals) {
+      if (!hasAnySignals) {
+        const analysis: Record<string, unknown> = {
+          stage: "vision_extraction",
+          visionProvider: "openai",
+          visualSignals,
+          mergedSignals: signals,
+          matchedProductIds: [],
+          fallbackReason: "no_visual_signal",
+        };
+
         await params.commerce.markConversationAttachmentStatus({
           attachmentId: attachment.id,
           status: "no_match",
-          analysis: { signals, stage: "signal_extraction" },
+          analysis,
         });
 
         return {
@@ -84,18 +111,20 @@ export function createFindProductsFromImageTool(params: {
           evidence: [
             buildAttachmentEvidence(
               attachment.id,
-              "Image uploaded but no usable brand/model tokens were extracted.",
+              "Image uploaded but no usable brand/model/category signals were extracted.",
             ),
           ],
           trace: {
-            provider: "catalog_recall",
+            provider: "openai",
             attachmentId: attachment.id,
             confidence: "low",
             matchedProductIds: [],
+            fallbackReason: "no_visual_signal",
           },
         } satisfies FindProductFromImageResult;
       }
 
+      // 5. Retrieve matching products and score them
       const rankedProducts = await recallCatalogMatches({
         searchProducts: params.commerce.searchProducts,
         query: args.query,
@@ -103,75 +132,149 @@ export function createFindProductsFromImageTool(params: {
         signals,
       });
 
-      if (!rankedProducts.length || rankedProducts[0].score < 8) {
+      // 6. Apply confidence mapping and outcome policy
+      const hasMatchedProducts = rankedProducts.length > 0;
+      const topProductScore = hasMatchedProducts ? rankedProducts[0].score : 0;
+      const isExactMatch =
+        hasMatchedProducts &&
+        (topProductScore >= 14 ||
+          rankedProducts[0].reasonCodes.includes("model_match"));
+
+      if (isExactMatch) {
+        const topProducts = rankedProducts.slice(0, 3);
+        const confidence = topProducts[0].confidence;
+        const evidence: Evidence[] = [
+          buildAttachmentEvidence(
+            attachment.id,
+            `Signals: ${JSON.stringify({
+              brand: signals.brand,
+              category: signals.category,
+              modelCode: signals.modelCode,
+              tokens: signals.tokens,
+            })}`,
+          ),
+          ...topProducts.map((item) => ({
+            source: "products" as const,
+            sourceUrl: item.product.sourceUrl,
+            dataVersion: item.product.dataVersion,
+            lastUpdated: item.product.lastSeenAt,
+            confidence: item.product.confidence,
+            content: `${item.product.name} | score=${item.score} | reasons=${item.reasonCodes.join(",")}`,
+          })),
+        ];
+
+        const analysis: Record<string, unknown> = {
+          stage: "catalog_recall",
+          visionProvider: "openai",
+          visualSignals,
+          mergedSignals: signals,
+          topScore: topProductScore,
+          matchedProductIds: topProducts.map((item) => item.product.id),
+        };
+
         await params.commerce.markConversationAttachmentStatus({
           attachmentId: attachment.id,
-          status: "no_match",
-          analysis: { signals, stage: "catalog_recall" },
+          status: "matched",
+          analysis,
         });
 
         return {
-          outcome: "handoff",
-          reason: "no_visual_match",
-          summary:
-            "I could not confidently match this image to a product in the catalog.",
-          evidence: [
-            buildAttachmentEvidence(
-              attachment.id,
-              "Image analyzed but no catalog match passed the confidence threshold.",
-            ),
-          ],
+          outcome: "matched",
+          confidence,
+          rankedProducts: topProducts,
+          evidence,
           trace: {
-            provider: "catalog_recall",
+            provider: "openai",
             attachmentId: attachment.id,
-            confidence: "low",
-            matchedProductIds: [],
+            confidence,
+            matchedProductIds: topProducts.map((item) => item.product.id),
           },
         } satisfies FindProductFromImageResult;
       }
 
-      const topProducts = rankedProducts.slice(0, 3);
-      const confidence = topProducts[0].confidence;
-      const evidence: Evidence[] = [
-        buildAttachmentEvidence(
-          attachment.id,
-          `Signals: ${JSON.stringify({
-            brand: signals.brand,
-            category: signals.category,
-            modelCode: signals.modelCode,
-            tokens: signals.tokens,
-          })}`,
-        ),
-        ...topProducts.map((item) => ({
-          source: "products",
-          sourceUrl: item.product.sourceUrl,
-          dataVersion: item.product.dataVersion,
-          lastUpdated: item.product.lastSeenAt,
-          confidence: item.product.confidence,
-          content: `${item.product.name} | score=${item.score} | reasons=${item.reasonCodes.join(",")}`,
-        })),
-      ];
+      // 7. Check if we can do category fallback
+      const hasCategory = Boolean(signals.category);
+      const isCategoryConfidenceReliable =
+        visualSignals.categoryConfidence === "high" ||
+        visualSignals.categoryConfidence === "medium" ||
+        (!visualSignals.category && signals.category);
+
+      if (hasCategory && isCategoryConfidenceReliable) {
+        const analysis: Record<string, unknown> = {
+          stage: "category_fallback",
+          visionProvider: "openai",
+          visualSignals,
+          mergedSignals: signals,
+          topScore: topProductScore || undefined,
+          matchedProductIds: [],
+          fallbackReason: hasMatchedProducts
+            ? "weak_model_match"
+            : "category_only",
+        };
+
+        await params.commerce.markConversationAttachmentStatus({
+          attachmentId: attachment.id,
+          status: "no_match",
+          analysis,
+        });
+
+        return {
+          outcome: "category_fallback",
+          category: signals.category!,
+          visualSignals,
+          mergedSignals: signals,
+          evidence: [
+            buildAttachmentEvidence(
+              attachment.id,
+              `Visual category fallback to ${signals.category}. Reasons: ${uncertaintyReasons.join(", ")}`,
+            ),
+          ],
+          trace: {
+            provider: "openai",
+            attachmentId: attachment.id,
+            confidence: "low",
+            matchedProductIds: [],
+            fallbackReason: hasMatchedProducts
+              ? "weak_model_match"
+              : "category_only",
+          },
+        } satisfies FindProductFromImageResult;
+      }
+
+      // 8. Otherwise, require clarification
+      const analysis: Record<string, unknown> = {
+        stage: "vision_extraction",
+        visionProvider: "openai",
+        visualSignals,
+        mergedSignals: signals,
+        topScore: topProductScore || undefined,
+        matchedProductIds: [],
+        fallbackReason: "no_visual_signal",
+      };
 
       await params.commerce.markConversationAttachmentStatus({
         attachmentId: attachment.id,
-        status: "matched",
-        analysis: {
-          signals,
-          topScore: topProducts[0].score,
-          matchedProductIds: topProducts.map((item) => item.product.id),
-        },
+        status: "no_match",
+        analysis,
       });
 
       return {
-        outcome: "matched",
-        confidence,
-        rankedProducts: topProducts,
-        evidence,
+        outcome: "clarification",
+        question:
+          "I need one more hint to identify this image. Share brand, model, or product type.",
+        options: ["Laptop", "Phone", "Monitor"],
+        evidence: [
+          buildAttachmentEvidence(
+            attachment.id,
+            `Unclear category confidence: ${visualSignals.categoryConfidence}. Reasons: ${uncertaintyReasons.join(", ")}`,
+          ),
+        ],
         trace: {
-          provider: "catalog_recall",
+          provider: "openai",
           attachmentId: attachment.id,
-          confidence,
-          matchedProductIds: topProducts.map((item) => item.product.id),
+          confidence: "low",
+          matchedProductIds: [],
+          fallbackReason: "no_visual_signal",
         },
       } satisfies FindProductFromImageResult;
     },
