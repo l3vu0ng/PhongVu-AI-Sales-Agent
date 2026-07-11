@@ -750,6 +750,8 @@ export function AIChatWidget() {
             borderRadius: "20px",
             outline: "none",
             fontSize: "14px",
+            backgroundColor: "#ffffff",
+            color: "#333333",
           }}
         />
         <button

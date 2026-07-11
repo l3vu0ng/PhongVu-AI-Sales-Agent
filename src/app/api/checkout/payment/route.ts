@@ -1,6 +1,6 @@
 import type {
   CreateOrderItemInput,
-  MockPaymentMethod,
+  PaymentMethod,
   Product,
 } from "@/core/types";
 import {
@@ -9,11 +9,7 @@ import {
 } from "@/app/api/_utils";
 import { commerceAdapter } from "@/lib/supabase/adapter";
 
-const PAYMENT_METHODS: MockPaymentMethod[] = [
-  "mock_card",
-  "mock_bank_transfer",
-  "mock_cod",
-];
+const PAYMENT_METHODS: PaymentMethod[] = ["card", "bank_transfer", "cod"];
 
 type CheckoutPayload = {
   sessionId?: string;
@@ -29,7 +25,7 @@ type CheckoutPayload = {
     unitPrice?: number;
     productSnapshot?: Product;
   }>;
-  paymentMethod?: MockPaymentMethod;
+  paymentMethod?: PaymentMethod;
 };
 
 function validatePayload(
@@ -94,7 +90,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const status = payload.paymentMethod === "mock_cod" ? "pending" : "paid";
+    const status = payload.paymentMethod === "cod" ? "pending" : "paid";
     const order = await commerceAdapter.createOrder({
       sessionId: payload.sessionId as string,
       customerName: payload.customer?.name as string,
@@ -105,12 +101,12 @@ export async function POST(request: Request) {
       status,
     });
     await commerceAdapter.createOrderItems(order.id, validation.items);
-    const payment = await commerceAdapter.createMockPayment({
+    const payment = await commerceAdapter.createPayment({
       orderId: order.id,
-      provider: payload.paymentMethod as MockPaymentMethod,
+      provider: payload.paymentMethod as PaymentMethod,
       amount: validation.subtotal,
       status,
-      mockTransactionId: `MOCK-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+      transactionId: `PV-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
     });
     await commerceAdapter.recordEvent({
       sessionId: payload.sessionId as string,
@@ -127,13 +123,13 @@ export async function POST(request: Request) {
       paymentId: payment.id,
       status: payment.status,
       amount: payment.amount,
-      mockTransactionId: payment.mockTransactionId,
+      transactionId: payment.transactionId,
     });
   } catch (error) {
-    console.error("Mock payment API failed:", error);
+    console.error("Payment API failed:", error);
     if (isSupabaseConfigurationError(error)) {
       return supabaseConfigurationResponse();
     }
-    return Response.json({ error: "mock payment failed" }, { status: 500 });
+    return Response.json({ error: "payment failed" }, { status: 500 });
   }
 }

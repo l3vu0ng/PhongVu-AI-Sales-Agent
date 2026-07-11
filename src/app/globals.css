@@ -1,3 +1,7 @@
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/theme-neutral/theme.css";
+
 :root {
   --background: #f7f9fc;
   --surface: #ffffff;
@@ -1127,6 +1131,104 @@ img {
 .pv-btn-primary:hover {
   background-color: #0065ee;
   color: #fff;
+}
+
+.success-page {
+  display: grid;
+  gap: 18px;
+}
+
+.receipt-hero-top,
+.receipt-item-row,
+.receipt-grand-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.receipt-hero-copy {
+  display: grid;
+  gap: 8px;
+}
+
+.receipt-hero-copy :is(h1, p) {
+  display: block;
+  margin: 0;
+}
+
+.receipt-total-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, auto);
+  align-items: center;
+  gap: 24px;
+  padding: 16px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #e8f0ff, #fff6f7);
+}
+
+.receipt-total-band > div,
+.receipt-fact,
+.receipt-item-main {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.receipt-order-id {
+  word-break: break-word;
+}
+
+.receipt-total-amount {
+  justify-items: end;
+  text-align: right;
+}
+
+.receipt-total-amount .price-accent,
+.price-accent {
+  color: var(--red);
+  font-weight: 800;
+}
+
+.receipt-fact {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fbfdff;
+}
+
+.receipt-item-row {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.receipt-grand-total {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.astryx-toast {
+  max-width: min(420px, calc(100vw - 32px));
+  border: 1px solid rgb(255 255 255 / 0.16);
+  color: #ffffff;
+  background: #111827 !important;
+  box-shadow: 0 16px 44px rgb(17 24 39 / 0.24);
+}
+
+@media (max-width: 680px) {
+  .receipt-total-band,
+  .receipt-hero-top,
+  .receipt-item-row,
+  .receipt-grand-total {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .receipt-total-amount {
+    justify-items: start;
+    text-align: left;
+  }
 }
 
 .pv-section-title {

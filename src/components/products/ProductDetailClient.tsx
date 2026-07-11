@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import type { Product, Promotion } from "@/core/types";
 import { useCart } from "@/lib/useCart";
 import { ErrorState, SkeletonGrid } from "@/components/ui/StateViews";
-import { Reveal } from "@/components/motion/Reveal";
 import { PriceDisplay } from "./PriceDisplay";
 import { StockBadge } from "./StockBadge";
 import {
@@ -53,7 +52,7 @@ export function ProductDetailClient({ productId }: { productId: string }) {
   });
 
   return (
-    <Reveal
+    <section
       className="detail-layout pv-container"
       style={{
         display: "grid",
@@ -314,6 +313,6 @@ export function ProductDetailClient({ productId }: { productId: string }) {
           </p>
         </div>
       </section>
-    </Reveal>
+    </section>
   );
 }

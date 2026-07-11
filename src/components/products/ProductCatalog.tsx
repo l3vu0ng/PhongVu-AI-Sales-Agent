@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import type { Product } from "@/core/types";
 import { Button } from "@/components/ui/Button";
 import { ErrorState, SkeletonGrid } from "@/components/ui/StateViews";
-import { Reveal } from "@/components/motion/Reveal";
 import { ProductGrid } from "./ProductGrid";
 import { mapCategoryLabel } from "@/lib/textUtils";
 
@@ -127,7 +126,7 @@ export function ProductCatalog() {
         <ErrorState message={error} onRetry={() => router.refresh()} />
       ) : null}
       {!loading && !error && data ? (
-        <Reveal className="catalog-results">
+        <div className="catalog-results">
           {showingSuggestions ? (
             <div className="catalog-notice reveal-item">
               <strong>No exact matches found</strong>
@@ -135,7 +134,7 @@ export function ProductCatalog() {
             </div>
           ) : null}
           <ProductGrid products={visibleProducts} />
-        </Reveal>
+        </div>
       ) : null}
     </section>
   );
