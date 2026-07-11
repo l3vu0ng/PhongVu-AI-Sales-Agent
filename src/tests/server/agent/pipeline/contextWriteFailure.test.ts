@@ -3,7 +3,6 @@ import { handleIntent } from "@/server/agent/pipeline/intentHandler";
 import { routeIntent } from "@/server/agent/pipeline/intentRouter";
 import type { AgentSalesContext, Product } from "@/core/types";
 import type { AgentToolRegistry } from "@/server/agent/toolRegistry";
-import type { RankedProduct } from "@/server/recommendation/reranker";
 
 /**
  * Test: what happens when updateConversationContext silently fails?
@@ -38,7 +37,7 @@ function createMockRegistry(): AgentToolRegistry {
     recommend_products: {
       name: "recommend_products",
       description: "",
-      execute: vi.fn<any>().mockResolvedValue([
+      execute: vi.fn().mockResolvedValue([
         { product: mockProduct, score: 20, reasonCodes: ["budget_fit"] },
       ]),
     },
