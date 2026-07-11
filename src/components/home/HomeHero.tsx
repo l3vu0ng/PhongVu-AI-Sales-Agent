@@ -1,284 +1,96 @@
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import React from "react";
+import bigBanner1 from "@/assets/banner/bigbanner1.webp";
+import miniBanner1 from "@/assets/minibanner/banner1.gif";
+import miniBanner2 from "@/assets/minibanner/banner2.gif";
+import miniBanner3 from "@/assets/minibanner/banner3.webp";
+import miniBanner4 from "@/assets/minibanner/banner4.webp";
+import miniBanner5 from "@/assets/minibanner/banner5.webp";
+import miniBanner6 from "@/assets/minibanner/banner6.webp";
+
+const categories = [
+  ["Laptop", "/products?category=Laptop"],
+  ["Sản phẩm Apple", "/products?category=Sản phẩm Apple"],
+  ["Điện máy", "/products"],
+  ["Điện gia dụng", "/products"],
+  ["PC - Máy tính bàn", "/products?category=PC - Máy tính bàn"],
+  ["Màn hình máy tính", "/products?category=Màn hình máy tính"],
+  ["Linh kiện máy tính", "/products"],
+  ["Phụ kiện máy tính", "/products?category=Phụ kiện"],
+  ["Gaming Gear", "/products?category=Gaming Gear"],
+  ["Điện thoại, Tablet, Phụ kiện", "/products"],
+  ["Thiết bị âm thanh", "/products?category=Thiết bị âm thanh"],
+  ["Thiết bị văn phòng", "/products?category=Thiết bị văn phòng"],
+  ["Giải pháp doanh nghiệp", "/products"],
+] as const;
+
+const miniBanners: Array<{
+  image: StaticImageData;
+  alt: string;
+  className?: string;
+}> = [
+  { image: miniBanner1, alt: "Build PC promotion" },
+  { image: miniBanner2, alt: "Gaming laptop promotion" },
+  { image: miniBanner3, alt: "iPhone promotion" },
+  { image: miniBanner4, alt: "Monitor promotion" },
+  { image: miniBanner5, alt: "Education promotion", className: "side" },
+  { image: miniBanner6, alt: "Monthly promotion", className: "side" },
+];
+
+function BannerImage({
+  image,
+  alt,
+  priority = false,
+}: {
+  image: StaticImageData;
+  alt: string;
+  priority?: boolean;
+}) {
+  return (
+    <Image
+      src={image}
+      alt={alt}
+      fill
+      sizes="(max-width: 900px) 100vw, 760px"
+      priority={priority}
+      unoptimized={image.src.endsWith(".gif")}
+    />
+  );
+}
 
 export function HomeHero() {
   return (
-    <section
-      className="pv-container"
-      style={{ display: "flex", gap: "12px", margin: "16px auto" }}
-    >
-      <aside
-        style={{
-          width: "220px",
-          backgroundColor: "#fff",
-          borderRadius: "8px",
-          padding: "12px",
-          boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-        }}
-      >
-        <ul
-          style={{
-            listStyle: "none",
-            padding: 0,
-            margin: 0,
-            fontSize: "14px",
-            lineHeight: 2.5,
-            fontWeight: 500,
-          }}
-        >
-          <li>
-            <Link
-              href="/products?category=Laptop"
-              className="nav-link"
-              style={{
-                textDecoration: "none",
-                color: "#333",
-                display: "block",
-              }}
-            >
-              💻 Laptop
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/products?category=Màn hình máy tính"
-              className="nav-link"
-              style={{
-                textDecoration: "none",
-                color: "#333",
-                display: "block",
-              }}
-            >
-              🖥️ Monitors
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/products?category=PC - Máy tính bàn"
-              className="nav-link"
-              style={{
-                textDecoration: "none",
-                color: "#333",
-                display: "block",
-              }}
-            >
-              🖧 Desktop PCs
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/products?category=Sản phẩm Apple"
-              className="nav-link"
-              style={{
-                textDecoration: "none",
-                color: "#333",
-                display: "block",
-              }}
-            >
-              🍎 Apple Devices
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/products?category=Phụ kiện"
-              className="nav-link"
-              style={{
-                textDecoration: "none",
-                color: "#333",
-                display: "block",
-              }}
-            >
-              🎧 Accessories
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/products?category=Gaming Gear"
-              className="nav-link"
-              style={{
-                textDecoration: "none",
-                color: "#333",
-                display: "block",
-              }}
-            >
-              🎮 Gaming Gear
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/products?category=Thiết bị âm thanh"
-              className="nav-link"
-              style={{
-                textDecoration: "none",
-                color: "#333",
-                display: "block",
-              }}
-            >
-              🔊 Audio Gear
-            </Link>
-          </li>
-        </ul>
+    <section className="pv-home-hero pv-container">
+      <aside className="pv-home-menu" aria-label="Product categories">
+        {categories.map(([label, href]) => (
+          <Link href={href} key={label}>
+            <span aria-hidden="true" />
+            {label}
+          </Link>
+        ))}
       </aside>
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          gap: "12px",
-        }}
-      >
-        <div style={{ display: "flex", gap: "12px", height: "300px" }}>
-          <div
-            style={{
-              flex: 2,
-              backgroundColor: "#0065EE",
-              borderRadius: "8px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "white",
-              fontSize: "24px",
-              fontWeight: "bold",
-              overflow: "hidden",
-              position: "relative",
-            }}
-          >
-            <div
-              style={{
-                position: "absolute",
-                top: "20px",
-                left: "20px",
-                fontSize: "32px",
-                textShadow: "0 2px 4px rgba(0,0,0,0.3)",
-              }}
-            >
-              WEEKEND FLASH SALE
-            </div>
-            <div
-              style={{
-                position: "absolute",
-                bottom: "20px",
-                right: "20px",
-                fontSize: "16px",
-                backgroundColor: "#ff3b30",
-                padding: "8px 16px",
-                borderRadius: "20px",
-              }}
-            >
-              From VND 9,990,000
-            </div>
-          </div>
-          <div
-            style={{
-              flex: 1,
-              display: "flex",
-              flexDirection: "column",
-              gap: "12px",
-            }}
-          >
-            <div
-              style={{
-                flex: 1,
-                backgroundColor: "#0055c4",
-                borderRadius: "8px",
-                color: "white",
-                padding: "16px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: "bold",
-              }}
-            >
-              Gaming laptops up to 10% off
-            </div>
-            <div
-              style={{
-                flex: 1,
-                backgroundColor: "#0055c4",
-                borderRadius: "8px",
-                color: "white",
-                padding: "16px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: "bold",
-              }}
-            >
-              PC bundles with bonus gear
-            </div>
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: "12px", height: "120px" }}>
-          <div
-            style={{
-              flex: 1,
-              backgroundColor: "#fff",
-              borderRadius: "8px",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "12px",
-              textAlign: "center",
-              fontSize: "14px",
-              fontWeight: 500,
-            }}
-          >
-            100% genuine warranty coverage
-          </div>
-          <div
-            style={{
-              flex: 1,
-              backgroundColor: "#fff",
-              borderRadius: "8px",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "12px",
-              textAlign: "center",
-              fontSize: "14px",
-              fontWeight: 500,
-            }}
-          >
-            Fast 2-hour delivery
-          </div>
-          <div
-            style={{
-              flex: 1,
-              backgroundColor: "#fff",
-              borderRadius: "8px",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "12px",
-              textAlign: "center",
-              fontSize: "14px",
-              fontWeight: 500,
-            }}
-          >
-            0% installment plans
-          </div>
-          <div
-            style={{
-              flex: 1,
-              backgroundColor: "#fff",
-              borderRadius: "8px",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "12px",
-              textAlign: "center",
-              fontSize: "14px",
-              fontWeight: 500,
-            }}
-          >
-            15-day easy returns
-          </div>
+
+      <div className="pv-home-banner-grid">
+        <Link href="/products" className="pv-main-banner">
+          <BannerImage image={bigBanner1} alt="Main PhongVu promotion" priority />
+        </Link>
+
+        <div className="pv-mini-banner-row">
+          {miniBanners.slice(0, 4).map((banner) => (
+            <Link href="/products" className="pv-mini-banner" key={banner.alt}>
+              <BannerImage image={banner.image} alt={banner.alt} />
+            </Link>
+          ))}
         </div>
       </div>
+
+      <aside className="pv-side-banner-stack" aria-label="Current promotions">
+        {miniBanners.slice(4).map((banner) => (
+          <Link href="/products" className="pv-side-banner" key={banner.alt}>
+            <BannerImage image={banner.image} alt={banner.alt} />
+          </Link>
+        ))}
+      </aside>
     </section>
   );
 }

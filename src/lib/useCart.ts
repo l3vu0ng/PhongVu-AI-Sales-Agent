@@ -64,6 +64,18 @@ export function useCart() {
 
   const addProduct = useCallback((product: Product, quantity = 1) => {
     addCartItem(product, quantity);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("phongvu-cart-added", {
+          detail: {
+            productId: product.id,
+            productImageUrl: product.imageUrls?.[0],
+            productName: product.name,
+            quantity: Math.max(1, Math.trunc(quantity)),
+          },
+        }),
+      );
+    }
   }, []);
 
   const setQuantity = useCallback((productId: string, quantity: number) => {

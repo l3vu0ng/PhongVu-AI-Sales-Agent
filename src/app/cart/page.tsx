@@ -6,9 +6,7 @@ export default function CartPage() {
     <StoreShell>
       <main className="page-shell">
         <div className="page-heading">
-          <span className="eyebrow">Cart</span>
           <h1>Your cart</h1>
-          <p>Review quantities and totals before moving to checkout.</p>
         </div>
         <CartView />
       </main>
