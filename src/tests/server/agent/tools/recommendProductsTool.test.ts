@@ -53,7 +53,7 @@ describe("recommend_products tool", () => {
     };
     const tool = createRecommendProductsTool({ commerce });
 
-    const result = await tool.execute({
+    const result = (await tool.execute({
       query: "laptop train model local ai",
       category: "Laptop",
       priceMax: 25_000_000,
@@ -72,7 +72,7 @@ describe("recommend_products tool", () => {
         softKeywords: [],
         matchedRuleIds: [],
       },
-    }) as RankedProduct[];
+    })) as RankedProduct[];
 
     expect(result[0].reasonCodes).toEqual(
       expect.arrayContaining(["ram_fit", "storage_fit", "gpu_fit", "vram_fit"]),

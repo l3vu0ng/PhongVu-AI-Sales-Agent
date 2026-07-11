@@ -50,11 +50,17 @@ function maxParsedGbFromText(text: string): number | undefined {
 function getSpecText(product: Product, keys: string[]): string {
   return keys
     .map((key) => product.specs[key])
-    .filter((value): value is string | number => typeof value === "string" || typeof value === "number")
+    .filter(
+      (value): value is string | number =>
+        typeof value === "string" || typeof value === "number",
+    )
     .join(" ");
 }
 
-function getRamGb(product: Product, searchableText: string): number | undefined {
+function getRamGb(
+  product: Product,
+  searchableText: string,
+): number | undefined {
   const fromSpecs =
     parseGbValue(product.specs.ram) ??
     parseGbValue(product.specs.memory) ??
@@ -65,7 +71,10 @@ function getRamGb(product: Product, searchableText: string): number | undefined 
   return fromText?.[1] ? Number(fromText[1]) : undefined;
 }
 
-function getStorageGb(product: Product, searchableText: string): number | undefined {
+function getStorageGb(
+  product: Product,
+  searchableText: string,
+): number | undefined {
   return (
     parseGbValue(product.specs.storage) ??
     parseGbValue(product.specs.ssd) ??
@@ -85,9 +94,14 @@ function hasDedicatedGpu(product: Product, searchableText: string): boolean {
   return /\b(rtx|gtx|radeon|rx|arc|quadro|nvidia)\b/.test(gpuText);
 }
 
-function getGpuVramGb(product: Product, searchableText: string): number | undefined {
+function getGpuVramGb(
+  product: Product,
+  searchableText: string,
+): number | undefined {
   const gpuText = getGpuText(product, searchableText);
-  const explicit = gpuText.match(/\b(?:vram|gpu|card|rtx\s*\d{4}|gtx\s*\d{4}|rx\s*\d{4})\s*(?:\w+\s*)?(\d{1,2})\s*gb\b/);
+  const explicit = gpuText.match(
+    /\b(?:vram|gpu|card|rtx\s*\d{4}|gtx\s*\d{4}|rx\s*\d{4})\s*(?:\w+\s*)?(\d{1,2})\s*gb\b/,
+  );
   if (explicit?.[1]) return Number(explicit[1]);
   if (/\brtx\s*(40|30)\d{2}\b/.test(gpuText)) {
     const gb = gpuText.match(/\b(\d{1,2})\s*gb\b/);
@@ -96,14 +110,21 @@ function getGpuVramGb(product: Product, searchableText: string): number | undefi
   return undefined;
 }
 
-function useCaseMatches(searchableText: string, useCase: string): boolean {
+function productUseCaseMatches(
+  searchableText: string,
+  useCase: string,
+): boolean {
   const normalizedUseCase = normalizeSearchText(useCase).replace(/_/g, " ");
   if (searchableText.includes(normalizedUseCase)) return true;
   if (useCase === "ai_local") {
-    return /\b(local ai|train model|cuda|local llm|ollama|pytorch)\b/.test(searchableText);
+    return /\b(local ai|train model|cuda|local llm|ollama|pytorch)\b/.test(
+      searchableText,
+    );
   }
   if (useCase === "web_development") {
-    return /\b(code web|web development|frontend|backend|nextjs|reactjs|nodejs)\b/.test(searchableText);
+    return /\b(code web|web development|frontend|backend|nextjs|reactjs|nodejs)\b/.test(
+      searchableText,
+    );
   }
   if (useCase === "programming") {
     return /\b(coding|programming|developer|lap trinh)\b/.test(searchableText);
@@ -133,7 +154,7 @@ export function rankProducts(
       }
 
       for (const useCase of criteria?.useCases ?? []) {
-        if (useCaseMatches(searchableText, useCase)) {
+        if (productUseCaseMatches(searchableText, useCase)) {
           if (!reasonCodes.includes("use_case_fit")) {
             reasonCodes.push("use_case_fit");
           }
@@ -246,12 +267,18 @@ export function rankProducts(
           }
         }
 
-        if (criteria.portabilityPreferred && /\b(light|thin|portable|nhe|mong)\b/.test(searchableText)) {
+        if (
+          criteria.portabilityPreferred &&
+          /\b(light|thin|portable|nhe|mong)\b/.test(searchableText)
+        ) {
           reasonCodes.push("portable_fit");
           score += 1.5;
         }
 
-        if (criteria.batteryPreferred && /\b(battery|pin|long battery)\b/.test(searchableText)) {
+        if (
+          criteria.batteryPreferred &&
+          /\b(battery|pin|long battery)\b/.test(searchableText)
+        ) {
           reasonCodes.push("battery_fit");
           score += 1;
         }

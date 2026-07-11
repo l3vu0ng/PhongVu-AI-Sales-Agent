@@ -19,12 +19,12 @@ describe("routeChatIntent", () => {
       type: "product_discovery",
       priceMax: 20000000,
     });
-    expect(intent.type === "product_discovery" ? intent.useCase : undefined).toEqual(
-      expect.stringContaining("coding"),
-    );
-    expect(intent.type === "product_discovery" ? intent.useCase : undefined).toEqual(
-      expect.stringContaining("study"),
-    );
+    expect(
+      intent.type === "product_discovery" ? intent.useCase : undefined,
+    ).toEqual(expect.stringContaining("coding"));
+    expect(
+      intent.type === "product_discovery" ? intent.useCase : undefined,
+    ).toEqual(expect.stringContaining("study"));
   });
 
   it("extracts all slots from a complete English laptop request", () => {
@@ -36,12 +36,12 @@ describe("routeChatIntent", () => {
       category: "Laptop",
       priceMax: 20000000,
     });
-    expect(intent.type === "product_discovery" ? intent.useCase : undefined).toEqual(
-      expect.stringContaining("coding"),
-    );
-    expect(intent.type === "product_discovery" ? intent.useCase : undefined).toEqual(
-      expect.stringContaining("study"),
-    );
+    expect(
+      intent.type === "product_discovery" ? intent.useCase : undefined,
+    ).toEqual(expect.stringContaining("coding"));
+    expect(
+      intent.type === "product_discovery" ? intent.useCase : undefined,
+    ).toEqual(expect.stringContaining("study"));
   });
 
   it("extracts plural product categories from comparison requests", () => {

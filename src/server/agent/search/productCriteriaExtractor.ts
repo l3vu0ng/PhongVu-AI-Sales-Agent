@@ -1,5 +1,8 @@
 import { normalizeSearchText } from "./searchTextNormalizer";
-import type { ProductSearchCriteria, ProductUseCase } from "./productSearchCriteria";
+import type {
+  ProductSearchCriteria,
+  ProductUseCase,
+} from "./productSearchCriteria";
 
 type IntentRule = {
   id: string;
@@ -43,7 +46,8 @@ const USE_CASE_RULES: IntentRule[] = [
   },
   {
     id: "use_case.study",
-    pattern: /\b(study|hoc tap|di hoc|hoc sinh|sinh vien|student|learning|hoc)\b/,
+    pattern:
+      /\b(study|hoc tap|di hoc|hoc sinh|sinh vien|student|learning|hoc)\b/,
     apply: {
       useCases: ["study"],
       ramMinGb: 16,
@@ -53,22 +57,29 @@ const USE_CASE_RULES: IntentRule[] = [
   },
   {
     id: "use_case.programming",
-    pattern: /\b(lap trinh|coding|programming|developer|vscode|android studio)\b/,
+    pattern:
+      /\b(lap trinh|coding|programming|developer|vscode|android studio)\b/,
     apply: { useCases: ["programming"], ramMinGb: 16, ramPreferredGb: 32 },
   },
   {
     id: "use_case.web_development",
-    pattern: /\b(code web|web dev|web developer|fullstack|frontend|backend|nextjs|reactjs|nodejs|typescript|javascript)\b/,
+    pattern:
+      /\b(code web|web dev|web developer|fullstack|frontend|backend|nextjs|reactjs|nodejs|typescript|javascript)\b/,
     apply: { useCases: ["web_development"], ramMinGb: 16, ramPreferredGb: 32 },
   },
   {
     id: "use_case.ai_cloud_development",
     pattern: /\b(ai agent|openai api|llm api|rag|chatbot|langchain)\b/,
-    apply: { useCases: ["ai_cloud_development"], ramMinGb: 16, ramPreferredGb: 32 },
+    apply: {
+      useCases: ["ai_cloud_development"],
+      ramMinGb: 16,
+      ramPreferredGb: 32,
+    },
   },
   {
     id: "use_case.ai_local",
-    pattern: /\b(train model|training model|huan luyen mo hinh|chay model local|local llm|llm local|fine tune|finetune|cuda|pytorch cuda|tensorflow gpu|ollama|lm studio|comfyui)\b/,
+    pattern:
+      /\b(train model|training model|huan luyen mo hinh|chay model local|local llm|llm local|fine tune|finetune|cuda|pytorch cuda|tensorflow gpu|ollama|lm studio|comfyui)\b/,
     apply: {
       useCases: ["ai_local"],
       ramMinGb: 32,
@@ -89,7 +100,8 @@ const USE_CASE_RULES: IntentRule[] = [
   },
   {
     id: "use_case.esports",
-    pattern: /\b(esport|esports|valorant|league of legends|lien minh|lol|cs2|dota 2|pubg)\b/,
+    pattern:
+      /\b(esport|esports|valorant|league of legends|lien minh|lol|cs2|dota 2|pubg)\b/,
     apply: {
       useCases: ["esports"],
       dedicatedGpuPreferred: true,
@@ -98,7 +110,8 @@ const USE_CASE_RULES: IntentRule[] = [
   },
   {
     id: "use_case.graphic_design",
-    pattern: /\b(thiet ke do hoa|graphic design|designer|photoshop|illustrator|figma)\b/,
+    pattern:
+      /\b(thiet ke do hoa|graphic design|designer|photoshop|illustrator|figma)\b/,
     apply: {
       useCases: ["graphic_design"],
       ramMinGb: 16,
@@ -118,7 +131,8 @@ const USE_CASE_RULES: IntentRule[] = [
   },
   {
     id: "use_case.data_science",
-    pattern: /\b(data science|tensorflow|pytorch|jupyter|scikit learn|machine learning|deep learning)\b/,
+    pattern:
+      /\b(data science|tensorflow|pytorch|jupyter|scikit learn|machine learning|deep learning)\b/,
     apply: { useCases: ["data_science"], ramMinGb: 32, storageMinGb: 1000 },
   },
   {
@@ -129,7 +143,11 @@ const USE_CASE_RULES: IntentRule[] = [
   {
     id: "use_case.portable",
     pattern: /\b(nhe|mong nhe|sieu nhe|de mang|de di chuyen|di chuyen)\b/,
-    apply: { useCases: ["portable"], portabilityPreferred: true, batteryPreferred: true },
+    apply: {
+      useCases: ["portable"],
+      portabilityPreferred: true,
+      batteryPreferred: true,
+    },
   },
   {
     id: "use_case.basic",
@@ -141,15 +159,20 @@ const USE_CASE_RULES: IntentRule[] = [
 const BRAND_RULES: Array<{ brand: string; pattern: RegExp }> = [
   { brand: "Apple", pattern: /\b(apple|macbook|mac book)\b/ },
   { brand: "ASUS", pattern: /\b(asus|rog|tuf|zenbook|vivobook|proart)\b/ },
-  { brand: "Dell", pattern: /\b(dell|xps|inspiron|latitude|precision|alienware)\b/ },
+  {
+    brand: "Dell",
+    pattern: /\b(dell|xps|inspiron|latitude|precision|alienware)\b/,
+  },
   { brand: "HP", pattern: /\b(hp|pavilion|envy|spectre|omen|victus)\b/ },
   { brand: "Lenovo", pattern: /\b(lenovo|thinkpad|ideapad|legion|loq|yoga)\b/ },
   { brand: "Acer", pattern: /\b(acer|aspire|nitro|predator|swift)\b/ },
   { brand: "MSI", pattern: /\b(msi|katana|cyborg|prestige|creator)\b/ },
 ];
 
-const OCCASIONAL_PATTERN = /\b(thinh thoang|lau lau|thi thoang|it khi|game nhe|choi nhe|khong choi nhieu)\b/;
-const PRIMARY_PATTERN = /\b(chu yeu|muc dich chinh|uu tien nhat|quan trong nhat|dung chinh de)\b/;
+const OCCASIONAL_PATTERN =
+  /\b(thinh thoang|lau lau|thi thoang|it khi|game nhe|choi nhe|khong choi nhieu)\b/;
+const PRIMARY_PATTERN =
+  /\b(chu yeu|muc dich chinh|uu tien nhat|quan trong nhat|dung chinh de)\b/;
 
 function maxNumber(current: number | undefined, incoming: number | undefined) {
   if (incoming === undefined) return current;
@@ -169,9 +192,15 @@ function mergeCriteria(
     ...target,
     ...incoming,
     useCases: mergeUnique(target.useCases, incoming.useCases),
-    preferredBrands: mergeUnique(target.preferredBrands, incoming.preferredBrands),
+    preferredBrands: mergeUnique(
+      target.preferredBrands,
+      incoming.preferredBrands,
+    ),
     rejectedBrands: mergeUnique(target.rejectedBrands, incoming.rejectedBrands),
-    excludedFeatures: mergeUnique(target.excludedFeatures, incoming.excludedFeatures),
+    excludedFeatures: mergeUnique(
+      target.excludedFeatures,
+      incoming.excludedFeatures,
+    ),
     softKeywords: mergeUnique(target.softKeywords, incoming.softKeywords),
     matchedRuleIds: target.matchedRuleIds,
     ramMinGb: maxNumber(target.ramMinGb, incoming.ramMinGb),
@@ -182,20 +211,32 @@ function mergeCriteria(
     dedicatedGpuRequired:
       target.dedicatedGpuRequired || incoming.dedicatedGpuRequired || undefined,
     dedicatedGpuPreferred:
-      target.dedicatedGpuPreferred || incoming.dedicatedGpuPreferred || undefined,
+      target.dedicatedGpuPreferred ||
+      incoming.dedicatedGpuPreferred ||
+      undefined,
     portabilityPreferred:
       target.portabilityPreferred || incoming.portabilityPreferred || undefined,
-    batteryPreferred: target.batteryPreferred || incoming.batteryPreferred || undefined,
-    quietPreferred: target.quietPreferred || incoming.quietPreferred || undefined,
+    batteryPreferred:
+      target.batteryPreferred || incoming.batteryPreferred || undefined,
+    quietPreferred:
+      target.quietPreferred || incoming.quietPreferred || undefined,
     colorAccuratePreferred:
-      target.colorAccuratePreferred || incoming.colorAccuratePreferred || undefined,
+      target.colorAccuratePreferred ||
+      incoming.colorAccuratePreferred ||
+      undefined,
     numericKeypadPreferred:
-      target.numericKeypadPreferred || incoming.numericKeypadPreferred || undefined,
+      target.numericKeypadPreferred ||
+      incoming.numericKeypadPreferred ||
+      undefined,
   };
 }
 
-function extractBudget(text: string): Pick<ProductSearchCriteria, "priceMin" | "priceMax"> {
-  const range = text.match(/\b(?:khoang|tam)?\s*(\d+(?:[.,]\d+)?)\s*[-/]\s*(\d+(?:[.,]\d+)?)\s*(trieu|m|million|mil|tr)\b/);
+function extractBudget(
+  text: string,
+): Pick<ProductSearchCriteria, "priceMin" | "priceMax"> {
+  const range = text.match(
+    /\b(?:khoang|tam)?\s*(\d+(?:[.,]\d+)?)\s*[-/]\s*(\d+(?:[.,]\d+)?)\s*(trieu|m|million|mil|tr)\b/,
+  );
   if (range?.[1] && range[2]) {
     return {
       priceMin: Math.round(Number(range[1].replace(",", ".")) * 1_000_000),
@@ -203,14 +244,18 @@ function extractBudget(text: string): Pick<ProductSearchCriteria, "priceMin" | "
     };
   }
 
-  const million = text.match(/\b(?:duoi|toi da|max|budget|ngan sach|under|below|tam|khoang)?\s*(\d+(?:[.,]\d+)?)\s*(trieu|m|million|mil|tr)\b/);
+  const million = text.match(
+    /\b(?:duoi|toi da|max|budget|ngan sach|under|below|tam|khoang)?\s*(\d+(?:[.,]\d+)?)\s*(trieu|m|million|mil|tr)\b/,
+  );
   if (million?.[1]) {
     return {
       priceMax: Math.round(Number(million[1].replace(",", ".")) * 1_000_000),
     };
   }
 
-  const raw = text.match(/\b(?:duoi|toi da|max|budget|under|below)?\s*(\d{7,})\b/);
+  const raw = text.match(
+    /\b(?:duoi|toi da|max|budget|under|below)?\s*(\d{7,})\b/,
+  );
   return raw?.[1] ? { priceMax: Number(raw[1]) } : {};
 }
 
@@ -246,10 +291,13 @@ function extractExplicitSpecs(text: string): Partial<ProductSearchCriteria> {
   const ram = text.match(/\b(?:ram\s*)?(\d{1,3})\s*gb\s*(?:ram)?\b/);
   if (ram?.[1]) specs.ramMinGb = Number(ram[1]);
 
-  const storage = text.match(/\b(\d+(?:[.,]\d+)?)\s*(tb|gb)\s*(?:ssd|nvme|storage|bo nho)?\b/);
+  const storage = text.match(
+    /\b(\d+(?:[.,]\d+)?)\s*(tb|gb)\s*(?:ssd|nvme|storage|bo nho)?\b/,
+  );
   if (storage?.[1] && storage[2]) {
     const amount = Number(storage[1].replace(",", "."));
-    specs.storageMinGb = storage[2] === "tb" ? Math.round(amount * 1000) : amount;
+    specs.storageMinGb =
+      storage[2] === "tb" ? Math.round(amount * 1000) : amount;
   }
 
   const vram = text.match(/\b(?:vram|gpu|card)\s*(\d{1,2})\s*gb\b/);
@@ -267,13 +315,18 @@ function extractExplicitSpecs(text: string): Partial<ProductSearchCriteria> {
   else if (/\b(2k|qhd|1440p)\b/.test(text)) specs.resolutionMin = "qhd";
   else if (/\b(fhd|full hd|1080p)\b/.test(text)) specs.resolutionMin = "fhd";
 
-  const weight = text.match(/\b(?:duoi|khong qua|toi da|max|nhe hon)\s*(\d(?:[.,]\d{1,2})?)\s*kg\b/);
+  const weight = text.match(
+    /\b(?:duoi|khong qua|toi da|max|nhe hon)\s*(\d(?:[.,]\d{1,2})?)\s*kg\b/,
+  );
   if (weight?.[1]) specs.weightMaxKg = Number(weight[1].replace(",", "."));
 
   return specs;
 }
 
-function applyMatchedRules(criteria: ProductSearchCriteria, rules: IntentRule[]) {
+function applyMatchedRules(
+  criteria: ProductSearchCriteria,
+  rules: IntentRule[],
+) {
   return rules.reduce((next, rule) => {
     if (!rule.pattern.test(criteria.normalizedQuery)) return next;
     const merged = mergeCriteria(next, rule.apply);
@@ -282,7 +335,9 @@ function applyMatchedRules(criteria: ProductSearchCriteria, rules: IntentRule[])
   }, criteria);
 }
 
-export function extractProductSearchCriteria(rawQuery: string): ProductSearchCriteria {
+export function extractProductSearchCriteria(
+  rawQuery: string,
+): ProductSearchCriteria {
   const normalizedQuery = normalizeSearchText(rawQuery);
   let criteria: ProductSearchCriteria = {
     rawQuery,
@@ -291,7 +346,9 @@ export function extractProductSearchCriteria(rawQuery: string): ProductSearchCri
     preferredBrands: [],
     rejectedBrands: [],
     excludedFeatures: [],
-    softKeywords: normalizedQuery ? normalizedQuery.split(" ").slice(0, 12) : [],
+    softKeywords: normalizedQuery
+      ? normalizedQuery.split(" ").slice(0, 12)
+      : [],
     matchedRuleIds: [],
   };
 

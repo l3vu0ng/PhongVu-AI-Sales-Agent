@@ -18,9 +18,15 @@ const mockProducts: Product[] = Array.from({ length: 7 }, (_, i) => ({
   brand: "MockBrand",
   priceOriginal: 10000000,
   priceSale: 9000000,
+  installmentAvailable: false,
   stockStatus: "in_stock",
   imageUrls: ["/image.jpg"],
   specs: {},
+  dataVersion: "test",
+  lastSeenAt: new Date("2026-07-11T00:00:00.000Z"),
+  confidence: 1,
+  createdAt: new Date("2026-07-11T00:00:00.000Z"),
+  updatedAt: new Date("2026-07-11T00:00:00.000Z"),
 }));
 
 describe("ProductSlider", () => {

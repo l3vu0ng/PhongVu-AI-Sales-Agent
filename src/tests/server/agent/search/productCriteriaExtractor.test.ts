@@ -31,7 +31,9 @@ describe("extractProductSearchCriteria", () => {
 
     expect(criteria.preferredBrands).toEqual(["ASUS"]);
     expect(criteria.rejectedBrands).toEqual(["Apple"]);
-    expect(criteria.useCases).toEqual(expect.arrayContaining(["web_development"]));
+    expect(criteria.useCases).toEqual(
+      expect.arrayContaining(["web_development"]),
+    );
     expect(criteria.priceMax).toBe(25_000_000);
     expect(criteria.preferredBrands).not.toContain("Apple");
   });
@@ -41,7 +43,9 @@ describe("extractProductSearchCriteria", () => {
       "Chủ yếu học tập, thỉnh thoảng chơi Valorant",
     );
 
-    expect(criteria.useCases).toEqual(expect.arrayContaining(["study", "esports"]));
+    expect(criteria.useCases).toEqual(
+      expect.arrayContaining(["study", "esports"]),
+    );
     expect(criteria.intentStrength).toBe("occasional");
     expect(criteria.dedicatedGpuPreferred).toBe(true);
     expect(criteria.dedicatedGpuRequired).toBeUndefined();

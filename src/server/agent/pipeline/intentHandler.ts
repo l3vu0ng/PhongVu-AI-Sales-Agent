@@ -179,13 +179,13 @@ export async function handleIntent(
           {
             query: recommendationQuery,
             category: mergedPreferences.category,
-          preferredBrands: mergedPreferences.preferredBrands,
-          rejectedBrands: mergedPreferences.rejectedBrands,
-          useCase: mergedPreferences.useCase,
-          priceMax: mergedPreferences.budgetMax,
-          criteria: criteria.searchCriteria,
-        },
-      );
+            preferredBrands: mergedPreferences.preferredBrands,
+            rejectedBrands: mergedPreferences.rejectedBrands,
+            useCase: mergedPreferences.useCase,
+            priceMax: mergedPreferences.budgetMax,
+            criteria: criteria.searchCriteria,
+          },
+        );
       } catch (error) {
         console.error("Tool execution failed during visual fallback:", error);
         return {

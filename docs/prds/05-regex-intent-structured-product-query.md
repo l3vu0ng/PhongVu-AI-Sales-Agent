@@ -40,17 +40,17 @@ The first implementation should clone the idea from the provided docs, but narro
 
 ## 3. Current Code Context
 
-| Area | Existing file | Current behavior |
-| --- | --- | --- |
-| Tool registry | `src/server/agent/toolRegistry.ts` | Registers `search_products` and `recommend_products`, but has no dedicated criteria extraction tool. |
-| Intent routing | `src/server/agent/pipeline/intentRouter.ts` | Calls `extractCustomerCriteria` and stores only category, preferred brands, use case, and price max. |
-| Criteria extraction | `src/server/agent/pipeline/customerCriteria.ts` | Uses direct regex patterns with mixed Vietnamese variants and broad use case labels. |
-| Recommendation tool | `src/server/agent/tools/recommendProductsTool.ts` | Drops `query` when category or preferred brand exists, which can lose important intent terms. |
-| Reranker | `src/server/recommendation/reranker.ts` | Scores category, brand, budget, stock, rating, and exact `useCase` substring. |
-| Supabase adapter | `src/infrastructues/supabase/adapter.ts` | Filters by category, brand, price, and `ilike` over name/brand/category. |
-| Demo catalog | `src/infrastructues/demoCatalog.ts` | Uses normalized text includes search for local fallback products. |
-| Session preferences | `src/core/types/agent.ts` | Supports budget/category/useCase/preferredBrands/rejectedBrands, but not hardware or search preferences. |
-| Product type | `src/core/types/domain.ts` | Product has `specs: Record<string, unknown>`, but no typed search/spec fields yet. |
+| Area                | Existing file                                     | Current behavior                                                                                         |
+| ------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Tool registry       | `src/server/agent/toolRegistry.ts`                | Registers `search_products` and `recommend_products`, but has no dedicated criteria extraction tool.     |
+| Intent routing      | `src/server/agent/pipeline/intentRouter.ts`       | Calls `extractCustomerCriteria` and stores only category, preferred brands, use case, and price max.     |
+| Criteria extraction | `src/server/agent/pipeline/customerCriteria.ts`   | Uses direct regex patterns with mixed Vietnamese variants and broad use case labels.                     |
+| Recommendation tool | `src/server/agent/tools/recommendProductsTool.ts` | Drops `query` when category or preferred brand exists, which can lose important intent terms.            |
+| Reranker            | `src/server/recommendation/reranker.ts`           | Scores category, brand, budget, stock, rating, and exact `useCase` substring.                            |
+| Supabase adapter    | `src/infrastructues/supabase/adapter.ts`          | Filters by category, brand, price, and `ilike` over name/brand/category.                                 |
+| Demo catalog        | `src/infrastructues/demoCatalog.ts`               | Uses normalized text includes search for local fallback products.                                        |
+| Session preferences | `src/core/types/agent.ts`                         | Supports budget/category/useCase/preferredBrands/rejectedBrands, but not hardware or search preferences. |
+| Product type        | `src/core/types/domain.ts`                        | Product has `specs: Record<string, unknown>`, but no typed search/spec fields yet.                       |
 
 ## 4. Goals
 
@@ -251,11 +251,11 @@ Rules:
 
 Acceptance examples:
 
-| Input | Normalized output |
-| --- | --- |
-| `Laptop học AI, chạy C++ và máy ảo` | `laptop hoc ai chay cpp va may ao` |
+| Input                                     | Normalized output                        |
+| ----------------------------------------- | ---------------------------------------- |
+| `Laptop học AI, chạy C++ và máy ảo`       | `laptop hoc ai chay cpp va may ao`       |
 | `Next.js developer cần máy dưới 25 triệu` | `nextjs developer can may duoi 25 trieu` |
-| `Không lấy MacBook, ưu tiên ASUS` | `khong lay macbook uu tien asus` |
+| `Không lấy MacBook, ưu tiên ASUS`         | `khong lay macbook uu tien asus`         |
 
 ### 9.2 Budget Extraction
 
@@ -295,33 +295,33 @@ Add synonyms gradually:
 
 Start with these v1 use cases:
 
-| Use case | Example signals | Default criteria |
-| --- | --- | --- |
-| `office` | `van phong`, `excel`, `word`, `email`, `hop online` | 16GB RAM preferred, battery/quiet boost |
-| `study` | `hoc tap`, `sinh vien`, `student`, `di hoc` | 16GB RAM preferred, portability boost |
-| `programming` | `lap trinh`, `coding`, `developer`, `vscode`, `android studio` | 16-32GB RAM, mid CPU boost |
-| `web_development` | `nextjs`, `reactjs`, `nodejs`, `frontend`, `backend` | 16-32GB RAM, SSD boost |
-| `ai_cloud_development` | `ai agent`, `openai api`, `rag`, `chatbot`, `langchain` | 16-32GB RAM, CPU boost |
-| `ai_local` | `train model`, `local llm`, `ollama`, `cuda`, `pytorch cuda`, `comfyui` | 32GB RAM, GPU/VRAM boost |
-| `gaming` | `gaming`, `choi game`, `laptop game` | dedicated GPU boost, 144Hz boost |
-| `esports` | `valorant`, `lol`, `cs2`, `dota 2`, `pubg` | mid GPU and refresh-rate boost |
-| `graphic_design` | `photoshop`, `illustrator`, `figma`, `thiet ke do hoa` | color/display boost |
-| `video_editing` | `premiere`, `davinci`, `after effects`, `edit video` | 32GB RAM, GPU/storage boost |
-| `data_science` | `data science`, `tensorflow`, `pytorch`, `jupyter`, `scikit learn` | 32GB RAM, CPU/storage boost |
-| `virtualization` | `may ao`, `vmware`, `virtualbox`, `docker`, `wsl2` | 32GB RAM, storage boost |
-| `portable` | `nhe`, `mong nhe`, `de mang`, `di chuyen` | weight/battery boost |
-| `basic` | `luot web`, `xem phim`, `youtube`, `dung gia dinh` | 8-16GB RAM, budget boost |
+| Use case               | Example signals                                                         | Default criteria                        |
+| ---------------------- | ----------------------------------------------------------------------- | --------------------------------------- |
+| `office`               | `van phong`, `excel`, `word`, `email`, `hop online`                     | 16GB RAM preferred, battery/quiet boost |
+| `study`                | `hoc tap`, `sinh vien`, `student`, `di hoc`                             | 16GB RAM preferred, portability boost   |
+| `programming`          | `lap trinh`, `coding`, `developer`, `vscode`, `android studio`          | 16-32GB RAM, mid CPU boost              |
+| `web_development`      | `nextjs`, `reactjs`, `nodejs`, `frontend`, `backend`                    | 16-32GB RAM, SSD boost                  |
+| `ai_cloud_development` | `ai agent`, `openai api`, `rag`, `chatbot`, `langchain`                 | 16-32GB RAM, CPU boost                  |
+| `ai_local`             | `train model`, `local llm`, `ollama`, `cuda`, `pytorch cuda`, `comfyui` | 32GB RAM, GPU/VRAM boost                |
+| `gaming`               | `gaming`, `choi game`, `laptop game`                                    | dedicated GPU boost, 144Hz boost        |
+| `esports`              | `valorant`, `lol`, `cs2`, `dota 2`, `pubg`                              | mid GPU and refresh-rate boost          |
+| `graphic_design`       | `photoshop`, `illustrator`, `figma`, `thiet ke do hoa`                  | color/display boost                     |
+| `video_editing`        | `premiere`, `davinci`, `after effects`, `edit video`                    | 32GB RAM, GPU/storage boost             |
+| `data_science`         | `data science`, `tensorflow`, `pytorch`, `jupyter`, `scikit learn`      | 32GB RAM, CPU/storage boost             |
+| `virtualization`       | `may ao`, `vmware`, `virtualbox`, `docker`, `wsl2`                      | 32GB RAM, storage boost                 |
+| `portable`             | `nhe`, `mong nhe`, `de mang`, `di chuyen`                               | weight/battery boost                    |
+| `basic`                | `luot web`, `xem phim`, `youtube`, `dung gia dinh`                      | 8-16GB RAM, budget boost                |
 
 Avoid broad pattern:
 
 ```ts
-/\bai\b/i
+/\bai\b/i;
 ```
 
 Use contextual patterns instead:
 
 ```ts
-/\b(ai agent|tri tue nhan tao|machine learning|deep learning|train model|local llm|ollama|cuda)\b/i
+/\b(ai agent|tri tue nhan tao|machine learning|deep learning|train model|local llm|ollama|cuda)\b/i;
 ```
 
 ### 9.5 Explicit Spec Extraction
@@ -359,15 +359,15 @@ Rule:
 
 Use normalized brand rules:
 
-| Canonical brand | Signals |
-| --- | --- |
-| Apple | `apple`, `macbook`, `mac book` |
-| ASUS | `asus`, `rog`, `tuf`, `zenbook`, `vivobook`, `proart` |
-| Dell | `dell`, `xps`, `inspiron`, `latitude`, `precision`, `alienware` |
-| HP | `hp`, `pavilion`, `envy`, `spectre`, `omen`, `victus` |
-| Lenovo | `lenovo`, `thinkpad`, `ideapad`, `legion`, `loq`, `yoga` |
-| Acer | `acer`, `aspire`, `nitro`, `predator`, `swift` |
-| MSI | `msi`, `katana`, `cyborg`, `prestige`, `creator` |
+| Canonical brand | Signals                                                         |
+| --------------- | --------------------------------------------------------------- |
+| Apple           | `apple`, `macbook`, `mac book`                                  |
+| ASUS            | `asus`, `rog`, `tuf`, `zenbook`, `vivobook`, `proart`           |
+| Dell            | `dell`, `xps`, `inspiron`, `latitude`, `precision`, `alienware` |
+| HP              | `hp`, `pavilion`, `envy`, `spectre`, `omen`, `victus`           |
+| Lenovo          | `lenovo`, `thinkpad`, `ideapad`, `legion`, `loq`, `yoga`        |
+| Acer            | `acer`, `aspire`, `nitro`, `predator`, `swift`                  |
+| MSI             | `msi`, `katana`, `cyborg`, `prestige`, `creator`                |
 
 Exclusion patterns:
 
@@ -383,7 +383,7 @@ Expected result:
 
 ```ts
 {
-  rejectedBrands: ["Apple"]
+  rejectedBrands: ["Apple"];
 }
 ```
 
@@ -391,13 +391,13 @@ Expected result:
 
 Extract preference strength:
 
-| Phrase type | Examples | Behavior |
-| --- | --- | --- |
-| Required | `bắt buộc`, `phải có`, `nhất định`, `không thể thiếu` | Strong filter when possible |
-| Preferred | `ưu tiên`, `muốn`, `thích`, `quan trọng` | Score boost |
-| Optional | `càng tốt`, `nếu có thì tốt`, `không bắt buộc` | Small score boost |
-| Occasional | `thỉnh thoảng`, `lâu lâu`, `game nhẹ` | Lower use-case weight |
-| Negative | `không cần`, `không muốn`, `tránh`, `loại` | Exclude or score penalty |
+| Phrase type | Examples                                              | Behavior                    |
+| ----------- | ----------------------------------------------------- | --------------------------- |
+| Required    | `bắt buộc`, `phải có`, `nhất định`, `không thể thiếu` | Strong filter when possible |
+| Preferred   | `ưu tiên`, `muốn`, `thích`, `quan trọng`              | Score boost                 |
+| Optional    | `càng tốt`, `nếu có thì tốt`, `không bắt buộc`        | Small score boost           |
+| Occasional  | `thỉnh thoảng`, `lâu lâu`, `game nhẹ`                 | Lower use-case weight       |
+| Negative    | `không cần`, `không muốn`, `tránh`, `loại`            | Exclude or score penalty    |
 
 Example:
 
@@ -579,7 +579,7 @@ WHERE description ~* 'large dynamic regex'
 Do not build regex from user input:
 
 ```ts
-new RegExp(userInput)
+new RegExp(userInput);
 ```
 
 ## 12. Functional Requirements
@@ -658,17 +658,17 @@ Acceptance:
 
 ## 13. Implementation Plan
 
-| # | Phase | Description | Status | Parallel | Depends |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Baseline tests | Lock current behavior and add failing tests for richer criteria extraction. | pending | - | - |
-| 2 | Normalizer | Add `normalizeSearchText` and tests for Vietnamese/technical query normalization. | pending | - | 1 |
-| 3 | Criteria types and extractor | Add `ProductSearchCriteria`, rules, merge helpers, and deterministic extractor. | pending | - | 2 |
-| 4 | Intent router integration | Replace shallow extraction path while keeping `SessionPreferences` compatibility. | pending | - | 3 |
-| 5 | Recommendation tool integration | Pass criteria into `recommend_products` and keep query terms for recall/reranking. | pending | with 6 | 4 |
-| 6 | Criteria-aware reranker | Add spec parsing, scoring boosts/penalties, and reason codes. | pending | with 5 | 4 |
-| 7 | Supabase and demo adapter expansion | Add optional structured search params while preserving existing adapter calls. | pending | - | 5, 6 |
-| 8 | Observability and evals | Add trace metadata and eval cases for Vietnamese buying queries. | pending | - | 7 |
-| 9 | Database optimization | Add derived columns, indexes, and ingestion/backfill strategy. | pending | - | 8 |
+| #   | Phase                               | Description                                                                        | Status  | Parallel | Depends |
+| --- | ----------------------------------- | ---------------------------------------------------------------------------------- | ------- | -------- | ------- |
+| 1   | Baseline tests                      | Lock current behavior and add failing tests for richer criteria extraction.        | pending | -        | -       |
+| 2   | Normalizer                          | Add `normalizeSearchText` and tests for Vietnamese/technical query normalization.  | pending | -        | 1       |
+| 3   | Criteria types and extractor        | Add `ProductSearchCriteria`, rules, merge helpers, and deterministic extractor.    | pending | -        | 2       |
+| 4   | Intent router integration           | Replace shallow extraction path while keeping `SessionPreferences` compatibility.  | pending | -        | 3       |
+| 5   | Recommendation tool integration     | Pass criteria into `recommend_products` and keep query terms for recall/reranking. | pending | with 6   | 4       |
+| 6   | Criteria-aware reranker             | Add spec parsing, scoring boosts/penalties, and reason codes.                      | pending | with 5   | 4       |
+| 7   | Supabase and demo adapter expansion | Add optional structured search params while preserving existing adapter calls.     | pending | -        | 5, 6    |
+| 8   | Observability and evals             | Add trace metadata and eval cases for Vietnamese buying queries.                   | pending | -        | 7       |
+| 9   | Database optimization               | Add derived columns, indexes, and ingestion/backfill strategy.                     | pending | -        | 8       |
 
 ## 14. Phase Details
 
@@ -959,15 +959,15 @@ Expected:
 
 ## 17. Risks And Mitigations
 
-| Risk | Likelihood | Impact | Mitigation |
-| --- | --- | --- | --- |
-| Regex rules become too large and hard to maintain | Medium | High | Keep rules grouped by concern and test each group. |
-| Rules overfit laptop queries | Medium | Medium | Keep type names product-generic and add category-specific rules gradually. |
-| Hard filters remove too many valid products | High | High | Treat most criteria as scoring signals until DB/data quality is proven. |
-| Product specs are inconsistent | High | Medium | Use tolerant parsing and avoid crashing on unknown specs. |
-| Query recall decreases after structured filters | Medium | High | Keep soft recall query and retry with softer filters. |
-| Vietnamese normalization causes false positives | Medium | Medium | Add table-driven tests and matched-rule trace. |
-| Database migration delays implementation | Medium | Medium | Phase 1 works without schema changes. |
+| Risk                                              | Likelihood | Impact | Mitigation                                                                 |
+| ------------------------------------------------- | ---------- | ------ | -------------------------------------------------------------------------- |
+| Regex rules become too large and hard to maintain | Medium     | High   | Keep rules grouped by concern and test each group.                         |
+| Rules overfit laptop queries                      | Medium     | Medium | Keep type names product-generic and add category-specific rules gradually. |
+| Hard filters remove too many valid products       | High       | High   | Treat most criteria as scoring signals until DB/data quality is proven.    |
+| Product specs are inconsistent                    | High       | Medium | Use tolerant parsing and avoid crashing on unknown specs.                  |
+| Query recall decreases after structured filters   | Medium     | High   | Keep soft recall query and retry with softer filters.                      |
+| Vietnamese normalization causes false positives   | Medium     | Medium | Add table-driven tests and matched-rule trace.                             |
+| Database migration delays implementation          | Medium     | Medium | Phase 1 works without schema changes.                                      |
 
 ## 18. Open Questions
 
@@ -980,14 +980,14 @@ Expected:
 
 ## 19. Decisions Log
 
-| Decision | Choice | Alternatives | Rationale |
-| --- | --- | --- | --- |
-| Regex role | Extract criteria only | Regex product descriptions directly | Safer, faster, easier to debug. |
-| Initial scope | Normalize + extract + rerank before DB migration | Start with schema migration | Gives value immediately and lowers migration risk. |
-| Interface | `extractProductSearchCriteria(rawQuery)` | Many small extractors exposed to callers | Keeps caller surface small and regex complexity local. |
-| Query handling | Preserve broad query as soft recall | Drop query when category exists | Prevents losing use-case terms like AI/local/gaming. |
-| Filters | Soft by default | Hard filter every matched term | Avoids no-result failures from incomplete catalog data. |
-| Observability | Trace matched rule IDs in debug mode | No trace | Makes recommendation failures diagnosable. |
+| Decision       | Choice                                           | Alternatives                             | Rationale                                               |
+| -------------- | ------------------------------------------------ | ---------------------------------------- | ------------------------------------------------------- |
+| Regex role     | Extract criteria only                            | Regex product descriptions directly      | Safer, faster, easier to debug.                         |
+| Initial scope  | Normalize + extract + rerank before DB migration | Start with schema migration              | Gives value immediately and lowers migration risk.      |
+| Interface      | `extractProductSearchCriteria(rawQuery)`         | Many small extractors exposed to callers | Keeps caller surface small and regex complexity local.  |
+| Query handling | Preserve broad query as soft recall              | Drop query when category exists          | Prevents losing use-case terms like AI/local/gaming.    |
+| Filters        | Soft by default                                  | Hard filter every matched term           | Avoids no-result failures from incomplete catalog data. |
+| Observability  | Trace matched rule IDs in debug mode             | No trace                                 | Makes recommendation failures diagnosable.              |
 
 ## 20. Recommended Execution Order
 

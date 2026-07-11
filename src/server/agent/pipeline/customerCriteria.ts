@@ -61,8 +61,8 @@ export function mergeSessionPreferences(
 ): SessionPreferences {
   const categoryChanged = Boolean(
     current?.category &&
-      next.category &&
-      current.category.toLowerCase() !== next.category.toLowerCase(),
+    next.category &&
+    current.category.toLowerCase() !== next.category.toLowerCase(),
   );
   const base = categoryChanged ? undefined : current;
 
