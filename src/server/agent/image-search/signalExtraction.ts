@@ -135,7 +135,9 @@ export function mergeSignals(params: {
   uncertaintyReasons: string[];
 } {
   const { textSignals, visualSignals } = params;
-  const uncertaintyReasons: string[] = [...(visualSignals.uncertaintyReasons ?? [])];
+  const uncertaintyReasons: string[] = [
+    ...(visualSignals.uncertaintyReasons ?? []),
+  ];
 
   // 1. Model code: User text outranks visibleText (OCR) and visual modelCode
   let modelCode = textSignals.modelCode;
@@ -157,28 +159,44 @@ export function mergeSignals(params: {
   let category = textSignals.category;
   if (!category && visualSignals.category) {
     // Standardize category casing to match catalog categories
-    const normalizedCategory = CATEGORY_KEYWORDS.find(ck => 
-      ck.category.toLowerCase() === visualSignals.category?.toLowerCase()
-    )?.category ?? visualSignals.category;
+    const normalizedCategory =
+      CATEGORY_KEYWORDS.find(
+        (ck) =>
+          ck.category.toLowerCase() === visualSignals.category?.toLowerCase(),
+      )?.category ?? visualSignals.category;
     category = normalizedCategory;
   }
 
   // Note category conflicts
-  if (textSignals.category && visualSignals.category && 
-      textSignals.category.toLowerCase() !== visualSignals.category.toLowerCase()) {
-    uncertaintyReasons.push(`category_conflict: text says ${textSignals.category}, vision says ${visualSignals.category}`);
+  if (
+    textSignals.category &&
+    visualSignals.category &&
+    textSignals.category.toLowerCase() !== visualSignals.category.toLowerCase()
+  ) {
+    uncertaintyReasons.push(
+      `category_conflict: text says ${textSignals.category}, vision says ${visualSignals.category}`,
+    );
   }
 
   // 3. Brand: User text brand outranks visual brand
   let brand = textSignals.brand;
   if (!brand && visualSignals.brand) {
-    const known = KNOWN_BRANDS.find(b => b === visualSignals.brand?.toLowerCase());
-    brand = known ? known.charAt(0).toUpperCase() + known.slice(1) : visualSignals.brand;
+    const known = KNOWN_BRANDS.find(
+      (b) => b === visualSignals.brand?.toLowerCase(),
+    );
+    brand = known
+      ? known.charAt(0).toUpperCase() + known.slice(1)
+      : visualSignals.brand;
   }
-  
-  if (textSignals.brand && visualSignals.brand &&
-      textSignals.brand.toLowerCase() !== visualSignals.brand.toLowerCase()) {
-    uncertaintyReasons.push(`brand_conflict: text says ${textSignals.brand}, vision says ${visualSignals.brand}`);
+
+  if (
+    textSignals.brand &&
+    visualSignals.brand &&
+    textSignals.brand.toLowerCase() !== visualSignals.brand.toLowerCase()
+  ) {
+    uncertaintyReasons.push(
+      `brand_conflict: text says ${textSignals.brand}, vision says ${visualSignals.brand}`,
+    );
   }
 
   // 4. Series
@@ -186,7 +204,7 @@ export function mergeSignals(params: {
 
   // 5. Tokens: combine text tokens and visual tokens/visibleText words
   const tokenSet = new Set<string>(textSignals.tokens);
-  
+
   if (visualSignals.tokens) {
     for (const token of visualSignals.tokens) {
       tokenSet.add(token.toLowerCase());
@@ -224,4 +242,3 @@ export function mergeSignals(params: {
     uncertaintyReasons,
   };
 }
-

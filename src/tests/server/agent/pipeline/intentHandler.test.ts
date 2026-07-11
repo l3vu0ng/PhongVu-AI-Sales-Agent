@@ -43,12 +43,19 @@ describe("intentHandler & responseGenerator visual fallback pipeline", () => {
         tokens: ["laptop"],
       },
       evidence: [],
-      trace: { provider: "openai", attachmentId: "attach-123", confidence: "low", matchedProductIds: [] },
+      trace: {
+        provider: "openai",
+        attachmentId: "attach-123",
+        confidence: "low",
+        matchedProductIds: [],
+      },
     });
 
-    const mockRecommendProducts = vi.fn().mockResolvedValue([
-      { product: mockProduct, score: 20, reasonCodes: ["budget_fit"] },
-    ]);
+    const mockRecommendProducts = vi
+      .fn()
+      .mockResolvedValue([
+        { product: mockProduct, score: 20, reasonCodes: ["budget_fit"] },
+      ]);
 
     const registry = {
       find_products_from_image: {
@@ -120,7 +127,8 @@ describe("intentHandler & responseGenerator visual fallback pipeline", () => {
   it("generates response with appropriate warning for category fallbacks", async () => {
     const llm = {
       chat: vi.fn().mockResolvedValue({
-        content: "I cannot identify the exact model in the image, but it looks like a laptop. I recommend these laptop options for AI study under 25 million VND.",
+        content:
+          "I cannot identify the exact model in the image, but it looks like a laptop. I recommend these laptop options for AI study under 25 million VND.",
         model: "gpt-4o-mini",
       }),
     };
@@ -132,12 +140,20 @@ describe("intentHandler & responseGenerator visual fallback pipeline", () => {
 
     const result: ActionResult = {
       products: [mockProduct],
-      rankedProducts: [{ product: mockProduct, score: 20, reasonCodes: ["budget_fit"] }],
+      rankedProducts: [
+        { product: mockProduct, score: 20, reasonCodes: ["budget_fit"] },
+      ],
       visualOutcome: "category_fallback",
       evidence: [],
     };
 
-    const response = await generateResponse(intent, result, "session-123", llm, "laptop hoc AI duoi 25 trieu");
+    const response = await generateResponse(
+      intent,
+      result,
+      "session-123",
+      llm,
+      "laptop hoc AI duoi 25 trieu",
+    );
 
     expect(response.message).toContain("cannot identify the exact model");
     expect(response.payloads).toContainEqual(

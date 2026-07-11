@@ -29,17 +29,17 @@ Reverse image search and image embedding search are deferred. They can improve r
 
 Relevant existing pieces:
 
-| Area | Existing file | Current behavior |
-| --- | --- | --- |
-| Chat UI upload | `src/components/chat/AIChatWidget.tsx` | Supports selecting/pasting images, uploads pending image, sends `attachmentId` to `/api/chat`. |
-| Upload API | `src/app/api/chat/upload/route.ts` | Validates JPG/PNG/WEBP, stores attachment through Supabase, returns `attachmentId` and preview URL. |
-| Chat input parsing | `src/server/agent/chatInput.ts` | Accepts `message`, `sessionId`, and optional `attachmentId`. |
-| Intent routing | `src/server/agent/pipeline/intentRouter.ts` | Routes any request with `attachmentId` to `visual_product_discovery`. |
-| Intent handling | `src/server/agent/pipeline/intentHandler.ts` | Calls `find_products_from_image`, then returns clarification or ranked products. |
-| Image tool | `src/server/agent/tools/findProductsFromImageTool.ts` | Uses filename/text signals, then catalog recall. Does not inspect actual image content. |
-| Signal extraction | `src/server/agent/image-search/signalExtraction.ts` | Extracts brand/category/model tokens from text only. |
-| Catalog recall | `src/server/agent/image-search/catalogRecall.ts` | Searches catalog and scores matches using extracted signals. |
-| Attachment store | `src/server/agent/image-search/attachmentStore.ts` | Can create short-lived signed URLs for vendor access. |
+| Area               | Existing file                                         | Current behavior                                                                                    |
+| ------------------ | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Chat UI upload     | `src/components/chat/AIChatWidget.tsx`                | Supports selecting/pasting images, uploads pending image, sends `attachmentId` to `/api/chat`.      |
+| Upload API         | `src/app/api/chat/upload/route.ts`                    | Validates JPG/PNG/WEBP, stores attachment through Supabase, returns `attachmentId` and preview URL. |
+| Chat input parsing | `src/server/agent/chatInput.ts`                       | Accepts `message`, `sessionId`, and optional `attachmentId`.                                        |
+| Intent routing     | `src/server/agent/pipeline/intentRouter.ts`           | Routes any request with `attachmentId` to `visual_product_discovery`.                               |
+| Intent handling    | `src/server/agent/pipeline/intentHandler.ts`          | Calls `find_products_from_image`, then returns clarification or ranked products.                    |
+| Image tool         | `src/server/agent/tools/findProductsFromImageTool.ts` | Uses filename/text signals, then catalog recall. Does not inspect actual image content.             |
+| Signal extraction  | `src/server/agent/image-search/signalExtraction.ts`   | Extracts brand/category/model tokens from text only.                                                |
+| Catalog recall     | `src/server/agent/image-search/catalogRecall.ts`      | Searches catalog and scores matches using extracted signals.                                        |
+| Attachment store   | `src/server/agent/image-search/attachmentStore.ts`    | Can create short-lived signed URLs for vendor access.                                               |
 
 ## 4. Goals
 
@@ -203,12 +203,12 @@ Matching behavior:
 
 Initial confidence policy:
 
-| Condition | Outcome |
-| --- | --- |
-| Model code or visible text matches a catalog product strongly | `matched`, high confidence |
-| Brand + category + token overlap produce good catalog matches | `matched`, medium confidence |
-| Category is medium/high but model match is weak | category fallback recommendation |
-| No category and no usable text/brand/model | clarification |
+| Condition                                                     | Outcome                          |
+| ------------------------------------------------------------- | -------------------------------- |
+| Model code or visible text matches a catalog product strongly | `matched`, high confidence       |
+| Brand + category + token overlap produce good catalog matches | `matched`, medium confidence     |
+| Category is medium/high but model match is weak               | category fallback recommendation |
+| No category and no usable text/brand/model                    | clarification                    |
 
 ### 7.5 Category Fallback Recommendation
 
@@ -291,28 +291,28 @@ AIChatWidget
 
 ### 8.2 Module Changes
 
-| Module | Change |
-| --- | --- |
-| `src/server/agent/image-search/types.ts` | Add visual signal types, confidence enum, and optional trace fields. |
-| `src/server/agent/image-search/visualSignalExtraction.ts` | New module for provider call, JSON validation, and normalization. |
-| `src/server/ai/openaiVisionProvider.ts` | New OpenAI vision provider wrapper. |
-| `src/server/agent/tools/findProductsFromImageTool.ts` | Use visual extraction before catalog recall; implement category fallback. |
-| `src/server/agent/image-search/signalExtraction.ts` | Add merge helper for visual + text signals. |
-| `src/server/agent/image-search/catalogRecall.ts` | Add visual reason codes and confidence support if needed. |
-| `src/server/agent/pipeline/intentHandler.ts` | Route category fallback into recommendation behavior without duplicating business logic. |
-| `src/server/agent/pipeline/responseGenerator.ts` | Ensure visual fallback response is grounded and shopper-friendly. |
-| `.env.example` | Add `OPENAI_VISION_MODEL` and any cost/timeout knobs used by implementation. |
+| Module                                                    | Change                                                                                   |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `src/server/agent/image-search/types.ts`                  | Add visual signal types, confidence enum, and optional trace fields.                     |
+| `src/server/agent/image-search/visualSignalExtraction.ts` | New module for provider call, JSON validation, and normalization.                        |
+| `src/server/ai/openaiVisionProvider.ts`                   | New OpenAI vision provider wrapper.                                                      |
+| `src/server/agent/tools/findProductsFromImageTool.ts`     | Use visual extraction before catalog recall; implement category fallback.                |
+| `src/server/agent/image-search/signalExtraction.ts`       | Add merge helper for visual + text signals.                                              |
+| `src/server/agent/image-search/catalogRecall.ts`          | Add visual reason codes and confidence support if needed.                                |
+| `src/server/agent/pipeline/intentHandler.ts`              | Route category fallback into recommendation behavior without duplicating business logic. |
+| `src/server/agent/pipeline/responseGenerator.ts`          | Ensure visual fallback response is grounded and shopper-friendly.                        |
+| `.env.example`                                            | Add `OPENAI_VISION_MODEL` and any cost/timeout knobs used by implementation.             |
 
 ### 8.3 Error Handling
 
-| Error | User-facing behavior | Internal status |
-| --- | --- | --- |
-| Attachment missing | Ask user to upload again | `failed` or `no_match` with `attachment_not_found` |
-| Signed URL generation fails | Ask user to try another upload | `failed` |
-| Vision provider timeout/error | Fall back to text/filename signals; if none, ask for hint | `failed` with provider error redacted |
-| Vision JSON malformed | Treat as low-confidence extraction | `no_match` or fallback |
-| Catalog search empty | Ask for budget/brand/model hint | `no_match` |
-| Category only but no budget/use case | Ask one follow-up question | `analyzing` -> `no_match` or `matched` after next turn |
+| Error                                | User-facing behavior                                      | Internal status                                        |
+| ------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------ |
+| Attachment missing                   | Ask user to upload again                                  | `failed` or `no_match` with `attachment_not_found`     |
+| Signed URL generation fails          | Ask user to try another upload                            | `failed`                                               |
+| Vision provider timeout/error        | Fall back to text/filename signals; if none, ask for hint | `failed` with provider error redacted                  |
+| Vision JSON malformed                | Treat as low-confidence extraction                        | `no_match` or fallback                                 |
+| Catalog search empty                 | Ask for budget/brand/model hint                           | `no_match`                                             |
+| Category only but no budget/use case | Ask one follow-up question                                | `analyzing` -> `no_match` or `matched` after next turn |
 
 ### 8.4 Observability
 
@@ -330,14 +330,14 @@ Production logs must avoid raw image data and signed URLs.
 
 ## 9. Success Metrics
 
-| Metric | Target | How measured |
-| --- | --- | --- |
-| Image request non-dead-end rate | >= 80% | Image chats ending in product cards or a useful category follow-up |
-| Exact/near match precision | >= 70% on small eval set | Manual/eval-labeled uploaded product images |
-| Category fallback usefulness | >= 80% | Category-only evals return relevant product cards or correct follow-up |
-| Hallucinated product rate | 0% | Responses only include catalog product cards |
-| Vision provider failure recovery | 100% graceful | Provider failure test returns clarification, not 500 |
-| P95 image handling latency | <= 8s for v1 demo | API route timing/tracing |
+| Metric                           | Target                   | How measured                                                           |
+| -------------------------------- | ------------------------ | ---------------------------------------------------------------------- |
+| Image request non-dead-end rate  | >= 80%                   | Image chats ending in product cards or a useful category follow-up     |
+| Exact/near match precision       | >= 70% on small eval set | Manual/eval-labeled uploaded product images                            |
+| Category fallback usefulness     | >= 80%                   | Category-only evals return relevant product cards or correct follow-up |
+| Hallucinated product rate        | 0%                       | Responses only include catalog product cards                           |
+| Vision provider failure recovery | 100% graceful            | Provider failure test returns clarification, not 500                   |
+| P95 image handling latency       | <= 8s for v1 demo        | API route timing/tracing                                               |
 
 ## 10. Acceptance Criteria
 
@@ -352,16 +352,16 @@ Production logs must avoid raw image data and signed URLs.
 
 ## 11. Implementation Plan
 
-| # | Phase | Description | Status | Depends |
-| --- | --- | --- | --- | --- |
-| 1 | Contracts and tests first | Define visual signal types, provider interface, and mocked unit tests for exact match/category fallback/provider failure. | pending | - |
-| 2 | OpenAI vision provider | Implement provider wrapper with structured JSON parsing, timeout handling, and env config. | pending | 1 |
-| 3 | Visual extraction module | Create signed URL flow, prompt/schema normalization, merge text + vision + filename signals. | pending | 2 |
-| 4 | Image tool fallback behavior | Update `findProductsFromImageTool` to call visual extraction, perform catalog recall, and return category fallback when needed. | pending | 3 |
-| 5 | Intent/recommendation integration | Reuse recommendation flow for category fallback without duplicating ranking logic. | pending | 4 |
-| 6 | Response and UX polish | Ensure messages clearly distinguish exact match vs closest match vs category fallback. | pending | 5 |
-| 7 | Eval and regression coverage | Add API/tool/component tests and at least one agent eval case for laptop image + AI study budget. | pending | 6 |
-| 8 | Documentation and env | Update `.env.example` and relevant docs with vision config and privacy note. | pending | 7 |
+| #   | Phase                             | Description                                                                                                                     | Status  | Depends |
+| --- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------- | ------- |
+| 1   | Contracts and tests first         | Define visual signal types, provider interface, and mocked unit tests for exact match/category fallback/provider failure.       | pending | -       |
+| 2   | OpenAI vision provider            | Implement provider wrapper with structured JSON parsing, timeout handling, and env config.                                      | pending | 1       |
+| 3   | Visual extraction module          | Create signed URL flow, prompt/schema normalization, merge text + vision + filename signals.                                    | pending | 2       |
+| 4   | Image tool fallback behavior      | Update `findProductsFromImageTool` to call visual extraction, perform catalog recall, and return category fallback when needed. | pending | 3       |
+| 5   | Intent/recommendation integration | Reuse recommendation flow for category fallback without duplicating ranking logic.                                              | pending | 4       |
+| 6   | Response and UX polish            | Ensure messages clearly distinguish exact match vs closest match vs category fallback.                                          | pending | 5       |
+| 7   | Eval and regression coverage      | Add API/tool/component tests and at least one agent eval case for laptop image + AI study budget.                               | pending | 6       |
+| 8   | Documentation and env             | Update `.env.example` and relevant docs with vision config and privacy note.                                                    | pending | 7       |
 
 ### Test Plan
 
@@ -395,14 +395,14 @@ pnpm run eval:agent
 
 ## 12. Risks And Mitigations
 
-| Risk | Likelihood | Impact | Mitigation |
-| --- | --- | --- | --- |
-| Vision model guesses wrong exact model | Medium | High | Use confidence thresholds; phrase low-confidence output as closest matches; ground final choices in catalog only. |
-| Latency increases chat response time | Medium | Medium | Use short-lived URL, timeout, small response schema, and configurable detail level. |
-| Cost rises with image requests | Medium | Medium | Add `OPENAI_VISION_MODEL`, detail config, max upload size, and trace token/cost once available. |
-| Catalog data lacks matching products | Medium | High | Fallback to category recommendation or one clarification question. |
-| Prompt returns non-JSON | Medium | Medium | Use schema validation and low-confidence fallback. |
-| Sensitive image data leaks into logs | Low | High | Never log signed URLs or raw image bytes; store only structured analysis. |
+| Risk                                   | Likelihood | Impact | Mitigation                                                                                                        |
+| -------------------------------------- | ---------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
+| Vision model guesses wrong exact model | Medium     | High   | Use confidence thresholds; phrase low-confidence output as closest matches; ground final choices in catalog only. |
+| Latency increases chat response time   | Medium     | Medium | Use short-lived URL, timeout, small response schema, and configurable detail level.                               |
+| Cost rises with image requests         | Medium     | Medium | Add `OPENAI_VISION_MODEL`, detail config, max upload size, and trace token/cost once available.                   |
+| Catalog data lacks matching products   | Medium     | High   | Fallback to category recommendation or one clarification question.                                                |
+| Prompt returns non-JSON                | Medium     | Medium | Use schema validation and low-confidence fallback.                                                                |
+| Sensitive image data leaks into logs   | Low        | High   | Never log signed URLs or raw image bytes; store only structured analysis.                                         |
 
 ## 13. Open Questions
 
@@ -413,14 +413,14 @@ pnpm run eval:agent
 
 ## 14. Decisions Log
 
-| Decision | Choice | Alternatives | Rationale |
-| --- | --- | --- | --- |
-| v1 approach | OpenAI vision extraction + catalog recall | Reverse image search, image embeddings | Fastest path using existing architecture and product cards. |
-| Exact-model failure behavior | Fall back to category recommendation | Hard fail, human handoff | User explicitly wants both recognition and category fallback. |
-| Product grounding | Supabase catalog only | Let model name products from memory | Prevents hallucinated product facts and keeps commerce data authoritative. |
-| Provider boundary | Separate `VisionProviderClient` | Extend text-only `LLMProviderClient` directly | Keeps image-specific schema, timeout, and URL handling isolated. |
-| Web search | Out of scope for v1 | Search public web for similar image | Adds latency and external-data risk before core flow works. |
-| Image embeddings | v2 candidate | Build catalog image index now | More powerful later, but requires image data pipeline and vector sync. |
+| Decision                     | Choice                                    | Alternatives                                  | Rationale                                                                  |
+| ---------------------------- | ----------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------- |
+| v1 approach                  | OpenAI vision extraction + catalog recall | Reverse image search, image embeddings        | Fastest path using existing architecture and product cards.                |
+| Exact-model failure behavior | Fall back to category recommendation      | Hard fail, human handoff                      | User explicitly wants both recognition and category fallback.              |
+| Product grounding            | Supabase catalog only                     | Let model name products from memory           | Prevents hallucinated product facts and keeps commerce data authoritative. |
+| Provider boundary            | Separate `VisionProviderClient`           | Extend text-only `LLMProviderClient` directly | Keeps image-specific schema, timeout, and URL handling isolated.           |
+| Web search                   | Out of scope for v1                       | Search public web for similar image           | Adds latency and external-data risk before core flow works.                |
+| Image embeddings             | v2 candidate                              | Build catalog image index now                 | More powerful later, but requires image data pipeline and vector sync.     |
 
 ---
 

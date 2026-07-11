@@ -126,22 +126,26 @@ export async function handleIntent(
 
       const mergedPreferences = mergeSessionPreferences(
         options?.context?.preferences,
-        criteria
+        criteria,
       );
 
       if (needsBudgetAndUseCase(mergedPreferences, true)) {
-        await options?.commerce?.updateConversationContext(sessionId, {
-          preferences: { ...mergedPreferences, language: "en" },
-          pending: {
-            kind: "collect_budget_use_case",
-            askedAt: new Date().toISOString(),
-            missingFields: [
-              ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
-              ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
-            ],
-            sourceIntent: "product_discovery",
-          },
-        }).catch(() => undefined);
+        await options?.commerce
+          ?.updateConversationContext(sessionId, {
+            preferences: { ...mergedPreferences, language: "en" },
+            pending: {
+              kind: "collect_budget_use_case",
+              askedAt: new Date().toISOString(),
+              missingFields: [
+                ...(mergedPreferences.budgetMax
+                  ? []
+                  : (["budgetMax"] as const)),
+                ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
+              ],
+              sourceIntent: "product_discovery",
+            },
+          })
+          .catch(() => undefined);
 
         return {
           clarification: {
@@ -181,19 +185,23 @@ export async function handleIntent(
 
       if (!rankedProducts.length) {
         const failureCount = nextFailureCount(options?.context);
-        await options?.commerce?.updateConversationContext(sessionId, {
-          preferences: { ...mergedPreferences, language: "en" },
-          pending: {
-            kind: "collect_budget_use_case",
-            askedAt: new Date().toISOString(),
-            missingFields: [
-              ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
-              ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
-            ],
-            sourceIntent: "product_discovery",
-          },
-          failureCount,
-        }).catch(() => undefined);
+        await options?.commerce
+          ?.updateConversationContext(sessionId, {
+            preferences: { ...mergedPreferences, language: "en" },
+            pending: {
+              kind: "collect_budget_use_case",
+              askedAt: new Date().toISOString(),
+              missingFields: [
+                ...(mergedPreferences.budgetMax
+                  ? []
+                  : (["budgetMax"] as const)),
+                ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
+              ],
+              sourceIntent: "product_discovery",
+            },
+            failureCount,
+          })
+          .catch(() => undefined);
 
         return {
           clarification: {
@@ -204,7 +212,9 @@ export async function handleIntent(
       }
 
       const selectedRankedProducts = rankedProducts.slice(0, 3);
-      const selectedProducts = selectedRankedProducts.map((item) => item.product);
+      const selectedProducts = selectedRankedProducts.map(
+        (item) => item.product,
+      );
 
       const evidence = [
         ...visualResult.evidence,
@@ -216,14 +226,16 @@ export async function handleIntent(
         ).slice(0, 3),
       ];
 
-      await options?.commerce?.updateConversationContext(sessionId, {
-        preferences: { ...mergedPreferences, language: "en" },
-        pending: undefined,
-        failureCount: 0,
-        lastRecommendation: {
-          productIds: selectedProducts.map((product) => product.id),
-        },
-      }).catch(() => undefined);
+      await options?.commerce
+        ?.updateConversationContext(sessionId, {
+          preferences: { ...mergedPreferences, language: "en" },
+          pending: undefined,
+          failureCount: 0,
+          lastRecommendation: {
+            productIds: selectedProducts.map((product) => product.id),
+          },
+        })
+        .catch(() => undefined);
 
       return {
         products: selectedProducts,

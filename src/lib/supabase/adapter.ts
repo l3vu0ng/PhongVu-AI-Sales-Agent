@@ -365,7 +365,9 @@ function normalizePaymentProvider(
   return provider;
 }
 
-function toStoredPaymentProvider(provider: PaymentMethod): StoredPaymentProvider {
+function toStoredPaymentProvider(
+  provider: PaymentMethod,
+): StoredPaymentProvider {
   if (provider === "card") return "mock_card";
   if (provider === "bank_transfer") return "mock_bank_transfer";
   return "mock_cod";
@@ -816,20 +818,26 @@ export function createSupabaseCommerceAdapter(
         };
         const isBucketNotFound =
           storageError?.message === "Bucket not found" ||
-          (storageError?.status === 400 && storageError?.statusCode === "404") ||
+          (storageError?.status === 400 &&
+            storageError?.statusCode === "404") ||
           (storageError?.message &&
             storageError.message.toLowerCase().includes("bucket not found"));
 
         if (isBucketNotFound) {
-          const { error: createError } = await client.storage.createBucket(bucket, {
-            public: false,
-          });
+          const { error: createError } = await client.storage.createBucket(
+            bucket,
+            {
+              public: false,
+            },
+          );
           if (createError) throw createError;
 
-          const { error: retryError } = await client.storage.from(bucket).upload(path, file, {
-            contentType,
-            upsert: false,
-          });
+          const { error: retryError } = await client.storage
+            .from(bucket)
+            .upload(path, file, {
+              contentType,
+              upsert: false,
+            });
           if (retryError) throw retryError;
         } else {
           throw err;

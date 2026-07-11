@@ -640,16 +640,21 @@ describe("supabase adapter", () => {
       contentType: "image/jpeg",
     });
 
-    expect(mockUpload).toHaveBeenCalledWith("s1/c1/a1.jpg", expect.any(Uint8Array), {
-      contentType: "image/jpeg",
-      upsert: false,
-    });
+    expect(mockUpload).toHaveBeenCalledWith(
+      "s1/c1/a1.jpg",
+      expect.any(Uint8Array),
+      {
+        contentType: "image/jpeg",
+        upsert: false,
+      },
+    );
     expect(mockClient.storage.createBucket).not.toHaveBeenCalled();
   });
 
   it("uploadConversationAttachment - bucket does not exist (auto-creates bucket and retries)", async () => {
     const adapter = await getAdapter();
-    const mockUpload = vi.fn()
+    const mockUpload = vi
+      .fn()
       .mockRejectedValueOnce({
         message: "Bucket not found",
         status: 400,
@@ -669,8 +674,11 @@ describe("supabase adapter", () => {
     });
 
     expect(mockUpload).toHaveBeenCalledTimes(2);
-    expect(mockClient.storage.createBucket).toHaveBeenCalledWith("conversation-attachments", {
-      public: false,
-    });
+    expect(mockClient.storage.createBucket).toHaveBeenCalledWith(
+      "conversation-attachments",
+      {
+        public: false,
+      },
+    );
   });
 });

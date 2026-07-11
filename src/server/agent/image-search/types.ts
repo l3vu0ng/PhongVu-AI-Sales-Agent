@@ -114,4 +114,3 @@ export type FindProductFromImageResult =
       evidence: Evidence[];
       trace: ImageSearchTrace;
     };
-

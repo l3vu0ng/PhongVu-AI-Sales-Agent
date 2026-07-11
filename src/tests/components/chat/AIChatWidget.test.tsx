@@ -411,7 +411,9 @@ describe("AIChatWidget", () => {
 
     await waitFor(() => {
       expect(screen.getByText("camera.jpg")).not.toBeNull();
-      expect(screen.getByText("Image upload failed. Please try another file.")).not.toBeNull();
+      expect(
+        screen.getByText("Image upload failed. Please try another file."),
+      ).not.toBeNull();
     });
   });
 });

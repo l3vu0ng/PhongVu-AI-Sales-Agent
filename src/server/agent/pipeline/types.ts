@@ -56,4 +56,3 @@ export type ActionResult = {
   handoffSummary?: string;
   visualOutcome?: "matched" | "category_fallback";
 };
-

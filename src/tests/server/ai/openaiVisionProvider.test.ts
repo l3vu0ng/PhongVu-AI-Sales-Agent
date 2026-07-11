@@ -66,9 +66,11 @@ describe("OpenAI vision provider", () => {
     const fetchBody = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(fetchBody.model).toBe("gpt-4o-mini");
     expect(fetchBody.response_format).toEqual({ type: "json_object" });
-    
+
     // User message must contain image_url block
-    const userMsg = fetchBody.messages.find((m: { role: string }) => m.role === "user");
+    const userMsg = fetchBody.messages.find(
+      (m: { role: string }) => m.role === "user",
+    );
     expect(userMsg).toBeDefined();
     expect(userMsg.content).toEqual(
       expect.arrayContaining([
@@ -90,7 +92,9 @@ describe("OpenAI vision provider", () => {
     const provider = createOpenAIVisionProvider({ apiKey: "" });
 
     await expect(
-      provider.extractProductSignals({ imageUrl: "https://example.com/laptop.jpg" }),
+      provider.extractProductSignals({
+        imageUrl: "https://example.com/laptop.jpg",
+      }),
     ).rejects.toThrow("OPENAI_API_KEY is required");
   });
 });

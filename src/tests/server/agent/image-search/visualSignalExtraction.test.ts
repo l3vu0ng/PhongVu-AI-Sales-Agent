@@ -13,7 +13,9 @@ vi.mock("@/server/ai/openaiVisionProvider", () => ({
 
 vi.mock("@/server/agent/image-search/attachmentStore", () => ({
   attachmentStore: {
-    createVendorUrl: vi.fn().mockResolvedValue("https://example.com/signed-url.jpg"),
+    createVendorUrl: vi
+      .fn()
+      .mockResolvedValue("https://example.com/signed-url.jpg"),
   },
 }));
 
@@ -52,14 +54,18 @@ describe("visualSignalExtraction", () => {
       uncertaintyReasons: [],
     };
 
-    vi.mocked(openaiVisionProvider.extractProductSignals).mockResolvedValue(mockVisionResponse);
+    vi.mocked(openaiVisionProvider.extractProductSignals).mockResolvedValue(
+      mockVisionResponse,
+    );
 
     const result = await extractVisualSignals({
       attachment: dummyAttachment,
       userQuery: "Find a laptop",
     });
 
-    expect(attachmentStore.createVendorUrl).toHaveBeenCalledWith(dummyAttachment);
+    expect(attachmentStore.createVendorUrl).toHaveBeenCalledWith(
+      dummyAttachment,
+    );
     expect(openaiVisionProvider.extractProductSignals).toHaveBeenCalledWith({
       imageUrl: "https://example.com/signed-url.jpg",
       userQuery: "Find a laptop",
@@ -68,7 +74,9 @@ describe("visualSignalExtraction", () => {
   });
 
   it("gracefully falls back to low-confidence signals when vision provider throws", async () => {
-    vi.mocked(openaiVisionProvider.extractProductSignals).mockRejectedValue(new Error("Timeout"));
+    vi.mocked(openaiVisionProvider.extractProductSignals).mockRejectedValue(
+      new Error("Timeout"),
+    );
 
     const result = await extractVisualSignals({
       attachment: dummyAttachment,
@@ -108,7 +116,9 @@ describe("signalExtraction merging", () => {
 
     // Brand from text (Asus) outranks brand from vision (Dell)
     expect(merged.brand).toBe("Asus");
-    expect(uncertaintyReasons.some(r => r.includes("brand_conflict"))).toBe(true);
+    expect(uncertaintyReasons.some((r) => r.includes("brand_conflict"))).toBe(
+      true,
+    );
 
     // Category from vision fallback is mapped to normalized casing
     expect(merged.category).toBe("Laptop");

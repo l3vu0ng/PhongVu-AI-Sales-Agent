@@ -1,7 +1,10 @@
 import type { Evidence } from "@/core/types";
 import type { CommerceAdapter } from "@/lib/supabase/adapter";
 import type { AgentTool } from "../toolRegistry";
-import { extractProductSignals, mergeSignals } from "../image-search/signalExtraction";
+import {
+  extractProductSignals,
+  mergeSignals,
+} from "../image-search/signalExtraction";
 import { recallCatalogMatches } from "../image-search/catalogRecall";
 import { extractVisualSignals } from "../image-search/visualSignalExtraction";
 import type { FindProductFromImageResult } from "../image-search/types";
@@ -132,7 +135,10 @@ export function createFindProductsFromImageTool(params: {
       // 6. Apply confidence mapping and outcome policy
       const hasMatchedProducts = rankedProducts.length > 0;
       const topProductScore = hasMatchedProducts ? rankedProducts[0].score : 0;
-      const isExactMatch = hasMatchedProducts && (topProductScore >= 14 || rankedProducts[0].reasonCodes.includes("model_match"));
+      const isExactMatch =
+        hasMatchedProducts &&
+        (topProductScore >= 14 ||
+          rankedProducts[0].reasonCodes.includes("model_match"));
 
       if (isExactMatch) {
         const topProducts = rankedProducts.slice(0, 3);
@@ -201,7 +207,9 @@ export function createFindProductsFromImageTool(params: {
           mergedSignals: signals,
           topScore: topProductScore || undefined,
           matchedProductIds: [],
-          fallbackReason: hasMatchedProducts ? "weak_model_match" : "category_only",
+          fallbackReason: hasMatchedProducts
+            ? "weak_model_match"
+            : "category_only",
         };
 
         await params.commerce.markConversationAttachmentStatus({
@@ -226,7 +234,9 @@ export function createFindProductsFromImageTool(params: {
             attachmentId: attachment.id,
             confidence: "low",
             matchedProductIds: [],
-            fallbackReason: hasMatchedProducts ? "weak_model_match" : "category_only",
+            fallbackReason: hasMatchedProducts
+              ? "weak_model_match"
+              : "category_only",
           },
         } satisfies FindProductFromImageResult;
       }
@@ -270,4 +280,3 @@ export function createFindProductsFromImageTool(params: {
     },
   };
 }
-

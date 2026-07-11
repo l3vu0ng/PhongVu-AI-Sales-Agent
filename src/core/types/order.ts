@@ -3,10 +3,7 @@ import type { Product } from "./domain";
 export type OrderStatus = "paid" | "pending" | "failed";
 export type PaymentMethod = "card" | "bank_transfer" | "cod";
 export type StoredPaymentProvider =
-  | PaymentMethod
-  | "mock_card"
-  | "mock_bank_transfer"
-  | "mock_cod";
+  PaymentMethod | "mock_card" | "mock_bank_transfer" | "mock_cod";
 export type PaymentStatus = "paid" | "pending" | "failed";
 export type WarrantyStatus =
   "pending" | "receiving" | "at_service_center" | "completed" | "returned";
