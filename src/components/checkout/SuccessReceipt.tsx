@@ -2,12 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Badge } from "@astryxdesign/core/Badge";
-import { Button } from "@astryxdesign/core/Button";
-import { Card } from "@astryxdesign/core/Card";
-import { Grid } from "@astryxdesign/core/Grid";
-import { Stack } from "@astryxdesign/core/Stack";
-import { Text } from "@astryxdesign/core/Text";
+import Link from "next/link";
 import type { OrderConfirmation, PaymentMethod } from "@/core/types";
 import { ErrorState } from "@/components/ui/StateViews";
 import { formatDate, formatVnd } from "@/infrastructues/format";
@@ -38,11 +33,11 @@ export function SuccessReceipt() {
   if (error) return <ErrorState message={error} />;
   if (!data) {
     return (
-      <Card className="state-panel" padding={5}>
-        <Text as="h1" type="large">
-          Loading receipt
-        </Text>
-      </Card>
+      <div className="success-page-container">
+        <div className="receipt-card" style={{ textAlign: "center" }}>
+          <h2 className="receipt-title" style={{ fontSize: "20px" }}>Loading receipt...</h2>
+        </div>
+      </div>
     );
   }
 
@@ -53,136 +48,140 @@ export function SuccessReceipt() {
     : "Pending";
 
   return (
-    <section className="success-page pv-container">
-      <Card padding={6}>
-        <Stack gap={4}>
-          <div className="receipt-hero-top">
-            <Badge label="Payment successful" variant="success" />
-            <Badge
-              label={paymentStatus.toUpperCase()}
-              variant={paymentStatus === "paid" ? "success" : "warning"}
-            />
-          </div>
-          <div className="receipt-hero-copy">
-            <Text as="h1" type="display-2">
-              Order confirmed
-            </Text>
-            <Text color="secondary">
-              Thank you. Your Phong Vu order is recorded and ready for the next
-              step.
-            </Text>
-          </div>
-          <div className="receipt-total-band">
-            <div className="receipt-order-id">
-              <Text color="secondary" type="supporting">
-                Order ID
-              </Text>
-              <Text type="large">{data.order.id}</Text>
-            </div>
-            <div className="receipt-total-amount">
-              <Text color="secondary" type="supporting">
-                Total paid
-              </Text>
-              <Text className="price-accent" type="display-3">
-                {formatVnd(data.order.subtotal)}
-              </Text>
-            </div>
-          </div>
-        </Stack>
-      </Card>
+    <div className="success-page-container">
+      {/* Hero Card */}
+      <div className="receipt-card">
+        <div className="receipt-badges">
+          <span className="receipt-badge success">Payment successful</span>
+          <span className={`receipt-badge ${paymentStatus === "paid" ? "success" : "warning"}`}>
+            {paymentStatus.toUpperCase()}
+          </span>
+        </div>
 
-      <Grid columns={{ minWidth: 260 }} gap={4}>
-        <InfoCard
-          title="Order"
-          rows={[
-            ["Created", formatDate(data.order.createdAt)],
-            ["Order status", data.order.status],
-            ["Items", String(data.items.length)],
-          ]}
-        />
-        <InfoCard
-          title="Payment"
-          rows={[
-            ["Method", paymentMethod],
-            ["Status", paymentStatus],
-            ["Transaction ID", transactionId],
-          ]}
-        />
-        <InfoCard
-          title="Customer"
-          rows={[
-            ["Name", data.order.customerName],
-            ["Phone", data.order.customerPhone ?? "Not provided"],
-            ["Email", data.order.customerEmail ?? "Not provided"],
-          ]}
-        />
-        <Card padding={4}>
-          <Stack gap={3}>
-            <Text as="h2" type="large">
-              Shipping
-            </Text>
-            <Text color="secondary">{data.order.shippingAddress}</Text>
-          </Stack>
-        </Card>
-      </Grid>
+        <h1 className="receipt-title">Order confirmed</h1>
+        <p className="receipt-subtitle">
+          Thank you. Your Phong Vu order is recorded and ready for the next step.
+        </p>
 
-      <Card padding={5}>
-        <Stack gap={4}>
-          <Text as="h2" type="large">
-            Items
-          </Text>
+        <div className="receipt-details-band-new">
+          <div className="receipt-details-block">
+            <span className="receipt-details-label">Order ID</span>
+            <span className="receipt-details-value">{data.order.id}</span>
+          </div>
+          <div className="receipt-details-block" style={{ textAlign: "right", alignItems: "flex-end" }}>
+            <span className="receipt-details-label">Total paid</span>
+            <span className="receipt-details-value price">
+              {formatVnd(data.order.subtotal)}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Grid details */}
+      <div className="receipt-grid">
+        <div className="receipt-info-card">
+          <h3 className="receipt-info-title">Order Info</h3>
+          <div className="receipt-info-list">
+            <div className="receipt-info-row">
+              <span className="receipt-info-label">Created</span>
+              <span className="receipt-info-val">{formatDate(data.order.createdAt)}</span>
+            </div>
+            <div className="receipt-info-row">
+              <span className="receipt-info-label">Order status</span>
+              <span className="receipt-info-val" style={{ textTransform: "capitalize" }}>
+                {data.order.status}
+              </span>
+            </div>
+            <div className="receipt-info-row">
+              <span className="receipt-info-label">Items</span>
+              <span className="receipt-info-val">{data.items.length}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="receipt-info-card">
+          <h3 className="receipt-info-title">Payment Info</h3>
+          <div className="receipt-info-list">
+            <div className="receipt-info-row">
+              <span className="receipt-info-label">Method</span>
+              <span className="receipt-info-val">{paymentMethod}</span>
+            </div>
+            <div className="receipt-info-row">
+              <span className="receipt-info-label">Status</span>
+              <span className="receipt-info-val" style={{ textTransform: "capitalize" }}>
+                {paymentStatus}
+              </span>
+            </div>
+            <div className="receipt-info-row">
+              <span className="receipt-info-label">Transaction ID</span>
+              <span className="receipt-info-val">{transactionId}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="receipt-info-card">
+          <h3 className="receipt-info-title">Customer Info</h3>
+          <div className="receipt-info-list">
+            <div className="receipt-info-row">
+              <span className="receipt-info-label">Name</span>
+              <span className="receipt-info-val">{data.order.customerName}</span>
+            </div>
+            <div className="receipt-info-row">
+              <span className="receipt-info-label">Phone</span>
+              <span className="receipt-info-val">{data.order.customerPhone ?? "Not provided"}</span>
+            </div>
+            <div className="receipt-info-row">
+              <span className="receipt-info-label">Email</span>
+              <span className="receipt-info-val">{data.order.customerEmail ?? "Not provided"}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Shipping Address */}
+      <div className="receipt-info-card">
+        <h3 className="receipt-info-title">Shipping Address</h3>
+        <p style={{ margin: 0, fontSize: "14px", color: "#374151", lineHeight: 1.5, fontWeight: 500 }}>
+          {data.order.shippingAddress}
+        </p>
+      </div>
+
+      {/* Purchased Items Card */}
+      <div className="receipt-card">
+        <h3 className="receipt-info-title" style={{ marginBottom: "16px" }}>Purchased Items</h3>
+        <div className="receipt-items-list">
           {data.items.map((item) => (
-            <div className="receipt-item-row" key={item.id}>
-              <div className="receipt-item-main">
-                <Text weight="semibold">{item.productSnapshot.name}</Text>
-                <Text color="secondary" type="supporting">
-                  SKU: {item.productSnapshot.sku} | Qty {item.quantity}
-                </Text>
+            <div className="receipt-item-row-new" key={item.id}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                <span className="receipt-item-name">{item.productSnapshot.name}</span>
+                <span className="receipt-item-meta">
+                  SKU: {item.productSnapshot.sku} | Qty: {item.quantity}
+                </span>
               </div>
-              <Text weight="semibold">
+              <span className="receipt-item-price">
                 {formatVnd(item.unitPrice * item.quantity)}
-              </Text>
+              </span>
             </div>
           ))}
-          <div className="receipt-grand-total">
-            <Text color="secondary">Total paid</Text>
-            <Text className="price-accent" type="large">
-              {formatVnd(data.order.subtotal)}
-            </Text>
-          </div>
-        </Stack>
-      </Card>
+        </div>
 
-      <Card padding={4}>
-        <Stack direction="horizontal" gap={3} wrap="wrap">
-          <Button
-            href="/products"
-            label="Continue shopping"
-            variant="primary"
-          />
-          <Button href="/cart" label="Cart support" variant="secondary" />
-        </Stack>
-      </Card>
-    </section>
-  );
-}
+        <div className="receipt-grand-total-row">
+          <span className="receipt-grand-total-label">Total paid</span>
+          <span className="receipt-grand-total-val">
+            {formatVnd(data.order.subtotal)}
+          </span>
+        </div>
+      </div>
 
-function InfoCard({ title, rows }: { title: string; rows: string[][] }) {
-  return (
-    <Card padding={4}>
-      <Stack gap={3}>
-        <Text as="h2" type="large">
-          {title}
-        </Text>
-        {rows.map(([label, value]) => (
-          <div className="receipt-fact" key={label}>
-            <Text color="secondary" type="supporting">
-              {label}
-            </Text>
-            <Text weight="semibold">{value}</Text>
-          </div>
-        ))}
-      </Stack>
-    </Card>
+      {/* Action buttons */}
+      <div className="receipt-actions">
+        <Link href="/products" className="button button-primary">
+          Continue shopping
+        </Link>
+        <Link href="/cart" className="button button-secondary">
+          Cart support
+        </Link>
+      </div>
+    </div>
   );
 }

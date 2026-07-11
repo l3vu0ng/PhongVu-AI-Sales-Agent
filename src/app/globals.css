@@ -1746,3 +1746,243 @@ img {
   cursor: default;
   color: var(--muted);
 }
+
+/* Checkout Form Input Styling (Black background, white placeholder/text) */
+.checkout-layout input {
+  background-color: #111827 !important;
+  color: #ffffff !important;
+  border: 1px solid #d1d5db !important;
+}
+
+.checkout-layout input::placeholder {
+  color: rgba(255, 255, 255, 0.6) !important;
+}
+
+.checkout-layout input:focus {
+  outline: none;
+  border-color: var(--pv-blue) !important;
+  box-shadow: 0 0 0 2px rgb(20 53 195 / 0.15);
+}
+
+/* Premium Success Receipt Styling */
+.success-page-container {
+  max-width: 680px;
+  margin: 40px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.receipt-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 32px;
+  box-shadow: 0 10px 30px rgb(20 53 195 / 0.04);
+}
+
+.receipt-badges {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.receipt-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.receipt-badge.success {
+  background-color: #e6f6ed;
+  color: #16834a;
+}
+
+.receipt-badge.warning {
+  background-color: #fff4e5;
+  color: #b25e00;
+}
+
+.receipt-title {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--foreground);
+  margin: 0 0 8px 0;
+  line-height: 1.25;
+}
+
+.receipt-subtitle {
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 0 0 24px 0;
+}
+
+.receipt-details-band-new {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 20px;
+  background: linear-gradient(90deg, #f0f6ff, #fbfdff);
+  border: 1px solid #e0e9f6;
+  border-radius: 8px;
+}
+
+.receipt-details-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.receipt-details-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.receipt-details-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--foreground);
+  word-break: break-all;
+}
+
+.receipt-details-value.price {
+  font-size: 26px;
+  color: var(--red);
+  font-weight: 800;
+}
+
+.receipt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.receipt-info-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 4px 15px rgb(20 53 195 / 0.01);
+}
+
+.receipt-info-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--foreground);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+  margin: 0;
+}
+
+.receipt-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.receipt-info-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.receipt-info-label {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.receipt-info-val {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.receipt-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.receipt-item-row-new {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.receipt-item-row-new:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.receipt-item-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--foreground);
+  line-height: 1.4;
+}
+
+.receipt-item-meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.receipt-item-price {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--foreground);
+  white-space: nowrap;
+}
+
+.receipt-grand-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 16px;
+  border-top: 2px solid var(--border);
+}
+
+.receipt-grand-total-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.receipt-grand-total-val {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--red);
+}
+
+.receipt-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+@media (max-width: 600px) {
+  .receipt-details-band-new {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+}
+
