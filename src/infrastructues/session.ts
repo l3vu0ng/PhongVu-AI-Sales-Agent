@@ -7,10 +7,10 @@ export function getSessionId(): string {
     return ""; // or throw, or return a mock session for SSR
   }
 
-  let sessionId = localStorage.getItem(SESSION_KEY);
+  let sessionId = sessionStorage.getItem(SESSION_KEY);
   if (!sessionId) {
     sessionId = uuidv4();
-    localStorage.setItem(SESSION_KEY, sessionId);
+    sessionStorage.setItem(SESSION_KEY, sessionId);
   }
   return sessionId;
 }

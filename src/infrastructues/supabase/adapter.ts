@@ -24,7 +24,7 @@ import type {
   UploadedImageAttachment,
   UploadedImageAttachmentStatus,
 } from "@/server/agent/image-search/types";
-import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { isSupabaseConfigured, supabase } from "@/infrastructues/supabase";
 
 type ProductRow = {
   id: string;
@@ -540,7 +540,7 @@ export function createSupabaseCommerceAdapter(
         const escaped = sanitizePostgrestSearchTerm(params.query);
         if (escaped) {
           query = query.or(
-            `name.ilike.%${escaped}%,brand.ilike.%${escaped}%,category.ilike.%${escaped}%,description.ilike.%${escaped}%`,
+            `name.ilike.%${escaped}%,brand.ilike.%${escaped}%,category.ilike.%${escaped}%`,
           );
         }
       }
@@ -659,8 +659,32 @@ export function createSupabaseCommerceAdapter(
         .eq("session_id", sessionId)
         .maybeSingle();
       if (existing.error) throw existing.error;
-      if (existing.data)
-        return mapConversation(existing.data as ConversationRow);
+      if (existing.data) {
+        const row = existing.data as ConversationRow;
+
+        // TTL Check: Reset conversation if older than 2 hours
+        const timestampStr = row.updated_at || row.created_at;
+        const lastUpdated = timestampStr ? new Date(timestampStr) : null;
+        const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+
+        if (lastUpdated && lastUpdated < twoHoursAgo) {
+          const { data: updated, error: updateError } = await client
+            .from("conversations")
+            .update({
+              messages: [],
+              agent_context: {},
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", row.id)
+            .select("*")
+            .single();
+
+          if (updateError) throw updateError;
+          return mapConversation(updated as ConversationRow);
+        }
+
+        return mapConversation(row);
+      }
 
       const { data, error } = await client
         .from("conversations")

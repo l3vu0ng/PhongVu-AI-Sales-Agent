@@ -1,5 +1,5 @@
 import type { AgentTool } from "../toolRegistry";
-import type { CommerceAdapter } from "@/lib/supabase/adapter";
+import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 import type { Product } from "@/core/types";
 
 export function createCompareProductsTool(params: {

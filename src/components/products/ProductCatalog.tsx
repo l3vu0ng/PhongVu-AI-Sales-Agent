@@ -6,7 +6,7 @@ import type { Product } from "@/core/types";
 import { Button } from "@/components/ui/Button";
 import { ErrorState, SkeletonGrid } from "@/components/ui/StateViews";
 import { ProductGrid } from "./ProductGrid";
-import { mapCategoryLabel } from "@/lib/textUtils";
+import { mapCategoryLabel } from "@/infrastructues/textUtils";
 
 type ProductResponse = {
   products: Product[];

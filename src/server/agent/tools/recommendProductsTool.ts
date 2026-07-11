@@ -1,5 +1,5 @@
 import type { AgentTool } from "../toolRegistry";
-import type { CommerceAdapter } from "@/lib/supabase/adapter";
+import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 import {
   rankProducts,
   type RecommendationContext,
@@ -19,6 +19,8 @@ export function createRecommendProductsTool(params: {
         query: hasStructuredFilters ? undefined : args.query,
         category: args.category,
         brand: preferredBrand,
+        priceMax: args.priceMax,
+        priceMin: args.priceMin,
       });
 
       return rankProducts(products, args);

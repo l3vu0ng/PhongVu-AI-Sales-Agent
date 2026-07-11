@@ -3,7 +3,7 @@ import { POST } from "@/app/api/cart/sync/route";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // Mock the Supabase client
-vi.mock("@/lib/supabase", () => ({
+vi.mock("@/infrastructues/supabase", () => ({
   supabase: {
     from: vi.fn(() => ({
       delete: vi.fn().mockReturnThis(),

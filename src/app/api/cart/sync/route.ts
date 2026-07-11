@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/infrastructues/supabase";
 import { z } from "zod";
 
 const syncSchema = z.object({

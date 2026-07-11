@@ -70,7 +70,7 @@ describe("supabase adapter", () => {
       },
     };
 
-    vi.doMock("@/lib/supabase", () => ({
+    vi.doMock("@/infrastructues/supabase", () => ({
       isSupabaseConfigured: true,
       supabase: mockClient,
     }));
@@ -78,7 +78,7 @@ describe("supabase adapter", () => {
 
   const getAdapter = async () => {
     const { createSupabaseCommerceAdapter } =
-      await import("@/lib/supabase/adapter");
+      await import("@/infrastructues/supabase/adapter");
     return createSupabaseCommerceAdapter(
       mockClient as unknown as SupabaseClient,
     );

@@ -1,5 +1,5 @@
 import type { Evidence } from "@/core/types";
-import type { CommerceAdapter } from "@/lib/supabase/adapter";
+import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 import type { AgentTool } from "../toolRegistry";
 import {
   extractProductSignals,

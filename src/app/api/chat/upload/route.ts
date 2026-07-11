@@ -3,7 +3,7 @@ import {
   CHAT_IMAGE_UPLOAD_MAX_BYTES,
   attachmentStore,
 } from "@/server/agent/image-search/attachmentStore";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { isSupabaseConfigured } from "@/infrastructues/supabase";
 import { supabaseConfigurationResponseEnglish } from "@/app/api/_utils";
 
 function parseMaxUploadBytes(): number {

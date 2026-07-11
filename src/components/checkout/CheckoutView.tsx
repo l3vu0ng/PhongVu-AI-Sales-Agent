@@ -4,10 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@astryxdesign/core/Toast";
 import type { PaymentMethod } from "@/core/types";
-import { useCart } from "@/lib/useCart";
-import { formatVnd } from "@/lib/format";
+import { useCart } from "@/infrastructues/useCart";
+import { formatVnd } from "@/infrastructues/format";
 import { EmptyState } from "@/components/ui/StateViews";
-import { getSessionId } from "@/lib/session";
+import { getSessionId } from "@/infrastructues/session";
 
 export function CheckoutView() {
   const router = useRouter();

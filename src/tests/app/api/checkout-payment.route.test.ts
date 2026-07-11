@@ -8,7 +8,7 @@ const commerceAdapter = {
   recordEvent: vi.fn(),
 };
 
-vi.mock("@/lib/supabase/adapter", () => ({ commerceAdapter }));
+vi.mock("@/infrastructues/supabase/adapter", () => ({ commerceAdapter }));
 
 const validPayload = {
   sessionId: "session-1",

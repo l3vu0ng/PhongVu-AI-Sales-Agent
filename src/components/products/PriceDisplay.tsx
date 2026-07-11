@@ -1,5 +1,5 @@
 import type { Product } from "@/core/types";
-import { formatVnd } from "@/lib/format";
+import { formatVnd } from "@/infrastructues/format";
 
 export function PriceDisplay({ product }: { product: Product }) {
   const price = product.priceSale ?? product.priceOriginal;

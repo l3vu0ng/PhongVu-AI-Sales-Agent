@@ -4,7 +4,7 @@ import { executeTool } from "../guardedToolExecutor";
 import type { RankedProduct } from "@/server/recommendation/reranker";
 import type { AgentSalesContext, Evidence, Product } from "@/core/types";
 import type { FindProductFromImageResult } from "../image-search/types";
-import type { CommerceAdapter } from "@/lib/supabase/adapter";
+import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 import {
   buildRecommendationQuery,
   mergeSessionPreferences,
@@ -95,15 +95,26 @@ export async function handleIntent(
   }
 
   if (intent.type === "visual_product_discovery") {
-    const visualResult = await executeTool<FindProductFromImageResult>(
-      registry,
-      "find_products_from_image",
-      {
-        attachmentId: intent.attachmentId,
-        query: intent.query,
-        priceMax: intent.priceMax,
-      },
-    );
+    let visualResult: FindProductFromImageResult;
+    try {
+      visualResult = await executeTool<FindProductFromImageResult>(
+        registry,
+        "find_products_from_image",
+        {
+          attachmentId: intent.attachmentId,
+          query: intent.query,
+          priceMax: intent.priceMax,
+        },
+      );
+    } catch (error) {
+      console.error("Image processing failed:", error);
+      return {
+        clarification: {
+          question:
+            "Xin lỗi, tôi gặp sự cố khi phân tích hình ảnh này. Bạn có thể mô tả sản phẩm bạn đang tìm kiếm thay thế được không?",
+        },
+      };
+    }
 
     if (visualResult.outcome === "clarification") {
       return {
@@ -222,7 +233,7 @@ export async function handleIntent(
         ...(
           await executeTool<Evidence[]>(registry, "rag_knowledge_search", {
             query: recommendationQuery,
-          })
+          }).catch(() => [])
         ).slice(0, 3),
       ];
 
@@ -419,7 +430,7 @@ export async function handleIntent(
     ...(
       await executeTool<Evidence[]>(registry, "rag_knowledge_search", {
         query: recommendationQuery,
-      })
+      }).catch(() => [])
     ).slice(0, 3),
   ];
 

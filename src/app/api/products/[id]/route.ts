@@ -1,5 +1,5 @@
-import { commerceAdapter } from "@/lib/supabase/adapter";
-import { getDemoProductById } from "@/lib/demoCatalog";
+import { commerceAdapter } from "@/infrastructues/supabase/adapter";
+import { getDemoProductById } from "@/infrastructues/demoCatalog";
 import {
   isSupabaseConfigurationError,
   supabaseConfigurationResponse,

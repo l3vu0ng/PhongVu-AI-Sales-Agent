@@ -1,5 +1,5 @@
 import type { ToolDefinition } from "@/core/types";
-import { productAdapter } from "@/lib/supabase/adapter";
+import { productAdapter } from "@/infrastructues/supabase/adapter";
 import { traceTool } from "@/core/utils/tracing";
 
 const searchProductsRaw: ToolDefinition<

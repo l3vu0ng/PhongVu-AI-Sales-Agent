@@ -1,7 +1,7 @@
 import React from "react";
-import { commerceAdapter } from "@/lib/supabase/adapter";
+import { commerceAdapter } from "@/infrastructues/supabase/adapter";
 import { ProductCard } from "@/components/products/ProductCard";
-import { searchDemoProducts } from "@/lib/demoCatalog";
+import { searchDemoProducts } from "@/infrastructues/demoCatalog";
 import type { Product } from "@/core/types";
 
 interface ProductSectionProps {

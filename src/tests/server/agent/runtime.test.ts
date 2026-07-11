@@ -199,7 +199,7 @@ describe("agent runtime", () => {
     const runtime = createAgentRuntime({ commerce, llm });
 
     const response = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "xin chao",
     });
 
@@ -215,7 +215,7 @@ describe("agent runtime", () => {
     const runtime = createAgentRuntime({ commerce, llm });
 
     const response = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "Tu van laptop hoc AI duoi 25 trieu",
     });
 
@@ -250,7 +250,7 @@ describe("agent runtime", () => {
     const runtime = createAgentRuntime({ commerce, llm: createLlm() });
 
     const response = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "I want to buy a new laptop",
     });
 
@@ -264,13 +264,13 @@ describe("agent runtime", () => {
     const runtime = createAgentRuntime({ commerce, llm });
 
     const firstTurn = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "I want to buy a new laptop",
     });
     expect(firstTurn.payloads[0]).toMatchObject({ type: "clarification" });
 
     const secondTurn = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "Budget 20 million, coding and study",
     });
 
@@ -296,7 +296,7 @@ describe("agent runtime", () => {
     const runtime = createAgentRuntime({ commerce, llm });
 
     const response = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "I want a laptop under 20 million VND for coding and study.",
     });
 
@@ -321,7 +321,7 @@ describe("agent runtime", () => {
     const runtime = createAgentRuntime({ commerce, llm: createLlm() });
 
     const response = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "I want a laptop under 20 million VND for coding and study.",
     });
 
@@ -351,7 +351,7 @@ describe("agent runtime", () => {
     const runtime = createAgentRuntime({ commerce, llm: createLlm() });
 
     const response = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "under 3 million is oke",
     });
 
@@ -370,19 +370,19 @@ describe("agent runtime", () => {
     const runtime = createAgentRuntime({ commerce, llm: createLlm() });
 
     const firstTurn = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "I want to buy monitor",
     });
     expect(firstTurn.message).toContain("budget");
 
     const secondTurn = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "under 3 million is oke",
     });
     expect(secondTurn.message).toContain("24 or 27 inch");
 
     const thirdTurn = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "24",
     });
 
@@ -410,16 +410,16 @@ describe("agent runtime", () => {
     const runtime = createAgentRuntime({ commerce, llm: createLlm() });
 
     await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "I want to buy monitor",
     });
     await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "under 3 million is oke",
     });
 
     const response = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "Compare ASUS and Lenovo laptops under 25 million VND.",
     });
 
@@ -444,7 +444,7 @@ describe("agent runtime", () => {
     const runtime = createAgentRuntime({ commerce, llm });
 
     const response = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "Find this ASUS TUF A15",
       attachmentId: "attachment-1",
     });
@@ -464,7 +464,7 @@ describe("agent runtime", () => {
     const runtime = createAgentRuntime({ commerce, llm: createLlm() });
 
     const response = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: `Them san pham ${product.id} vao gio hang`,
     });
 
@@ -497,7 +497,7 @@ describe("agent runtime", () => {
     });
 
     const response = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "Tu van laptop hoc AI duoi 25 trieu",
     });
 
@@ -512,7 +512,7 @@ describe("agent runtime", () => {
     const runtime = createAgentRuntime({ commerce, llm });
 
     const response = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "   \n  ",
     });
 
@@ -530,7 +530,7 @@ describe("agent runtime", () => {
     const runtime = createAgentRuntime({ commerce, llm });
 
     const response = await runtime.chat({
-      sessionId: "session-1",
+      conversationId: "session-1",
       message: "Tim laptop sinh vien",
     });
 

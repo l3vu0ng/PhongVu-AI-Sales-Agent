@@ -1,4 +1,4 @@
-import { commerceAdapter } from "@/lib/supabase/adapter";
+import { commerceAdapter } from "@/infrastructues/supabase/adapter";
 import {
   isSupabaseConfigurationError,
   supabaseConfigurationResponse,

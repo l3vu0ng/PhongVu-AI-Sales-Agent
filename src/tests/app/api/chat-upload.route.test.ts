@@ -18,9 +18,10 @@ vi.mock("@/server/agent/image-search/attachmentStore", async () => {
   };
 });
 
-vi.mock("@/lib/supabase", async () => {
-  const actual =
-    await vi.importActual<typeof import("@/lib/supabase")>("@/lib/supabase");
+vi.mock("@/infrastructues/supabase", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/infrastructues/supabase")
+  >("@/infrastructues/supabase");
 
   return {
     ...actual,

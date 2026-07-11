@@ -12,7 +12,7 @@ import {
   writeCart,
   clearCart,
   addCartItem,
-} from "@/lib/cart";
+} from "@/infrastructues/cart";
 
 describe("cart utilities", () => {
   it("normalizes a product into a cart item snapshot", () => {

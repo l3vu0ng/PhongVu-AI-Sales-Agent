@@ -9,8 +9,8 @@ import { useToast } from "@astryxdesign/core/Toast";
 import type { Product } from "@/core/types";
 import { PriceDisplay } from "./PriceDisplay";
 import { StockBadge } from "./StockBadge";
-import { useCart } from "@/lib/useCart";
-import { getHighlightedSpecs, mapSpecKey } from "@/lib/textUtils";
+import { useCart } from "@/infrastructues/useCart";
+import { getHighlightedSpecs, mapSpecKey } from "@/infrastructues/textUtils";
 
 export function ProductCard({ product }: { product: Product }) {
   const { addProduct } = useCart();

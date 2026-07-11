@@ -1,5 +1,5 @@
-import { commerceAdapter } from "@/lib/supabase/adapter";
-import { searchDemoProducts } from "@/lib/demoCatalog";
+import { commerceAdapter } from "@/infrastructues/supabase/adapter";
+import { searchDemoProducts } from "@/infrastructues/demoCatalog";
 import type { Product } from "@/core/types";
 import {
   isSupabaseConfigurationError,

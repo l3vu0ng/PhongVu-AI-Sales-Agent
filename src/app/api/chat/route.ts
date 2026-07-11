@@ -1,5 +1,6 @@
 import { agentRuntime } from "@/server/agent/runtime";
 import { parseChatRequestBody } from "@/server/agent/chatInput";
+import { cookies } from "next/headers";
 
 function isDebugEnabled(request: Request): boolean {
   const debugHeader = request.headers.get("x-agent-debug");
@@ -21,8 +22,20 @@ export async function POST(request: Request) {
 
   try {
     const debugEnabled = isDebugEnabled(request);
+
+    const cookieStore = await cookies();
+    let sessionId = cookieStore.get("agent_session")?.value;
+    if (!sessionId) {
+      sessionId = crypto.randomUUID();
+      cookieStore.set("agent_session", sessionId, {
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7,
+      });
+    }
+
     const response = await agentRuntime.chat(parsed.value, {
       debug: debugEnabled,
+      sessionId,
     });
 
     return Response.json(debugEnabled ? response : stripDebug(response));
