@@ -78,6 +78,20 @@ describe("extractBudgetMax — Vietnamese budget patterns", () => {
   });
 });
 
+describe("extractCustomerCriteria structured criteria bridge", () => {
+  it("bridges richer search criteria into existing customer criteria fields", () => {
+    const result = extractCustomerCriteria(
+      "Khong lay MacBook, uu tien ASUS, dung de code web duoi 25 trieu",
+    );
+
+    expect(result.category).toBe("Laptop");
+    expect(result.budgetMax).toBe(25_000_000);
+    expect(result.preferredBrands).toEqual(["ASUS"]);
+    expect(result.rejectedBrands).toEqual(["Apple"]);
+    expect(result.useCase).toContain("web_development");
+  });
+});
+
 describe("needsBudgetAndUseCase — relaxed gate", () => {
   it("returns false when category + budget exist (useCase not required)", () => {
     const result = needsBudgetAndUseCase(

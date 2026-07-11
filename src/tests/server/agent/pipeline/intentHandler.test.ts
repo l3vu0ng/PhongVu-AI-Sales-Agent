@@ -104,7 +104,8 @@ describe("intentHandler & responseGenerator visual fallback pipeline", () => {
       expect.objectContaining({
         category: "Laptop",
         priceMax: 25000000,
-        useCase: "study, ai",
+        useCase: "study",
+        query: expect.stringContaining("hoc AI"),
       }),
     );
 

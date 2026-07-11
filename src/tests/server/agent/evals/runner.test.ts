@@ -193,6 +193,43 @@ describe("agent eval runner", () => {
         assertStringContains(response.message, evalCase.expected.mustMention);
       }
 
+      if (evalCase.expected.extractedCriteria) {
+        const criteria = trace?.stages.find(
+          (stage) => stage.name === "intent_classification",
+        )?.metadata?.searchCriteria as
+          | {
+              category?: string;
+              priceMax?: number;
+              useCases?: string[];
+              preferredBrands?: string[];
+              rejectedBrands?: string[];
+            }
+          | undefined;
+
+        expect(criteria).toBeTruthy();
+        if (evalCase.expected.extractedCriteria.category) {
+          expect(criteria?.category).toBe(
+            evalCase.expected.extractedCriteria.category,
+          );
+        }
+        if (evalCase.expected.extractedCriteria.priceMax) {
+          expect(criteria?.priceMax).toBe(
+            evalCase.expected.extractedCriteria.priceMax,
+          );
+        }
+        evalCase.expected.extractedCriteria.useCases?.forEach((useCase) => {
+          expect(criteria?.useCases).toContain(useCase);
+        });
+        evalCase.expected.extractedCriteria.preferredBrands?.forEach(
+          (brand) => {
+            expect(criteria?.preferredBrands).toContain(brand);
+          },
+        );
+        evalCase.expected.extractedCriteria.rejectedBrands?.forEach((brand) => {
+          expect(criteria?.rejectedBrands).toContain(brand);
+        });
+      }
+
       if (evalCase.id === "laptop-ai-under-25m") {
         expect(commerce.searchProducts).toHaveBeenCalled();
       }

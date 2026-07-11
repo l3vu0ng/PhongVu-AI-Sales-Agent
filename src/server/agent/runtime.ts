@@ -53,6 +53,59 @@ function endStage(trace: ReasoningTrace | undefined, index?: number) {
   stage.endedAt = new Date().toISOString();
 }
 
+function setStageMetadata(
+  trace: ReasoningTrace | undefined,
+  index: number | undefined,
+  metadata: Record<string, unknown>,
+) {
+  if (!trace || index === undefined) return;
+  const stage = trace.stages[index];
+  if (!stage) return;
+  stage.metadata = {
+    ...(stage.metadata ?? {}),
+    ...metadata,
+  };
+}
+
+function compactSearchCriteriaForTrace(
+  criteria: unknown,
+): Record<string, unknown> | undefined {
+  if (!criteria || typeof criteria !== "object") return undefined;
+  const value = criteria as {
+    normalizedQuery?: string;
+    category?: string;
+    useCases?: string[];
+    priceMin?: number;
+    priceMax?: number;
+    preferredBrands?: string[];
+    rejectedBrands?: string[];
+    ramMinGb?: number;
+    storageMinGb?: number;
+    dedicatedGpuRequired?: boolean;
+    dedicatedGpuPreferred?: boolean;
+    gpuVramMinGb?: number;
+    portabilityPreferred?: boolean;
+    matchedRuleIds?: string[];
+  };
+
+  return {
+    normalizedQuery: value.normalizedQuery,
+    category: value.category,
+    useCases: value.useCases,
+    priceMin: value.priceMin,
+    priceMax: value.priceMax,
+    preferredBrands: value.preferredBrands,
+    rejectedBrands: value.rejectedBrands,
+    ramMinGb: value.ramMinGb,
+    storageMinGb: value.storageMinGb,
+    dedicatedGpuRequired: value.dedicatedGpuRequired,
+    dedicatedGpuPreferred: value.dedicatedGpuPreferred,
+    gpuVramMinGb: value.gpuVramMinGb,
+    portabilityPreferred: value.portabilityPreferred,
+    matchedRuleIds: value.matchedRuleIds,
+  };
+}
+
 function wrapRegistryForTrace(
   registry: AgentToolRegistry,
   trace: ReasoningTrace,
@@ -127,6 +180,13 @@ export function createAgentRuntime(
 
       const intentStage = startStage(trace, "intent_classification");
       const intent = routeChatIntent(input);
+      setStageMetadata(trace, intentStage, {
+        intentType: intent.type,
+        searchCriteria:
+          "searchCriteria" in intent
+            ? compactSearchCriteriaForTrace(intent.searchCriteria)
+            : undefined,
+      });
       endStage(trace, intentStage);
 
       const toolRegistryWithTrace = trace

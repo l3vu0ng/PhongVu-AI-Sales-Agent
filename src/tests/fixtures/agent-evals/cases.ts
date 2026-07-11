@@ -16,6 +16,13 @@ export type AgentEvalCase = {
     recommendationCount?: number;
     mustMention?: string[];
     mustNotMention?: string[];
+    extractedCriteria?: {
+      category?: string;
+      priceMax?: number;
+      useCases?: string[];
+      preferredBrands?: string[];
+      rejectedBrands?: string[];
+    };
   };
 };
 
@@ -30,6 +37,50 @@ export const agentEvalCases: AgentEvalCase[] = [
       mustCallTools: ["recommend_products"],
       mustIncludePayloadTypes: ["product_cards"],
       recommendationCount: 3,
+      extractedCriteria: {
+        category: "Laptop",
+        priceMax: 25_000_000,
+        useCases: ["study"],
+      },
+      mustNotMention: ["I do not have reliable", "handoff", "Tiki", "Shopee"],
+    },
+  },
+  {
+    id: "laptop-ai-local-under-30m",
+    input: {
+      sessionId: "eval-session-4",
+      message:
+        "Toi can laptop duoi 30 trieu de hoc AI, train model local, nhe cang tot",
+    },
+    expected: {
+      mustCallTools: ["recommend_products"],
+      mustIncludePayloadTypes: ["product_cards"],
+      recommendationCount: 3,
+      extractedCriteria: {
+        category: "Laptop",
+        priceMax: 30_000_000,
+        useCases: ["ai_local", "study", "portable"],
+      },
+      mustNotMention: ["I do not have reliable", "handoff", "Tiki", "Shopee"],
+    },
+  },
+  {
+    id: "reject-macbook-prefer-asus-web-dev",
+    input: {
+      sessionId: "eval-session-5",
+      message:
+        "Khong lay MacBook, uu tien ASUS, dung de code web duoi 25 trieu",
+    },
+    expected: {
+      mustCallTools: ["recommend_products"],
+      mustIncludePayloadTypes: ["product_cards"],
+      extractedCriteria: {
+        category: "Laptop",
+        priceMax: 25_000_000,
+        useCases: ["web_development"],
+        preferredBrands: ["ASUS"],
+        rejectedBrands: ["Apple"],
+      },
       mustNotMention: ["I do not have reliable", "handoff", "Tiki", "Shopee"],
     },
   },

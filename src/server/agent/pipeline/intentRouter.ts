@@ -49,7 +49,9 @@ export function routeIntent(message: string): Intent {
       priceMax: criteria.budgetMax,
       category: criteria.category,
       preferredBrands: criteria.preferredBrands,
+      rejectedBrands: criteria.rejectedBrands,
       useCase: criteria.useCase,
+      searchCriteria: criteria.searchCriteria,
     };
   }
 
@@ -59,7 +61,9 @@ export function routeIntent(message: string): Intent {
     priceMax: criteria.budgetMax,
     category: criteria.category,
     preferredBrands: criteria.preferredBrands,
+    rejectedBrands: criteria.rejectedBrands,
     useCase: criteria.useCase,
+    searchCriteria: criteria.searchCriteria,
     needsBudgetAndUseCase: criteria.needsBudgetAndUseCase,
   };
 }
@@ -76,7 +80,9 @@ export function routeChatIntent(input: ChatInput): Intent {
       priceMax: criteria.budgetMax,
       category: criteria.category,
       preferredBrands: criteria.preferredBrands,
+      rejectedBrands: criteria.rejectedBrands,
       useCase: criteria.useCase,
+      searchCriteria: criteria.searchCriteria,
     };
   }
 

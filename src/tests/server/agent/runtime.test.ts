@@ -223,7 +223,7 @@ describe("agent runtime", () => {
       expect.objectContaining({
         category: "Laptop",
         brand: undefined,
-        query: undefined,
+        query: expect.stringContaining("hoc AI"),
       }),
     );
     expect(response.payloads).toContainEqual(
@@ -285,7 +285,7 @@ describe("agent runtime", () => {
     expect(commerce.searchProducts).toHaveBeenCalledWith(
       expect.objectContaining({
         category: "Laptop",
-        query: undefined,
+        query: expect.stringContaining("coding and study"),
       }),
     );
   });
@@ -309,7 +309,7 @@ describe("agent runtime", () => {
     expect(commerce.searchProducts).toHaveBeenCalledWith(
       expect.objectContaining({
         category: "Laptop",
-        query: undefined,
+        query: expect.stringContaining("coding and study"),
       }),
     );
   });

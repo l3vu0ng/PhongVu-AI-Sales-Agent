@@ -179,11 +179,13 @@ export async function handleIntent(
           {
             query: recommendationQuery,
             category: mergedPreferences.category,
-            preferredBrands: mergedPreferences.preferredBrands,
-            useCase: mergedPreferences.useCase,
-            priceMax: mergedPreferences.budgetMax,
-          },
-        );
+          preferredBrands: mergedPreferences.preferredBrands,
+          rejectedBrands: mergedPreferences.rejectedBrands,
+          useCase: mergedPreferences.useCase,
+          priceMax: mergedPreferences.budgetMax,
+          criteria: criteria.searchCriteria,
+        },
+      );
       } catch (error) {
         console.error("Tool execution failed during visual fallback:", error);
         return {
@@ -262,6 +264,7 @@ export async function handleIntent(
         {
           category: intent.category,
           preferredBrands: intent.preferredBrands,
+          rejectedBrands: intent.rejectedBrands,
           useCase: intent.useCase,
           budgetMax: intent.priceMax,
           needsBudgetAndUseCase: false,
@@ -319,6 +322,10 @@ export async function handleIntent(
         intent.type === "product_discovery" || intent.type === "comparison"
           ? intent.preferredBrands
           : undefined,
+      rejectedBrands:
+        intent.type === "product_discovery" || intent.type === "comparison"
+          ? intent.rejectedBrands
+          : undefined,
       useCase:
         intent.type === "product_discovery" || intent.type === "comparison"
           ? (intent.useCase ?? contextualUseCase)
@@ -375,8 +382,13 @@ export async function handleIntent(
         query: recommendationQuery,
         category: mergedPreferences.category,
         preferredBrands: mergedPreferences.preferredBrands,
+        rejectedBrands: mergedPreferences.rejectedBrands,
         useCase: mergedPreferences.useCase,
         priceMax: mergedPreferences.budgetMax,
+        criteria:
+          intent.type === "product_discovery" || intent.type === "comparison"
+            ? intent.searchCriteria
+            : undefined,
       },
     );
   } catch (error) {

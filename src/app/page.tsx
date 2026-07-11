@@ -28,7 +28,6 @@ export default function Home() {
           <ProductSection
             title="⚡ Flash Sale"
             category="Flash Sale"
-            limit={5}
           />
         </Suspense>
 
@@ -45,7 +44,6 @@ export default function Home() {
           <ProductSection
             title="💻 Featured Laptops"
             category="Laptop"
-            limit={5}
           />
         </Suspense>
 
@@ -62,7 +60,6 @@ export default function Home() {
           <ProductSection
             title="🖧 Desktop PCs"
             category="PC - Máy tính bàn"
-            limit={5}
           />
         </Suspense>
 
@@ -79,7 +76,6 @@ export default function Home() {
           <ProductSection
             title="🖥️ Monitors"
             category="Màn hình máy tính"
-            limit={5}
           />
         </Suspense>
 
@@ -96,7 +92,6 @@ export default function Home() {
           <ProductSection
             title="🎧 Genuine Accessories"
             category="Phụ kiện"
-            limit={5}
           />
         </Suspense>
       </main>

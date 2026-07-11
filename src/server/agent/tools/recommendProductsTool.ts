@@ -14,11 +14,11 @@ export function createRecommendProductsTool(params: {
     execute: async (input) => {
       const args = input as RecommendationContext & { query?: string };
       const preferredBrand = args.preferredBrands?.[0];
-      const hasStructuredFilters = Boolean(args.category || preferredBrand);
       const products = await params.commerce.searchProducts({
-        query: hasStructuredFilters ? undefined : args.query,
+        query: args.query,
         category: args.category,
         brand: preferredBrand,
+        excludedBrands: args.rejectedBrands,
         priceMax: args.priceMax,
         priceMin: args.priceMin,
       });

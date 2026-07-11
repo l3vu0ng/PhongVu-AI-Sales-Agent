@@ -14,6 +14,13 @@ export function createSearchProductsTool(params: {
         priceMin?: number;
         priceMax?: number;
         brand?: string;
+        excludedBrands?: string[];
+        ramMinGb?: number;
+        storageMinGb?: number;
+        dedicatedGpuRequired?: boolean;
+        gpuVramMinGb?: number;
+        weightMaxKg?: number;
+        refreshRateMin?: number;
       };
       return params.commerce.searchProducts(args);
     },

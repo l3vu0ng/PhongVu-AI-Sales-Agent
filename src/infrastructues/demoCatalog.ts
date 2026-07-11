@@ -677,6 +677,13 @@ export function searchDemoProducts(
     priceMax?: number;
     query?: string;
     brand?: string;
+    excludedBrands?: string[];
+    ramMinGb?: number;
+    storageMinGb?: number;
+    dedicatedGpuRequired?: boolean;
+    gpuVramMinGb?: number;
+    weightMaxKg?: number;
+    refreshRateMin?: number;
     stock?: string | null;
   } = {},
 ): Product[] {
@@ -685,11 +692,13 @@ export function searchDemoProducts(
     ? normalize(params.category)
     : undefined;
   const brand = params.brand?.trim() ? normalize(params.brand) : undefined;
+  const excludedBrands = (params.excludedBrands ?? []).map(normalize);
 
   return demoProducts.filter((product) => {
     const price = product.priceSale ?? product.priceOriginal;
     if (category && normalize(product.category) !== category) return false;
     if (brand && !normalize(product.brand).includes(brand)) return false;
+    if (excludedBrands.includes(normalize(product.brand))) return false;
     if (params.priceMin !== undefined && price < params.priceMin) return false;
     if (params.priceMax !== undefined && price > params.priceMax) return false;
     if (params.stock && product.stockStatus !== params.stock) return false;

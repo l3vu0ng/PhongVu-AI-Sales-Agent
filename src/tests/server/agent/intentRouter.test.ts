@@ -14,22 +14,34 @@ describe("routeChatIntent", () => {
   });
 
   it("extracts budget and use case from follow-up replies", () => {
-    expect(routeIntent("Budget 20 million, coding and study")).toMatchObject({
+    const intent = routeIntent("Budget 20 million, coding and study");
+    expect(intent).toMatchObject({
       type: "product_discovery",
       priceMax: 20000000,
-      useCase: "coding, study",
     });
+    expect(intent.type === "product_discovery" ? intent.useCase : undefined).toEqual(
+      expect.stringContaining("coding"),
+    );
+    expect(intent.type === "product_discovery" ? intent.useCase : undefined).toEqual(
+      expect.stringContaining("study"),
+    );
   });
 
   it("extracts all slots from a complete English laptop request", () => {
-    expect(
-      routeIntent("I want a laptop under 20 million VND for coding and study."),
-    ).toMatchObject({
+    const intent = routeIntent(
+      "I want a laptop under 20 million VND for coding and study.",
+    );
+    expect(intent).toMatchObject({
       type: "product_discovery",
       category: "Laptop",
       priceMax: 20000000,
-      useCase: "coding, study",
     });
+    expect(intent.type === "product_discovery" ? intent.useCase : undefined).toEqual(
+      expect.stringContaining("coding"),
+    );
+    expect(intent.type === "product_discovery" ? intent.useCase : undefined).toEqual(
+      expect.stringContaining("study"),
+    );
   });
 
   it("extracts plural product categories from comparison requests", () => {

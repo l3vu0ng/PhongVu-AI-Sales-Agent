@@ -24,6 +24,7 @@ import type {
   UploadedImageAttachment,
   UploadedImageAttachmentStatus,
 } from "@/server/agent/image-search/types";
+import type { ProductSearchParams } from "@/server/agent/search/productSearchCriteria";
 import { isSupabaseConfigured, supabase } from "@/infrastructues/supabase";
 
 type ProductRow = {
@@ -433,14 +434,7 @@ function assertSupabaseRuntimeConfigured() {
 }
 
 export interface CommerceAdapter {
-  searchProducts: (params?: {
-    category?: string;
-    priceMin?: number;
-    priceMax?: number;
-    query?: string;
-    brand?: string;
-    limit?: number;
-  }) => Promise<Product[]>;
+  searchProducts: (params?: ProductSearchParams) => Promise<Product[]>;
   getProductById: (productId: string) => Promise<Product | null>;
   checkProductStock: (
     productId: string,
@@ -527,20 +521,18 @@ export function createSupabaseCommerceAdapter(
   assertSupabaseConfigured(client);
 
   return {
-    async searchProducts(params: {
-      category?: string;
-      priceMin?: number;
-      priceMax?: number;
-      query?: string;
-      brand?: string;
-      limit?: number;
-    } = {}) {
+    async searchProducts(params: ProductSearchParams = {}) {
       assertSupabaseRuntimeConfigured();
       const limitVal = params.limit ?? 1000;
       let query = client.from("products").select("*").limit(limitVal);
 
       if (params.category) query = query.eq("category", params.category);
       if (params.brand) query = query.ilike("brand", params.brand);
+      if (params.excludedBrands?.length) {
+        for (const brand of params.excludedBrands) {
+          query = query.neq("brand", brand);
+        }
+      }
       if (params.priceMin !== undefined)
         query = query.gte("price_sale", params.priceMin);
       if (params.priceMax !== undefined)

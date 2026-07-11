@@ -1,5 +1,6 @@
 import type { AgentAction, Evidence, Product } from "@/core/types";
 import type { RankedProduct } from "@/server/recommendation/reranker";
+import type { ProductSearchCriteria } from "@/server/agent/search/productSearchCriteria";
 
 export type Intent =
   | { type: "greeting"; message: string }
@@ -9,8 +10,10 @@ export type Intent =
       priceMax?: number;
       category?: string;
       preferredBrands?: string[];
+      rejectedBrands?: string[];
       useCase?: string;
       needsBudgetAndUseCase?: boolean;
+      searchCriteria?: ProductSearchCriteria;
     }
   | {
       type: "visual_product_discovery";
@@ -19,7 +22,9 @@ export type Intent =
       priceMax?: number;
       category?: string;
       preferredBrands?: string[];
+      rejectedBrands?: string[];
       useCase?: string;
+      searchCriteria?: ProductSearchCriteria;
     }
   | {
       type: "comparison";
@@ -28,7 +33,9 @@ export type Intent =
       priceMax?: number;
       category?: string;
       preferredBrands?: string[];
+      rejectedBrands?: string[];
       useCase?: string;
+      searchCriteria?: ProductSearchCriteria;
     }
   | {
       type: "cart_action";

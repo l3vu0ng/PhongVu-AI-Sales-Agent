@@ -1,19 +1,17 @@
 import React from "react";
 import { commerceAdapter } from "@/infrastructues/supabase/adapter";
-import { ProductCard } from "@/components/products/ProductCard";
 import { searchDemoProducts } from "@/infrastructues/demoCatalog";
 import type { Product } from "@/core/types";
+import { ProductSlider } from "./ProductSlider";
 
 interface ProductSectionProps {
   title: string;
   category: string;
-  limit?: number;
 }
 
 export async function ProductSection({
   title,
   category,
-  limit = 5,
 }: ProductSectionProps) {
   let products: Product[] = [];
   try {
@@ -25,8 +23,6 @@ export async function ProductSection({
   if (products.length === 0) {
     products = searchDemoProducts({ category });
   }
-
-  const displayProducts = products.slice(0, limit);
 
   return (
     <section
@@ -67,11 +63,7 @@ export async function ProductSection({
           View all &rarr;
         </a>
       </div>
-      <div className="grid-5-cols">
-        {displayProducts.map((p) => (
-          <ProductCard key={p.id} product={p} />
-        ))}
-      </div>
+      <ProductSlider products={products} />
     </section>
   );
 }
