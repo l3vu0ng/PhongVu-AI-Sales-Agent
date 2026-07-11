@@ -254,23 +254,6 @@ img {
   margin: 0 auto;
 }
 
-.pv-header-utility {
-  color: #fff;
-  background: var(--pv-blue);
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.pv-header-utility .pv-header-inner {
-  display: flex;
-  min-height: 32px;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(14px, 3vw, 38px);
-  overflow-x: auto;
-  white-space: nowrap;
-}
-
 .pv-header-main {
   border-bottom: 1px solid #e2e9f7;
   background: #fff;
@@ -278,7 +261,7 @@ img {
 
 .pv-header-main-grid {
   display: grid;
-  min-height: 88px;
+  min-height: 82px;
   grid-template-columns: 210px minmax(260px, 1fr) auto;
   align-items: center;
   gap: 24px;
@@ -297,7 +280,6 @@ img {
 
 .pv-header-search-stack {
   display: grid;
-  gap: 8px;
   min-width: 0;
 }
 
@@ -320,15 +302,6 @@ img {
   color: #8a94a8;
 }
 
-.pv-search-suggestions {
-  display: flex;
-  gap: 14px;
-  overflow-x: auto;
-  color: #687386;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
 .pv-header-actions {
   display: flex;
   align-items: center;
@@ -341,7 +314,7 @@ img {
 
 .pv-home-hero {
   display: grid;
-  grid-template-columns: 206px minmax(0, 1fr) 150px;
+  grid-template-columns: 206px minmax(0, 1fr) 158px;
   gap: 10px;
   align-items: stretch;
   margin-top: 14px;
@@ -403,7 +376,20 @@ img {
 }
 
 .pv-main-banner {
-  aspect-ratio: 2.42 / 1;
+  aspect-ratio: 2.48 / 1;
+}
+
+.pv-main-banner-track {
+  display: flex;
+  height: 100%;
+  animation: pv-main-banner-slide 18s infinite cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.pv-main-banner-slide {
+  position: relative;
+  display: block;
+  min-width: 100%;
+  height: 100%;
 }
 
 .pv-mini-banner-row {
@@ -413,7 +399,7 @@ img {
 }
 
 .pv-mini-banner {
-  aspect-ratio: 1.9 / 1;
+  aspect-ratio: 1.72 / 1;
 }
 
 .pv-side-banner-stack {
@@ -423,13 +409,49 @@ img {
 }
 
 .pv-side-banner {
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 150 / 176;
 }
 
 .pv-main-banner img,
 .pv-mini-banner img,
 .pv-side-banner img {
-  object-fit: cover;
+  object-fit: contain;
+}
+
+@keyframes pv-main-banner-slide {
+  0%,
+  13% {
+    transform: translateX(0);
+  }
+
+  16.67%,
+  29.67% {
+    transform: translateX(-100%);
+  }
+
+  33.33%,
+  46.33% {
+    transform: translateX(-200%);
+  }
+
+  50%,
+  63% {
+    transform: translateX(-300%);
+  }
+
+  66.67%,
+  79.67% {
+    transform: translateX(-400%);
+  }
+
+  83.33%,
+  96.33% {
+    transform: translateX(-500%);
+  }
+
+  100% {
+    transform: translateX(-600%);
+  }
 }
 
 .cart-add-feedback {
