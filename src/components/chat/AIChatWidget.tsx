@@ -24,6 +24,40 @@ function generateId() {
   return Math.random().toString(36).substring(2);
 }
 
+function StreamingText({
+  content,
+  onComplete,
+  onUpdate,
+}: {
+  content: string;
+  onComplete?: () => void;
+  onUpdate?: () => void;
+}) {
+  const [displayedText, setDisplayedText] = useState("");
+  const onUpdateRef = useRef(onUpdate);
+  onUpdateRef.current = onUpdate;
+
+  useEffect(() => {
+    let index = 0;
+    setDisplayedText("");
+    const interval = setInterval(() => {
+      if (index < content.length) {
+        setDisplayedText((prev) => prev + content[index]);
+        index++;
+        onUpdateRef.current?.();
+      } else {
+        clearInterval(interval);
+        onComplete?.();
+      }
+    }, 12);
+
+    return () => clearInterval(interval);
+  }, [content, onComplete]);
+
+  return <>{displayedText}</>;
+}
+
+
 export function AIChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -42,6 +76,30 @@ export function AIChatWidget() {
 
   const { addProduct, removeProduct } = useCart();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollToBottom = () => {
+    if (typeof messagesEndRef.current?.scrollIntoView === "function") {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const adjustTextareaHeight = () => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
+  };
+
+  useEffect(() => {
+    adjustTextareaHeight();
+  }, [input]);
+
 
   useEffect(() => {
     return () => {
@@ -120,7 +178,7 @@ export function AIChatWidget() {
     handleImageFile(file);
   };
 
-  const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
+  const handlePaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
     const items = event.clipboardData?.items;
     if (!items) return;
 
@@ -248,7 +306,8 @@ export function AIChatWidget() {
           payloads,
           attachments: data.attachments,
           timestamp: new Date(),
-        },
+          isStreaming: true,
+        } as any,
       ]);
       clearPendingImage();
     } catch (error) {
@@ -261,7 +320,8 @@ export function AIChatWidget() {
           content:
             "I could not process that image yet. Please try again or describe the product.",
           timestamp: new Date(),
-        },
+          isStreaming: true,
+        } as any,
       ]);
     } finally {
       setIsLoading(false);
@@ -368,7 +428,7 @@ export function AIChatWidget() {
           backgroundColor: "#f9f9f9",
         }}
       >
-        {messages.map((msg) => (
+        {messages.map((msg: any) => (
           <div
             key={msg.id}
             style={{
@@ -394,11 +454,26 @@ export function AIChatWidget() {
                   whiteSpace: "pre-wrap",
                 }}
               >
-                {msg.content}
+                {msg.role === "assistant" && msg.isStreaming ? (
+                  <StreamingText
+                    content={msg.content}
+                    onUpdate={scrollToBottom}
+                    onComplete={() => {
+                      setMessages((prev: any) =>
+                        prev.map((m: any) =>
+                          m.id === msg.id ? { ...m, isStreaming: false } : m
+                        )
+                      );
+                      setTimeout(scrollToBottom, 50);
+                    }}
+                  />
+                ) : (
+                  msg.content
+                )}
               </div>
             )}
 
-            {msg.attachments?.map((attachment) =>
+            {!msg.isStreaming && msg.attachments?.map((attachment: any) =>
               attachment.type === "image" && attachment.previewUrl ? (
                 <div
                   key={attachment.id}
@@ -427,8 +502,8 @@ export function AIChatWidget() {
               ) : null,
             )}
 
-            {(msg.payloads ?? (msg.payload ? [msg.payload] : [])).map(
-              (payload, payloadIndex) => {
+            {!msg.isStreaming && (msg.payloads ?? (msg.payload ? [msg.payload] : [])).map(
+              (payload: any, payloadIndex: number) => {
                 if (payload.type === "product_cards") {
                   return (
                     <div
@@ -633,6 +708,7 @@ export function AIChatWidget() {
             )}
           </div>
         ))}
+        <div ref={messagesEndRef} />
         {isLoading && (
           <div
             style={{
@@ -766,10 +842,17 @@ export function AIChatWidget() {
         >
           +
         </button>
-        <input
+        <textarea
+          ref={textareaRef}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onPaste={handlePaste}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              sendMessage(input);
+            }
+          }}
           disabled={isLoading}
           placeholder="Ask anything or upload a product image..."
           style={{
@@ -781,6 +864,12 @@ export function AIChatWidget() {
             fontSize: "14px",
             backgroundColor: "#ffffff",
             color: "#333333",
+            resize: "none",
+            height: "40px",
+            minHeight: "40px",
+            maxHeight: "120px",
+            lineHeight: "20px",
+            overflowY: "auto",
           }}
         />
         <button

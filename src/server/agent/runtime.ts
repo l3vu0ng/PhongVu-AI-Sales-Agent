@@ -1,4 +1,11 @@
-import type { LLMProviderClient } from "@/core/types";
+import type {
+  AgentPayload,
+  AgentSalesContext,
+  ConversationMessage,
+  Evidence,
+  LLMProviderClient,
+  ReasoningTrace,
+} from "@/core/types";
 import {
   commerceAdapter,
   type CommerceAdapter,
@@ -10,7 +17,10 @@ import type { ChatInput } from "./chatInput";
 import { routeChatIntent } from "./pipeline/intentRouter";
 import { handleIntent } from "./pipeline/intentHandler";
 import { generateResponse } from "./pipeline/responseGenerator";
-import type { AgentPayload, Evidence, ReasoningTrace } from "@/core/types";
+import {
+  extractCustomerCriteria,
+  mergeSessionPreferences,
+} from "./pipeline/customerCriteria";
 import type { AgentTool, AgentToolRegistry, ToolName } from "./toolRegistry";
 
 export type AgentChatResponse = {
@@ -146,6 +156,70 @@ function wrapRegistryForTrace(
   return wrapped;
 }
 
+function extractProductIdsFromPayloads(payloads: AgentPayload[] | undefined) {
+  const productCards = payloads?.find(
+    (payload) => payload.type === "product_cards",
+  );
+  if (!productCards || productCards.type !== "product_cards") {
+    return [];
+  }
+
+  return productCards.products
+    .map((card) => card.product.id)
+    .filter((id): id is string => Boolean(id));
+}
+
+function hydrateRecommendationContext(
+  context: AgentSalesContext | undefined,
+  messages: ConversationMessage[],
+): AgentSalesContext | undefined {
+  let hydratedContext = context;
+
+  if (!hydratedContext?.lastRecommendation?.productIds.length) {
+    for (const message of [...messages].reverse()) {
+      if (message.role !== "assistant") continue;
+
+      const productIds = [
+        ...extractProductIdsFromPayloads(message.payloads),
+        ...extractProductIdsFromPayloads(
+          message.payload ? [message.payload] : undefined,
+        ),
+      ];
+
+      if (productIds.length) {
+        hydratedContext = {
+          ...hydratedContext,
+          lastRecommendation: {
+            productIds: Array.from(new Set(productIds)),
+          },
+        };
+        break;
+      }
+    }
+  }
+
+  let recoveredPreferences = hydratedContext?.preferences;
+  for (const message of messages.slice(-6)) {
+    if (message.role !== "user" || !message.content.trim()) continue;
+    recoveredPreferences = mergeSessionPreferences(
+      recoveredPreferences,
+      extractCustomerCriteria(message.content),
+    );
+  }
+
+  if (recoveredPreferences) {
+    hydratedContext = {
+      ...hydratedContext,
+      preferences: {
+        ...recoveredPreferences,
+        language: hydratedContext?.preferences?.language,
+      },
+    };
+  }
+
+  return hydratedContext;
+}
+
 export function createAgentRuntime(
   params: {
     commerce?: Partial<CommerceAdapter>;
@@ -206,7 +280,10 @@ export function createAgentRuntime(
         sessionId,
         toolRegistryWithTrace,
         {
-          context: conversation.agentContext,
+          context: hydrateRecommendationContext(
+            conversation.agentContext,
+            conversation.messages,
+          ),
           commerce,
           rawMessage: input.message?.trim() ?? "",
         },

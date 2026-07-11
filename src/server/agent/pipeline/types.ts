@@ -38,6 +38,12 @@ export type Intent =
       searchCriteria?: ProductSearchCriteria;
     }
   | {
+      type: "recommendation_followup";
+      query: string;
+      action: "show_more_details";
+      selectedIndex?: number;
+    }
+  | {
       type: "cart_action";
       action: "add_to_cart";
       productId: string;
@@ -62,4 +68,11 @@ export type ActionResult = {
   handoffReason?: string;
   handoffSummary?: string;
   visualOutcome?: "matched" | "category_fallback";
+  sessionPreferences?: {
+    category?: string;
+    budgetMax?: number;
+    useCase?: string;
+    preferredBrands?: string[];
+    rejectedBrands?: string[];
+  };
 };

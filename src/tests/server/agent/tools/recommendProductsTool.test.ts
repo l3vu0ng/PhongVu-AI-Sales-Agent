@@ -78,4 +78,41 @@ describe("recommend_products tool", () => {
       expect.arrayContaining(["ram_fit", "storage_fit", "gpu_fit", "vram_fit"]),
     );
   });
+
+  it("falls back to structured filters when the full recall query is too restrictive", async () => {
+    const commerce = {
+      searchProducts: vi
+        .fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([product]),
+    };
+    const tool = createRecommendProductsTool({ commerce });
+
+    const result = (await tool.execute({
+      query:
+        "Laptop web_development not Apple Khong lay MacBook, uu tien ASUS, dung de code web duoi 25 trieu",
+      category: "Laptop",
+      preferredBrands: ["ASUS"],
+      rejectedBrands: ["Apple"],
+      priceMax: 25_000_000,
+    })) as RankedProduct[];
+
+    expect(commerce.searchProducts).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        query: expect.stringContaining("Khong lay MacBook"),
+        category: "Laptop",
+        brand: "ASUS",
+      }),
+    );
+    expect(commerce.searchProducts).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        query: undefined,
+        category: "Laptop",
+        brand: "ASUS",
+      }),
+    );
+    expect(result[0].product).toEqual(product);
+  });
 });

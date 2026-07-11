@@ -24,7 +24,7 @@ export function StoreHeader() {
 
           <div className="pv-header-search-stack">
             <form className="pv-header-search" action="/products">
-              <input name="query" placeholder="Bạn muốn mua gì hôm nay..." />
+              <input name="query" placeholder="What are you looking for today..." />
             </form>
           </div>
 

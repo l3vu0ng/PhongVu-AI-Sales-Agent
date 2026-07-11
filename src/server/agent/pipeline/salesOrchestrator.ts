@@ -22,6 +22,12 @@ export function buildBudgetUseCaseQuestion(
   if (!preferences?.category) {
     return "What product type are you looking for, and what will you use it for?";
   }
+
+  const category = formatCategory(preferences.category);
+  const brandNote = preferences.preferredBrands?.length
+    ? ` (preferred: ${preferences.preferredBrands.join(", ")})`
+    : "";
+
   if (preferences.category.toLowerCase() === "monitor") {
     if (preferences.budgetMax && preferences.useCase) {
       return `I could not find a strong ${preferences.useCase} match under your budget. Do you prefer a brand, or can you raise the budget?`;
@@ -29,12 +35,12 @@ export function buildBudgetUseCaseQuestion(
     return buildMonitorFollowUp(preferences);
   }
   if (preferences.budgetMax && !preferences.useCase) {
-    return `What is your main use for this ${formatCategory(preferences.category)}?`;
+    return `What is your main use for this ${category}${brandNote}?`;
   }
   if (!preferences.budgetMax && preferences.useCase) {
-    return `What is your budget for this ${formatCategory(preferences.category)}?`;
+    return `What is your budget for this ${category}${brandNote}?`;
   }
-  return `What is your budget and main use for this ${formatCategory(preferences?.category)}?`;
+  return `What is your budget and main use for this ${category}${brandNote}?`;
 }
 
 export function buildNoMatchQuestion(
@@ -43,19 +49,26 @@ export function buildNoMatchQuestion(
   if (!preferences?.category) {
     return "What product type are you looking for, and what will you use it for?";
   }
+
+  const category = formatCategory(preferences.category);
+
   if (preferences.category.toLowerCase() === "monitor") {
     return buildMonitorFollowUp(preferences);
   }
   if (preferences.budgetMax && preferences.useCase) {
-    return `I could not find a strong match. Do you prefer a brand for this ${formatCategory(preferences.category)}?`;
+    if (preferences.preferredBrands?.length) {
+      const brands = preferences.preferredBrands.join("/");
+      return `I could not find a ${brands} ${category} under your budget for ${preferences.useCase}. Would you like to adjust your budget or consider other brands?`;
+    }
+    return `I could not find a strong match. Do you prefer a brand for this ${category}?`;
   }
   if (preferences.budgetMax) {
-    return `Please share your main use or preferred brand for this ${formatCategory(preferences.category)}.`;
+    return `Please share your main use or preferred brand for this ${category}.`;
   }
   if (preferences.useCase) {
-    return `Please share your budget or preferred brand for this ${formatCategory(preferences.category)}.`;
+    return `Please share your budget or preferred brand for this ${category}.`;
   }
-  return `Please share your budget, main use, or preferred brand for this ${formatCategory(preferences.category)}.`;
+  return `Please share your budget, main use, or preferred brand for this ${category}.`;
 }
 
 export function nextFailureCount(

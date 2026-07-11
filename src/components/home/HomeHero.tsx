@@ -12,13 +12,14 @@ import miniBanner3 from "@/assets/minibanner/banner3.webp";
 import miniBanner4 from "@/assets/minibanner/banner4.webp";
 import miniBanner5 from "@/assets/minibanner/banner5.webp";
 import miniBanner6 from "@/assets/minibanner/banner6.webp";
+import { mapCategoryLabel } from "@/infrastructues/textUtils";
 
 const categories = [
   ["Laptop", "/products?category=Laptop"],
   ["Sản phẩm Apple", "/products?category=Sản phẩm Apple"],
   ["PC - Máy tính bàn", "/products?category=PC - Máy tính bàn"],
   ["Màn hình máy tính", "/products?category=Màn hình máy tính"],
-  ["Phụ kiện máy tính", "/products?category=Phụ kiện"],
+  ["Phụ kiện", "/products?category=Phụ kiện"],
   ["Gaming Gear", "/products?category=Gaming Gear"],
   ["Thiết bị âm thanh", "/products?category=Thiết bị âm thanh"],
   ["Thiết bị văn phòng", "/products?category=Thiết bị văn phòng"],
@@ -76,7 +77,7 @@ export function HomeHero() {
         {categories.map(([label, href]) => (
           <Link href={href} key={label}>
             <span aria-hidden="true" />
-            {label}
+            {mapCategoryLabel(label)}
           </Link>
         ))}
       </aside>

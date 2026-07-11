@@ -32,10 +32,11 @@ export function mapCategoryLabel(category: string): string {
     Laptop: "Laptops",
     "Màn hình máy tính": "Monitors",
     "PC - Máy tính bàn": "Desktop PCs",
-    "Sản phẩm Apple": "Apple devices",
+    "Sản phẩm Apple": "Apple Products",
     "Phụ kiện": "Accessories",
-    "Thiết bị âm thanh": "Audio gear",
-    "Gaming Gear": "Gaming gear",
+    "Thiết bị âm thanh": "Audio Gear",
+    "Gaming Gear": "Gaming Gear",
+    "Thiết bị văn phòng": "Office Equipment",
   };
 
   return dict[category] ?? category;

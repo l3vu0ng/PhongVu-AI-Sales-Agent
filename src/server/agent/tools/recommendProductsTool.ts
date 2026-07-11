@@ -14,14 +14,26 @@ export function createRecommendProductsTool(params: {
     execute: async (input) => {
       const args = input as RecommendationContext & { query?: string };
       const preferredBrand = args.preferredBrands?.[0];
-      const products = await params.commerce.searchProducts({
+      const searchParams = {
         query: args.query,
         category: args.category,
         brand: preferredBrand,
         excludedBrands: args.rejectedBrands,
         priceMax: args.priceMax,
         priceMin: args.priceMin,
-      });
+      };
+      let products = await params.commerce.searchProducts(searchParams);
+
+      if (
+        products.length === 0 &&
+        args.query &&
+        (args.category || preferredBrand || args.priceMax !== undefined)
+      ) {
+        products = await params.commerce.searchProducts({
+          ...searchParams,
+          query: undefined,
+        });
+      }
 
       return rankProducts(products, args);
     },

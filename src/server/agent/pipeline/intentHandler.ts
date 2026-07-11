@@ -51,6 +51,41 @@ function inferContextualUseCase(params: {
   return `${sizeMatch[1]} inch monitor`;
 }
 
+async function loadLastRecommendationDetails(
+  registry: AgentToolRegistry,
+  productIds: string[],
+  selectedIndex?: number,
+): Promise<RankedProduct[]> {
+  const rankedProducts: RankedProduct[] = [];
+  const selectedProductIds =
+    selectedIndex === undefined
+      ? productIds.slice(0, 3)
+      : productIds[selectedIndex]
+        ? [productIds[selectedIndex]]
+        : [];
+
+  for (const [index, productId] of selectedProductIds.entries()) {
+    try {
+      const product = await executeTool<Product | null>(
+        registry,
+        "get_product_details",
+        { productId },
+      );
+      if (product) {
+        rankedProducts.push({
+          product,
+          score: 100 - index,
+          reasonCodes: ["previous_recommendation", "detail_requested"],
+        });
+      }
+    } catch {
+      // Skip stale product ids and keep any remaining recommendation details.
+    }
+  }
+
+  return rankedProducts;
+}
+
 export async function handleIntent(
   intent: Intent,
   sessionId: string,
@@ -94,6 +129,30 @@ export async function handleIntent(
     };
   }
 
+  if (intent.type === "recommendation_followup") {
+    const rankedProducts = await loadLastRecommendationDetails(
+      registry,
+      options?.context?.lastRecommendation?.productIds ?? [],
+      intent.selectedIndex,
+    );
+
+    if (!rankedProducts.length) {
+      return {
+        clarification: {
+          question:
+            "Which product from the previous list would you like more details on?",
+        },
+      };
+    }
+
+    const selectedProducts = rankedProducts.map((item) => item.product);
+    return {
+      products: selectedProducts,
+      rankedProducts,
+      evidence: selectedProducts.map(productEvidence),
+    };
+  }
+
   if (intent.type === "visual_product_discovery") {
     let visualResult: FindProductFromImageResult;
     try {
@@ -111,7 +170,7 @@ export async function handleIntent(
       return {
         clarification: {
           question:
-            "Xin lỗi, tôi gặp sự cố khi phân tích hình ảnh này. Bạn có thể mô tả sản phẩm bạn đang tìm kiếm thay thế được không?",
+            "Sorry, I encountered an issue analyzing this image. Could you describe the product you are looking for instead?",
         },
       };
     }
@@ -365,6 +424,7 @@ export async function handleIntent(
       clarification: {
         question: buildBudgetUseCaseQuestion(mergedPreferences),
       },
+      sessionPreferences: mergedPreferences,
     };
   }
 
@@ -397,6 +457,7 @@ export async function handleIntent(
       clarification: {
         question: buildBudgetUseCaseQuestion(mergedPreferences),
       },
+      sessionPreferences: mergedPreferences,
     };
   }
 
@@ -431,6 +492,7 @@ export async function handleIntent(
       clarification: {
         question: buildNoMatchQuestion(mergedPreferences),
       },
+      sessionPreferences: mergedPreferences,
     };
   }
 
@@ -471,5 +533,6 @@ export async function handleIntent(
     products: selectedProducts,
     rankedProducts: selectedRankedProducts,
     evidence,
+    sessionPreferences: mergedPreferences,
   };
 }

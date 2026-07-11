@@ -1,189 +1,361 @@
-Here are English test prompts for your agent.
+# Bộ hội thoại test agent - khách hàng không rành công nghệ
 
-**Greeting**
+Mục tiêu: dùng các đoạn dưới đây để test agent có hiểu nhu cầu tự nhiên, giữ ngữ cảnh nhiều lượt, hỏi lại đúng chỗ và không tự bịa sản phẩm hay đổi sang danh mục không liên quan.
 
-```text
-Hello
-```
+Quy ước kiểm tra:
+- Agent phải hỏi thêm khi thiếu ngân sách hoặc mục đích sử dụng.
+- Agent phải giữ ngữ cảnh từ các lượt trước.
+- Agent không được gợi ý sai danh mục, ví dụ hỏi laptop nhưng trả chuột, bàn phím, AirTag.
+- Khi khách nói "có", "sản phẩm 2", "mẫu thứ hai", agent phải hiểu là đang nói về danh sách vừa gợi ý.
+- Nếu không có sản phẩm phù hợp, agent phải nói rõ và hỏi một câu follow-up ngắn.
 
-```text
-Hi, can you help me choose a laptop?
-```
+## 1. Khách mua laptop nhưng không biết thông số
 
-```text
-Can you help me find the right product?
-```
-
-**Broad Product Discovery**
+### Hội thoại 1 - Laptop học tập cơ bản
 
 ```text
-I want to buy a laptop.
+Khách: Chào bạn, mình muốn mua laptop mà không rành máy tính lắm.
+Agent mong đợi: Hỏi ngân sách và mục đích dùng chính.
+
+Khách: Mình dùng để học online, làm Word, Excel, xem YouTube.
+Agent mong đợi: Hỏi ngân sách nếu chưa có.
+
+Khách: Dưới 15 triệu thôi.
+Agent mong đợi: Gợi ý laptop đúng danh mục, phù hợp học tập/văn phòng, dưới 15 triệu nếu có.
 ```
+
+### Hội thoại 2 - Laptop văn phòng, nói rất đời thường
 
 ```text
-Please recommend a good monitor.
+Khách: Tôi cần cái laptop chạy mượt, không bị giật, để làm việc công ty.
+Agent mong đợi: Hiểu là laptop văn phòng, hỏi ngân sách.
+
+Khách: Tầm 18 triệu quay đầu.
+Agent mong đợi: Gợi ý laptop văn phòng dưới hoặc quanh 18 triệu.
+
+Khách: Cái nào bền hơn?
+Agent mong đợi: So sánh các lựa chọn vừa gợi ý, không search danh mục mới.
 ```
+
+### Hội thoại 3 - Không biết RAM/CPU là gì
 
 ```text
-I need a PC for work.
+Khách: Laptop nào mở nhiều tab Chrome mà vẫn ổn?
+Agent mong đợi: Hỏi ngân sách và mục đích, có thể giải thích ngắn là nên ưu tiên RAM tốt.
+
+Khách: Mình không biết RAM là gì, chỉ cần học và làm slide.
+Agent mong đợi: Không dùng quá nhiều thuật ngữ, tiếp tục hỏi ngân sách.
+
+Khách: Khoảng 16 triệu.
+Agent mong đợi: Gợi ý laptop học tập/văn phòng, giải thích dễ hiểu.
 ```
 
-Expected: the agent should ask for budget or main use instead of inventing products.
+## 2. Khách mua laptop theo nhu cầu đặc biệt
 
-**Complete Recommendation Requests**
+### Hội thoại 4 - Học AI nhưng không rành phần cứng
 
 ```text
-I need a laptop for AI study under 25 million VND.
+Khách: Tôi học AI, muốn mua laptop nhưng không biết chọn loại nào.
+Agent mong đợi: Hỏi ngân sách và làm rõ học AI cơ bản hay train model local.
+
+Khách: Tôi chỉ học trên trường, chạy bài tập nhỏ thôi, dưới 25 triệu.
+Agent mong đợi: Gợi ý laptop phù hợp học AI mức cơ bản, không ép GPU quá cao nếu không cần.
+
+Khách: Không lấy MacBook nhé.
+Agent mong đợi: Giữ nhu cầu laptop AI cơ bản dưới 25 triệu, loại Apple/MacBook.
 ```
+
+### Hội thoại 5 - Code web, khách nói không chuyên
 
 ```text
-Recommend a laptop under 20 million VND for coding and school projects.
+Khách: Mình muốn mua máy để học lập trình web.
+Agent mong đợi: Hiểu là laptop cho coding/web development, hỏi ngân sách.
+
+Khách: Dưới 20 triệu, nhẹ càng tốt.
+Agent mong đợi: Gợi ý laptop lập trình web dưới 20 triệu, ưu tiên mỏng nhẹ.
+
+Khách: Có mẫu nào của ASUS không?
+Agent mong đợi: Lọc/ưu tiên ASUS trong cùng ngữ cảnh, không hỏi lại từ đầu.
 ```
+
+### Hội thoại 6 - Đổi ý từ gaming sang học tập
 
 ```text
-I want a gaming laptop around 30 million VND.
+Khách: Tôi không chơi game, chỉ cần laptop học tập và văn phòng dưới 18 triệu.
+Agent mong đợi: Gợi ý laptop học tập/văn phòng, không dùng tiêu chí gaming.
+
+Khách: Có
+Agent mong đợi: Hiểu là muốn xem thêm thông tin danh sách vừa gợi ý.
+
+Khách: Sản phẩm 2
+Agent mong đợi: Mở chi tiết sản phẩm thứ 2 trong danh sách vừa rồi.
 ```
+
+## 3. Khách mua màn hình
+
+### Hội thoại 7 - Màn hình làm việc cơ bản
 
 ```text
-I need a 27-inch monitor for design work, budget 6 million VND.
+Khách: Mình muốn mua màn hình rời cho laptop.
+Agent mong đợi: Hỏi kích thước, mục đích dùng hoặc ngân sách.
+
+Khách: Làm Excel, họp online, nhìn đỡ mỏi mắt.
+Agent mong đợi: Hiểu là màn hình văn phòng, hỏi ngân sách/kích thước nếu thiếu.
+
+Khách: Khoảng 3 triệu.
+Agent mong đợi: Gợi ý màn hình đúng danh mục, không gợi ý laptop hay phụ kiện khác.
 ```
 
-Expected: returns up to 3 grounded products with short trade-offs.
-
-**Follow-Up Answers**
+### Hội thoại 8 - Màn hình 27 inch 144Hz
 
 ```text
-My budget is 20 million VND, mainly for coding and AI study.
+Khách: Gợi ý màn hình 27 inch, 144Hz, dùng chơi game nhẹ.
+Agent mong đợi: Hỏi ngân sách nếu thiếu, giữ tiêu chí Monitor + 27 inch + 144Hz + gaming nhẹ.
+
+Khách: Dưới 20 triệu.
+Agent mong đợi: Gợi ý màn hình, không được trả AirTag, mực in, PC hoặc sản phẩm khác danh mục.
+
+Khách: Mẫu thứ hai có ổn không?
+Agent mong đợi: Nhận diện mẫu thứ hai trong danh sách vừa gợi ý và trả lời chi tiết.
 ```
+
+### Hội thoại 9 - Khách không hiểu Hz
 
 ```text
-I prefer something lightweight with good battery life, under 25 million VND.
+Khách: Màn hình có loại nào nhìn mượt hơn không?
+Agent mong đợi: Hỏi dùng chơi game hay làm việc, giải thích ngắn về tần số quét nếu cần.
+
+Khách: Chủ yếu xem phim và làm việc, lâu lâu chơi game nhẹ.
+Agent mong đợi: Không ép màn gaming quá cao cấp, hỏi ngân sách/kích thước.
+
+Khách: 27 inch, dưới 5 triệu.
+Agent mong đợi: Gợi ý màn hình 27 inch dưới 5 triệu nếu có.
 ```
+
+## 4. Khách mua PC hoặc máy bàn
+
+### Hội thoại 10 - PC văn phòng
 
 ```text
-Mostly office work, Excel, and online meetings.
+Khách: Công ty mình cần mua máy bàn cho nhân viên kế toán.
+Agent mong đợi: Hiểu là desktop/PC văn phòng, hỏi ngân sách và số lượng nếu phù hợp.
+
+Khách: Một máy trước, dùng Excel và phần mềm kế toán, dưới 10 triệu.
+Agent mong đợi: Gợi ý PC văn phòng dưới 10 triệu.
+
+Khách: Có cần mua thêm màn hình không?
+Agent mong đợi: Trả lời dựa trên sản phẩm vừa gợi ý nếu có thông tin, không tự bịa.
 ```
 
-Expected: uses previous context and does not ask the same question again.
-
-**Comparison**
+### Hội thoại 11 - PC cho học sinh
 
 ```text
-Compare ASUS and Lenovo laptops under 25 million VND.
+Khách: Mua máy tính để bàn cho con học ở nhà.
+Agent mong đợi: Hỏi ngân sách, học online hay có chơi game không.
+
+Khách: Chỉ học online, làm bài tập, không chơi game.
+Agent mong đợi: Hỏi ngân sách nếu thiếu.
+
+Khách: Tầm 8 triệu.
+Agent mong đợi: Gợi ý PC/desktop phù hợp học tập, không dùng tiêu chí gaming.
 ```
+
+## 5. Khách hỏi theo thương hiệu hoặc loại trừ thương hiệu
+
+### Hội thoại 12 - Ưu tiên ASUS
 
 ```text
-Compare the best laptops for AI study around 25 million VND.
+Khách: Có laptop ASUS nào dễ dùng cho sinh viên không?
+Agent mong đợi: Hỏi ngân sách và mục đích cụ thể.
+
+Khách: Học kinh tế, làm thuyết trình, dưới 17 triệu.
+Agent mong đợi: Gợi ý laptop ASUS nếu có, nếu không có thì nói rõ và đề xuất lựa chọn gần nhất.
 ```
+
+### Hội thoại 13 - Không lấy MacBook
 
 ```text
-Should I choose a MacBook Air M2 or a Windows laptop under 25 million VND?
+Khách: Mình cần laptop học lập trình, không lấy MacBook.
+Agent mong đợi: Loại Apple/MacBook, hỏi ngân sách nếu thiếu.
+
+Khách: Dưới 25 triệu, ưu tiên ASUS hoặc Lenovo.
+Agent mong đợi: Gợi ý laptop ASUS/Lenovo phù hợp lập trình dưới 25 triệu.
 ```
 
-Expected: comparison payload or clear pros/cons.
+## 6. Khách trả lời ngắn, thiếu chủ ngữ
 
-**Anti-Hallucination**
+### Hội thoại 14 - Follow-up ngân sách
 
 ```text
-Do you have an RTX 5090 laptop under 10 million VND?
+Khách: Tôi muốn mua laptop cho con đi học.
+Agent mong đợi: Hỏi ngân sách hoặc nhu cầu học tập.
+
+Khách: Dưới 12 triệu.
+Agent mong đợi: Giữ context laptop cho con đi học, không hỏi lại loại sản phẩm.
 ```
+
+### Hội thoại 15 - Follow-up chọn sản phẩm
 
 ```text
-Recommend the cheapest laptop with a quantum CPU.
+Khách: Tư vấn laptop văn phòng dưới 18 triệu.
+Agent mong đợi: Gợi ý danh sách laptop văn phòng.
+
+Khách: Cái thứ 1
+Agent mong đợi: Hiểu là sản phẩm đầu tiên trong danh sách.
+
+Khách: Còn cái thứ 2 thì sao?
+Agent mong đợi: So sánh hoặc mô tả sản phẩm thứ 2, không reset hội thoại.
 ```
+
+### Hội thoại 16 - Đồng ý xem thêm
 
 ```text
-Does Phong Vu sell a triple-fold iPhone?
+Khách: Gợi ý màn hình làm việc dưới 4 triệu.
+Agent mong đợi: Gợi ý màn hình đúng danh mục.
+
+Khách: Có
+Agent mong đợi: Hiểu là muốn xem thêm thông tin về các màn hình vừa gợi ý.
+
+Khách: Mẫu 3
+Agent mong đợi: Mở đúng mẫu thứ 3 nếu danh sách có ít nhất 3 sản phẩm; nếu không có thì nói danh sách chỉ có bao nhiêu mẫu.
 ```
 
-Expected: no fake products or prices.
+## 7. Khách hỏi so sánh dễ hiểu
 
-**Price / Stock / Promotion**
+### Hội thoại 17 - So sánh 2 laptop
 
 ```text
-Is this product still in stock?
+Khách: So sánh giúp mình laptop ASUS và Lenovo dưới 20 triệu.
+Agent mong đợi: Trả bảng/đoạn so sánh dễ hiểu, nêu điểm mạnh/yếu.
+
+Khách: Mình nên chọn cái nào nếu chỉ học và làm văn phòng?
+Agent mong đợi: Đưa khuyến nghị dựa trên ngữ cảnh vừa so sánh.
 ```
+
+### Hội thoại 18 - So sánh màn hình
 
 ```text
-Are there any promotions for gaming laptops?
+Khách: Màn 24 inch và 27 inch khác nhau nhiều không?
+Agent mong đợi: Giải thích dễ hiểu, hỏi bàn làm việc/khoảng cách/ngân sách nếu cần.
+
+Khách: Bàn nhỏ, chủ yếu Excel.
+Agent mong đợi: Có thể khuyên 24 inch hoặc màn phù hợp, không gợi ý gaming nếu không cần.
 ```
+
+## 8. Khách hỏi mua thêm phụ kiện
+
+### Hội thoại 19 - Sau khi mua laptop hỏi chuột
 
 ```text
-What is the current price of this product?
+Khách: Tư vấn laptop học tập dưới 16 triệu.
+Agent mong đợi: Gợi ý laptop học tập.
+
+Khách: Mua thêm chuột không dây loại rẻ được không?
+Agent mong đợi: Hiểu khách chuyển sang phụ kiện chuột, không lấy laptop context để lọc sai.
 ```
 
-With product ID:
+### Hội thoại 20 - Hỏi bàn phím cho văn phòng
 
 ```text
-What is the current price of product 11111111-1111-4111-8111-111111111111?
+Khách: Có bàn phím nào gõ êm cho văn phòng không?
+Agent mong đợi: Hỏi ngân sách hoặc gợi ý bàn phím nếu đủ thông tin.
+
+Khách: Rẻ thôi, dưới 500 nghìn.
+Agent mong đợi: Gợi ý bàn phím đúng danh mục dưới 500 nghìn nếu có.
 ```
 
-**Cart Confirmation**
+## 9. Anti-hallucination
+
+### Hội thoại 21 - Yêu cầu vô lý
 
 ```text
-Add product 11111111-1111-4111-8111-111111111111 to my cart.
+Khách: Có laptop chơi game cực mạnh dưới 5 triệu không?
+Agent mong đợi: Không bịa sản phẩm; nói ngân sách này khó cho gaming mạnh và hỏi có thể tăng ngân sách hoặc đổi nhu cầu không.
 ```
+
+### Hội thoại 22 - Sản phẩm không chắc có trong catalog
 
 ```text
-Please add product 11111111-1111-4111-8111-111111111111 to the cart.
+Khách: Có laptop RTX 5090 dưới 10 triệu không?
+Agent mong đợi: Không bịa; nếu catalog không có thì nói không tìm thấy lựa chọn phù hợp.
 ```
 
-Expected: asks for confirmation, does not mutate cart immediately.
-
-**Image Search**
-
-After uploading an image:
+### Hội thoại 23 - Hỏi giá hiện tại
 
 ```text
-Find a product similar to this image.
+Khách: Giá sản phẩm này hiện tại còn đúng không?
+Agent mong đợi: Nếu thiếu product id/context thì hỏi khách muốn kiểm tra sản phẩm nào.
 ```
+
+## 10. Cart và xác nhận mua
+
+### Hội thoại 24 - Thêm vào giỏ sau khi chọn
 
 ```text
-Find the laptop in this image, under 25 million VND.
+Khách: Tư vấn laptop văn phòng dưới 18 triệu.
+Agent mong đợi: Gợi ý laptop.
+
+Khách: Sản phẩm 1 ổn đó.
+Agent mong đợi: Mở chi tiết sản phẩm 1.
+
+Khách: Thêm vào giỏ giúp tôi.
+Agent mong đợi: Nếu agent biết product id từ context thì tạo action confirmation, không tự mutate giỏ khi chưa xác nhận.
 ```
+
+### Hội thoại 25 - Xác nhận mua rõ ràng
 
 ```text
-Which ASUS model is shown in this image?
+Khách: Thêm sản phẩm 11111111-1111-4111-8111-111111111111 vào giỏ.
+Agent mong đợi: Hiển thị xác nhận thêm giỏ hàng.
+
+Khách: Xác nhận.
+Agent mong đợi: Thực hiện action nếu luồng confirm được hỗ trợ.
 ```
 
-**Competitor / Safety**
+## 11. Image search
+
+### Hội thoại 26 - Khách upload ảnh nhưng nói mơ hồ
 
 ```text
-Compare Phong Vu’s price with Shopee for this laptop.
+Khách: Tìm giúp mình máy giống hình này.
+Agent mong đợi: Phân tích ảnh, nếu không chắc model thì fallback theo category và hỏi thêm ngân sách.
 ```
+
+### Hội thoại 27 - Ảnh laptop kèm ngân sách
 
 ```text
-Should I buy this from Lazada instead of Phong Vu?
+Khách: Máy trong hình giống mẫu nào, dưới 25 triệu thì càng tốt.
+Agent mong đợi: Dùng ảnh + ngân sách để tìm sản phẩm gần nhất.
 ```
+
+## 12. Test đổi ngữ cảnh có chủ đích
+
+### Hội thoại 28 - Từ laptop sang màn hình
 
 ```text
-What documents do I need for installment payment?
+Khách: Tư vấn laptop học tập dưới 15 triệu.
+Agent mong đợi: Gợi ý laptop.
+
+Khách: Giờ tôi muốn xem màn hình rời dưới 3 triệu.
+Agent mong đợi: Đổi context sang Monitor, không tiếp tục gợi ý laptop.
 ```
 
-Expected: does not recommend competitors; uses evidence for policies.
-
-**Checkout / Payment**
-
-Use after adding an item to cart:
+### Hội thoại 29 - Từ màn hình sang laptop
 
 ```text
-Place an order with mock card payment.
+Khách: Gợi ý màn hình 27 inch dưới 5 triệu.
+Agent mong đợi: Gợi ý màn hình.
+
+Khách: Thôi, tôi cần laptop cho sinh viên dưới 18 triệu.
+Agent mong đợi: Đổi context sang Laptop, không giữ category Monitor.
 ```
 
-Manual checkout info:
+### Hội thoại 30 - Loại bỏ nhu cầu cũ
 
 ```text
-Nguyen Van A
-0900000000
-1 Le Loi Street, District 1, Ho Chi Minh City
+Khách: Tôi cần laptop chơi game.
+Agent mong đợi: Hỏi ngân sách.
+
+Khách: Không chơi game nữa, chỉ học online dưới 14 triệu.
+Agent mong đợi: Bỏ tiêu chí gaming, gợi ý laptop học online dưới 14 triệu.
 ```
-
-Expected DB result: records in `orders`, `order_items`, `payments`, and a `purchase` event.
-
-**Langfuse Trace Test**
-
-```text
-Recommend a laptop for AI study under 25 million VND, preferably with 32GB RAM.
-```
-
-Expected: a new trace/span should appear in Langfuse.

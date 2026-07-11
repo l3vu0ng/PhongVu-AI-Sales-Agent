@@ -44,6 +44,32 @@ describe("routeChatIntent", () => {
     ).toEqual(expect.stringContaining("study"));
   });
 
+  it("routes short affirmative replies as recommendation follow-up", () => {
+    expect(routeIntent("co")).toMatchObject({
+      type: "recommendation_followup",
+      action: "show_more_details",
+    });
+
+    expect(routeIntent("xem them thong tin")).toMatchObject({
+      type: "recommendation_followup",
+      action: "show_more_details",
+    });
+  });
+
+  it("routes ordinal product references as recommendation follow-up", () => {
+    expect(routeIntent("san pham 2")).toMatchObject({
+      type: "recommendation_followup",
+      action: "show_more_details",
+      selectedIndex: 1,
+    });
+
+    expect(routeIntent("sản phẩm thứ hai")).toMatchObject({
+      type: "recommendation_followup",
+      action: "show_more_details",
+      selectedIndex: 1,
+    });
+  });
+
   it("extracts plural product categories from comparison requests", () => {
     expect(
       routeIntent("Compare ASUS and Lenovo laptops under 25 million VND."),

@@ -4,7 +4,7 @@ import {
   attachmentStore,
 } from "@/server/agent/image-search/attachmentStore";
 import { isSupabaseConfigured } from "@/infrastructues/supabase";
-import { supabaseConfigurationResponseEnglish } from "@/app/api/_utils";
+import { supabaseConfigurationResponse } from "@/app/api/_utils";
 
 function parseMaxUploadBytes(): number {
   const rawValue = process.env.CHAT_IMAGE_UPLOAD_MAX_BYTES;
@@ -17,7 +17,7 @@ function parseMaxUploadBytes(): number {
 
 export async function POST(request: Request) {
   if (!isSupabaseConfigured) {
-    return supabaseConfigurationResponseEnglish();
+    return supabaseConfigurationResponse();
   }
 
   const formData = await request.formData().catch(() => null);

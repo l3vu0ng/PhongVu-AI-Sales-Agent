@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type {
   AgentSalesContext,
   CartItem,
+  ConversationMessage,
   LLMProviderClient,
   LLMMessage,
   Product,
@@ -43,6 +44,16 @@ const product: Product = {
   updatedAt: new Date("2026-07-04T00:00:00.000Z"),
 };
 
+const secondLaptopProduct: Product = {
+  ...product,
+  id: "66666666-6666-4666-8666-666666666666",
+  sku: "PV-LAP-002",
+  name: "Laptop Acer Aspire Lite 15",
+  priceOriginal: 17_490_000,
+  priceSale: 16_490_000,
+  description: "Laptop học tập và văn phòng màn hình 15 inch.",
+};
+
 const monitorProduct: Product = {
   id: "33333333-3333-4333-8333-333333333333",
   sku: "PV-MON-024",
@@ -65,11 +76,33 @@ const monitorProduct: Product = {
   updatedAt: new Date("2026-07-04T00:00:00.000Z"),
 };
 
+const gamingMonitorProduct: Product = {
+  id: "44444444-4444-4444-8444-444444444444",
+  sku: "PV-MON-144",
+  name: "AOC Gaming 27 Monitor 144Hz",
+  brand: "AOC",
+  category: "Monitor",
+  priceOriginal: 5_990_000,
+  priceSale: 5_490_000,
+  installmentAvailable: false,
+  specs: { size: "27 inch", refreshRate: "144Hz", resolution: "FHD" },
+  description: "27 inch 144Hz monitor for light gaming.",
+  imageUrls: ["https://example.com/gaming-monitor.jpg"],
+  warrantyMonths: 36,
+  stockStatus: "in_stock",
+  sourceUrl: "https://phongvu.vn/p/pv-mon-144",
+  dataVersion: "supabase-v1",
+  lastSeenAt: new Date("2026-07-04T00:00:00.000Z"),
+  confidence: 0.97,
+  createdAt: new Date("2026-07-04T00:00:00.000Z"),
+  updatedAt: new Date("2026-07-04T00:00:00.000Z"),
+};
+
 function createCommerce(overrides = {}) {
   const conversationState = {
     id: "conversation-1",
     sessionId: "session-1",
-    messages: [],
+    messages: [] as ConversationMessage[],
     agentContext: {} as AgentSalesContext,
     createdAt: new Date("2026-07-04T00:00:00.000Z"),
     updatedAt: new Date("2026-07-04T00:00:00.000Z"),
@@ -123,17 +156,20 @@ function createCommerce(overrides = {}) {
           };
         },
       ),
-    addMessage: vi.fn().mockImplementation(async ({ message }) => ({
-      ...conversationState,
-      messages: [
+    addMessage: vi.fn().mockImplementation(async ({ message }) => {
+      conversationState.messages = [
         ...conversationState.messages,
         {
           id: crypto.randomUUID(),
           timestamp: new Date(),
           ...message,
         },
-      ],
-    })),
+      ];
+
+      return {
+        ...conversationState,
+      };
+    }),
     getConversationAttachment: vi.fn().mockResolvedValue({
       id: "attachment-1",
       sessionId: "session-1",
@@ -330,6 +366,171 @@ describe("agent runtime", () => {
     expect(response.message).toContain("brand");
   });
 
+  it("falls back from over-specific recall query to structured laptop filters", async () => {
+    const commerce = createCommerce({
+      searchProducts: vi.fn().mockImplementation(async (params) => {
+        if (params?.query) return [];
+        if (params?.category === "Laptop") return [product];
+        return [];
+      }),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    const response = await runtime.chat({
+      conversationId: "session-1",
+      message:
+        "Tôi cần laptop dưới 30 triệu để học AI, train model local, nhẹ càng tốt.",
+    });
+
+    expect(response.payloads[0]).not.toMatchObject({ type: "clarification" });
+    expect(response.payloads).toContainEqual(
+      expect.objectContaining({
+        type: "product_cards",
+      }),
+    );
+    expect(commerce.searchProducts).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        query: expect.stringContaining("train model local"),
+        category: "Laptop",
+      }),
+    );
+    expect(commerce.searchProducts).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        query: undefined,
+        category: "Laptop",
+      }),
+    );
+  });
+
+  it("treats short affirmative replies as follow-up on previous recommendations", async () => {
+    const commerce = createCommerce();
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    await runtime.chat({
+      conversationId: "session-1",
+      message: "Tu van laptop hoc tap va van phong duoi 18 trieu",
+    });
+    const searchCallsAfterRecommendation =
+      commerce.searchProducts.mock.calls.length;
+
+    const response = await runtime.chat({
+      conversationId: "session-1",
+      message: "co",
+    });
+
+    expect(commerce.searchProducts).toHaveBeenCalledTimes(
+      searchCallsAfterRecommendation,
+    );
+    expect(commerce.getProductById).toHaveBeenCalledWith(product.id);
+    expect(response.message).toContain(product.name);
+    expect(response.payloads).toContainEqual(
+      expect.objectContaining({
+        type: "product_cards",
+        products: [
+          expect.objectContaining({
+            product,
+            reasonCodes: expect.arrayContaining([
+              "previous_recommendation",
+              "detail_requested",
+            ]),
+          }),
+        ],
+      }),
+    );
+  });
+
+  it("opens the selected product from the previous recommendation list", async () => {
+    const commerce = createCommerce({
+      searchProducts: vi.fn().mockResolvedValue([product, secondLaptopProduct]),
+      getProductById: vi.fn().mockImplementation(async (productId: string) => {
+        if (productId === secondLaptopProduct.id) return secondLaptopProduct;
+        if (productId === product.id) return product;
+        return null;
+      }),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    await runtime.chat({
+      conversationId: "session-1",
+      message: "Toi can laptop hoc tap va van phong duoi 18 trieu",
+    });
+
+    const response = await runtime.chat({
+      conversationId: "session-1",
+      message: "san pham 2",
+    });
+
+    expect(commerce.getProductById).toHaveBeenCalledWith(
+      secondLaptopProduct.id,
+    );
+    expect(response.payloads).toContainEqual(
+      expect.objectContaining({
+        type: "product_cards",
+        products: [
+          expect.objectContaining({
+            product: secondLaptopProduct,
+          }),
+        ],
+      }),
+    );
+  });
+
+  it("recovers previous recommendations from message payloads when context is missing", async () => {
+    const commerce = createCommerce({
+      getOrCreateConversation: vi.fn().mockResolvedValue({
+        id: "conversation-1",
+        sessionId: "session-1",
+        messages: [
+          {
+            id: "message-1",
+            role: "assistant",
+            content: "Laptop suggestions",
+            timestamp: new Date("2026-07-04T00:00:00.000Z"),
+            payloads: [
+              {
+                type: "product_cards",
+                products: [
+                  { product, reasonCodes: ["budget_fit"] },
+                  { product: secondLaptopProduct, reasonCodes: ["budget_fit"] },
+                ],
+              },
+            ],
+          },
+        ],
+        agentContext: {},
+        createdAt: new Date("2026-07-04T00:00:00.000Z"),
+        updatedAt: new Date("2026-07-04T00:00:00.000Z"),
+      }),
+      getProductById: vi.fn().mockImplementation(async (productId: string) => {
+        if (productId === secondLaptopProduct.id) return secondLaptopProduct;
+        if (productId === product.id) return product;
+        return null;
+      }),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    const response = await runtime.chat({
+      conversationId: "session-1",
+      message: "san pham 2",
+    });
+
+    expect(commerce.getProductById).toHaveBeenCalledWith(
+      secondLaptopProduct.id,
+    );
+    expect(response.payloads).toContainEqual(
+      expect.objectContaining({
+        type: "product_cards",
+        products: [
+          expect.objectContaining({
+            product: secondLaptopProduct,
+          }),
+        ],
+      }),
+    );
+  });
+
   it("asks monitor-specific follow-up instead of repeating a brand question on no-match", async () => {
     const commerce = createCommerce({
       searchProducts: vi.fn().mockResolvedValue([]),
@@ -398,6 +599,117 @@ describe("agent runtime", () => {
       }),
     );
     expect(thirdTurn.message).not.toContain("24 or 27 inch");
+  });
+
+  it("keeps monitor criteria when the shopper answers with budget only", async () => {
+    const randomAccessory = {
+      ...product,
+      id: "55555555-5555-4555-8555-555555555555",
+      name: "Apple AirTag 4 Pack",
+      brand: "Apple",
+      category: "Accessory",
+      priceSale: 2_490_000,
+    };
+    const commerce = createCommerce({
+      searchProducts: vi.fn().mockImplementation(async (params) => {
+        if (params?.category === "Monitor") return [gamingMonitorProduct];
+        return [randomAccessory];
+      }),
+      getProductById: vi.fn().mockResolvedValue(gamingMonitorProduct),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    const firstTurn = await runtime.chat({
+      conversationId: "session-1",
+      message: "Gợi ý màn hình 27 inch, 144Hz, dùng chơi game nhẹ.",
+    });
+    expect(firstTurn.payloads[0]).toMatchObject({ type: "clarification" });
+
+    const secondTurn = await runtime.chat({
+      conversationId: "session-1",
+      message: "dưới 20 triệu",
+    });
+
+    expect(commerce.searchProducts).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: "Monitor",
+        priceMax: 20_000_000,
+      }),
+    );
+    expect(secondTurn.payloads).toContainEqual(
+      expect.objectContaining({
+        type: "product_cards",
+        products: [
+          expect.objectContaining({
+            product: gamingMonitorProduct,
+          }),
+        ],
+      }),
+    );
+    expect(secondTurn.message).not.toContain("AirTag");
+  });
+
+  it("recovers incomplete budget follow-up from prior user messages when context is missing", async () => {
+    const randomAccessory = {
+      ...product,
+      id: "77777777-7777-4777-8777-777777777777",
+      name: "Apple AirTag 4 Pack",
+      brand: "Apple",
+      category: "Accessory",
+      priceSale: 2_490_000,
+    };
+    const commerce = createCommerce({
+      getOrCreateConversation: vi.fn().mockResolvedValue({
+        id: "conversation-1",
+        sessionId: "session-1",
+        messages: [
+          {
+            id: "message-1",
+            role: "user",
+            content: "Gợi ý màn hình 27 inch, 144Hz, dùng chơi game nhẹ.",
+            timestamp: new Date("2026-07-04T00:00:00.000Z"),
+          },
+          {
+            id: "message-2",
+            role: "assistant",
+            content:
+              "Bạn có thể cho tôi biết ngân sách của bạn cho màn hình không?",
+            timestamp: new Date("2026-07-04T00:00:01.000Z"),
+          },
+        ],
+        agentContext: {},
+        createdAt: new Date("2026-07-04T00:00:00.000Z"),
+        updatedAt: new Date("2026-07-04T00:00:00.000Z"),
+      }),
+      searchProducts: vi.fn().mockImplementation(async (params) => {
+        if (params?.category === "Monitor") return [gamingMonitorProduct];
+        return [randomAccessory];
+      }),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    const response = await runtime.chat({
+      conversationId: "session-1",
+      message: "dưới 20 triệu",
+    });
+
+    expect(commerce.searchProducts).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: "Monitor",
+        priceMax: 20_000_000,
+      }),
+    );
+    expect(response.payloads).toContainEqual(
+      expect.objectContaining({
+        type: "product_cards",
+        products: [
+          expect.objectContaining({
+            product: gamingMonitorProduct,
+          }),
+        ],
+      }),
+    );
+    expect(response.message).not.toContain("AirTag");
   });
 
   it("does not let stale monitor context hijack a laptop comparison", async () => {
