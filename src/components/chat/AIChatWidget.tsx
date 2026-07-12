@@ -125,7 +125,6 @@ function StreamingText({
   onComplete?: () => void;
   onUpdate?: () => void;
 }) {
-<<<<<<< HEAD
   const [displayedText, setDisplayedText] = useState("");
   const [prevContent, setPrevContent] = useState(content);
   const onUpdateRef = useRef(onUpdate);
@@ -151,14 +150,10 @@ function StreamingText({
         onComplete?.();
       }
     }, 12);
-=======
-  useEffect(() => {
-    onUpdate?.();
-    onComplete?.();
-  }, [content, onComplete, onUpdate]);
->>>>>>> 0b6ca6a (feat(agent): implement product-action control flow and verify tickets)
+    return () => clearInterval(interval);
+  }, [content, onComplete]);
 
-  return <>{content}</>;
+  return <>{displayedText}</>;
 }
 
 export function AIChatWidget() {
@@ -573,7 +568,6 @@ export function AIChatWidget() {
                   <StreamingText
                     content={msg.content}
                     onUpdate={scrollToBottom}
-                    onComplete={() => {
                     onComplete={() => {
                       setMessages((prev: any) =>
                         prev.map((m: any) =>
