@@ -3,21 +3,19 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useState } from "react";
-import type { Product, Promotion } from "@/core/types";
+import type { Product, Promotion, WarrantyPolicy } from "@/core/types";
 import { useCart } from "@/lib/useCart";
 import { ErrorState, SkeletonGrid } from "@/components/ui/StateViews";
 import { PriceDisplay } from "./PriceDisplay";
 import { StockBadge } from "./StockBadge";
-import {
-  getHighlightedSpecs,
-  mapCategoryLabel,
-  normalizeProductDescription,
-  mapSpecKey,
-} from "@/lib/textUtils";
+import { getHighlightedSpecs, mapSpecKey } from "@/lib/textUtils";
 
 export function ProductDetailClient({ productId }: { productId: string }) {
   const [product, setProduct] = useState<Product | null>(null);
   const [promotions, setPromotions] = useState<Promotion[]>([]);
+  const [warrantyPolicy, setWarrantyPolicy] = useState<WarrantyPolicy | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const { addProduct } = useCart();
 
@@ -33,11 +31,13 @@ export function ProductDetailClient({ productId }: { productId: string }) {
         return (await response.json()) as {
           product: Product;
           promotions: Promotion[];
+          warrantyPolicy: WarrantyPolicy | null;
         };
       })
       .then((data) => {
         setProduct(data.product);
         setPromotions(data.promotions);
+        setWarrantyPolicy(data.warrantyPolicy ?? null);
       })
       .catch((fetchError: Error) => setError(fetchError.message));
   }, [productId]);
@@ -50,7 +50,9 @@ export function ProductDetailClient({ productId }: { productId: string }) {
     specs: product.specs,
     limit: 8,
   });
-  const specs = rawSpecs.filter(([key]) => key !== "source" && key !== "checkedAt");
+  const specs = rawSpecs.filter(
+    ([key]) => key !== "source" && key !== "checkedAt",
+  );
 
   return (
     <section
@@ -227,7 +229,50 @@ export function ProductDetailClient({ productId }: { productId: string }) {
           </div>
         ) : null}
 
-        {product.warrantyDetails ? (
+        {warrantyPolicy ? (
+          <div
+            style={{
+              marginTop: "8px",
+              padding: "14px 16px",
+              borderRadius: "8px",
+              backgroundColor: "#f7f9fc",
+              border: "1px solid #e5e7eb",
+            }}
+          >
+            <strong
+              style={{
+                display: "block",
+                marginBottom: "6px",
+                color: "#111827",
+              }}
+            >
+              Chính sách bảo hành
+            </strong>
+            <div
+              style={{
+                color: "#4b5563",
+                fontSize: "14px",
+                lineHeight: 1.6,
+                display: "grid",
+                gap: "4px",
+              }}
+            >
+              <span>
+                <strong style={{ color: "#333" }}>{warrantyPolicy.name}</strong>
+                {` (${warrantyPolicy.durationMonths} tháng)`}
+              </span>
+              {warrantyPolicy.description ? (
+                <span>{warrantyPolicy.description}</span>
+              ) : null}
+              {warrantyPolicy.exchangePolicy ? (
+                <span>Đổi trả: {warrantyPolicy.exchangePolicy}</span>
+              ) : null}
+              {warrantyPolicy.termsAndConditions ? (
+                <span>Điều kiện: {warrantyPolicy.termsAndConditions}</span>
+              ) : null}
+            </div>
+          </div>
+        ) : product.warrantyDetails ? (
           <div
             style={{
               marginTop: "8px",
@@ -253,23 +298,6 @@ export function ProductDetailClient({ productId }: { productId: string }) {
             </span>
           </div>
         ) : null}
-
-        {(() => {
-          const description = normalizeProductDescription(product.description);
-          if (!description || description.includes("Giá tham chiếu theo Phong Vũ")) return null;
-          return (
-            <div style={{ marginTop: "24px" }}>
-              <h3
-                style={{ fontSize: "18px", fontWeight: 600, marginBottom: "12px" }}
-              >
-                Product description
-              </h3>
-              <p style={{ color: "#444", fontSize: "14px", lineHeight: 1.6 }}>
-                {description}
-              </p>
-            </div>
-          );
-        })()}
       </section>
     </section>
   );

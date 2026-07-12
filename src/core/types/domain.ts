@@ -9,12 +9,12 @@ export interface Product {
   priceSale?: number;
   installmentAvailable: boolean;
   specs: Record<string, unknown>;
-  description?: string;
   imageUrls: string[];
   rating?: number;
   reviewCount?: number;
   warrantyMonths?: number;
   warrantyDetails?: string;
+  warrantyPolicyCode?: string;
   stockStatus: "in_stock" | "low_stock" | "out_of_stock";
   sourceUrl?: string;
   dataVersion: string;

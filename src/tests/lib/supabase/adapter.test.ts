@@ -119,11 +119,17 @@ describe("supabase adapter", () => {
   it("getProductById", async () => {
     const adapter = await getAdapter();
     chainable.maybeSingle.mockResolvedValueOnce({
-      data: { id: "123", name: "abc", category: "laptop" },
+      data: {
+        id: "123",
+        name: "abc",
+        category: "laptop",
+        warranty_policy_code: "standard_24m",
+      },
       error: null,
     });
     const res = await adapter.getProductById("123");
     expect(res?.id).toBe("123");
+    expect(res?.warrantyPolicyCode).toBe("standard_24m");
     expect(mockClient.from).toHaveBeenCalledWith("products");
     expect(chainable.eq).toHaveBeenCalledWith("id", "123");
   });
@@ -531,18 +537,18 @@ describe("supabase adapter", () => {
     expect(res.length).toBe(0);
   });
 
-  it("createMockPayment", async () => {
+  it("createPayment", async () => {
     const adapter = await getAdapter();
     chainable.single.mockResolvedValueOnce({
       data: { id: "pay1", status: "paid", amount: 100 },
       error: null,
     });
-    const res = await adapter.createMockPayment({
+    const res = await adapter.createPayment({
       orderId: "o1",
-      provider: "mock_card",
+      provider: "card",
       amount: 100,
       status: "paid",
-      mockTransactionId: "txn1",
+      transactionId: "txn1",
     });
     expect(res.id).toBe("pay1");
   });

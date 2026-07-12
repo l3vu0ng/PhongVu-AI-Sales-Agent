@@ -23,8 +23,14 @@ function productEvidence(product: Product): Evidence {
     dataVersion: product.dataVersion,
     lastUpdated: product.lastSeenAt,
     confidence: product.confidence,
-    content:
-      `${product.name} | ${product.brand} | ${product.category} | ${product.description ?? ""}`.trim(),
+    content: [
+      product.name,
+      product.brand,
+      product.category,
+      JSON.stringify(product.specs ?? {}),
+    ]
+      .filter(Boolean)
+      .join(" | "),
   };
 }
 

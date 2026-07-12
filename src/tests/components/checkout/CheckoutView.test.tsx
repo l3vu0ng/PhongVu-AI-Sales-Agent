@@ -11,6 +11,10 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
+vi.mock("@astryxdesign/core/Toast", () => ({
+  useToast: () => vi.fn(),
+}));
+
 vi.mock("@/lib/session", () => ({
   getSessionId: vi.fn(() => "session-1"),
 }));
@@ -61,7 +65,7 @@ describe("CheckoutView", () => {
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        "/api/checkout/mock-payment",
+        "/api/checkout/payment",
         expect.objectContaining({
           method: "POST",
           body: expect.stringContaining('"sessionId":"session-1"'),
@@ -75,7 +79,7 @@ describe("CheckoutView", () => {
           phone: "+84909090909",
           shippingAddress: "123 Nguyen Trai, Ho Chi Minh City",
         },
-        paymentMethod: "mock_card",
+        paymentMethod: "card",
       });
       expect(emptyCartMock).toHaveBeenCalled();
       expect(pushMock).toHaveBeenCalledWith(

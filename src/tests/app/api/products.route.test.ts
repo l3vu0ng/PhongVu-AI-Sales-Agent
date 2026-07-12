@@ -3,6 +3,7 @@ import { testMonitor, testProduct } from "@/tests/fixtures/products";
 
 const commerceAdapter = {
   searchProducts: vi.fn(),
+  searchProductsPaginated: undefined as undefined | ReturnType<typeof vi.fn>,
 };
 
 vi.mock("@/lib/supabase/adapter", () => ({ commerceAdapter }));
@@ -10,9 +11,10 @@ vi.mock("@/lib/supabase/adapter", () => ({ commerceAdapter }));
 describe("GET /api/products", () => {
   beforeEach(() => {
     commerceAdapter.searchProducts.mockReset();
+    commerceAdapter.searchProductsPaginated = undefined;
   });
 
-  it("uses market catalog when Supabase-backed commerce search is sparse", async () => {
+  it("returns Supabase products without local catalog fallback", async () => {
     commerceAdapter.searchProducts.mockResolvedValue([
       testProduct,
       testMonitor,
@@ -27,14 +29,12 @@ describe("GET /api/products", () => {
 
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body.products).toHaveLength(5);
+    expect(body.products).toHaveLength(2);
     expect(body.products[0]).toMatchObject({
-      sku: "PV-260105700",
+      sku: testProduct.sku,
       category: "Laptop",
-      priceOriginal: 20590000,
-      priceSale: 17790000,
     });
-    expect(body.categories).toEqual(["Laptop"]);
+    expect(body.categories).toEqual(["Laptop", "Monitor"]);
     expect(commerceAdapter.searchProducts).toHaveBeenCalledWith({
       query: "laptop",
       category: "Laptop",
@@ -70,7 +70,7 @@ describe("GET /api/products", () => {
     });
   });
 
-  it("returns demo products for browsing when Supabase has no readable products", async () => {
+  it("returns an empty catalog when Supabase has no readable products", async () => {
     commerceAdapter.searchProducts.mockResolvedValue([]);
     const { GET } = await import("@/app/api/products/route");
 
@@ -78,17 +78,19 @@ describe("GET /api/products", () => {
 
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body.products.length).toBe(40);
-    expect(body.products[0]).toMatchObject({
-      sku: "PV-260105700",
-      name: "Laptop Asus Vivobook 15 M1502NAQ-BQ021W (Ryzen 5 150/ 16GB/ 512GB/ Windows 11 Home)",
-      priceOriginal: 20590000,
-      priceSale: 17790000,
+    expect(body).toMatchObject({
+      products: [],
+      categories: [],
+      brands: [],
+      hasExactMatches: true,
     });
   });
 
-  it("searches demo products when Supabase has no matching products", async () => {
-    commerceAdapter.searchProducts.mockResolvedValue([]);
+  it("returns suggestions from Supabase when a filtered search has no matching products", async () => {
+    commerceAdapter.searchProducts
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([testProduct])
+      .mockResolvedValueOnce([]);
     const { GET } = await import("@/app/api/products/route");
 
     const response = await GET(
@@ -97,22 +99,17 @@ describe("GET /api/products", () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
-      products: [
-        {
-          sku: "PV-260105700",
-          name: "Laptop Asus Vivobook 15 M1502NAQ-BQ021W (Ryzen 5 150/ 16GB/ 512GB/ Windows 11 Home)",
-          priceOriginal: 20590000,
-          priceSale: 17790000,
-        },
-      ],
-      hasExactMatches: true,
+      products: [],
+      suggestedProducts: [{ id: testProduct.id }],
+      hasExactMatches: false,
     });
   });
 
   it("returns browse suggestions when a filtered search has no exact results", async () => {
     commerceAdapter.searchProducts
       .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([testProduct, testMonitor]);
+      .mockResolvedValueOnce([testProduct, testMonitor])
+      .mockResolvedValueOnce([]);
     const { GET } = await import("@/app/api/products/route");
 
     const response = await GET(
@@ -126,7 +123,7 @@ describe("GET /api/products", () => {
         { id: testProduct.id, category: "Laptop" },
         { id: testMonitor.id, category: "Monitor" },
       ],
-      categories: ["Laptop", "Monitor"],
+      categories: [],
       hasExactMatches: false,
     });
     expect(commerceAdapter.searchProducts).toHaveBeenNthCalledWith(1, {
@@ -137,5 +134,41 @@ describe("GET /api/products", () => {
       priceMax: undefined,
     });
     expect(commerceAdapter.searchProducts).toHaveBeenNthCalledWith(2);
+  });
+
+  it("builds category brand facets from the full Supabase category result", async () => {
+    commerceAdapter.searchProductsPaginated = vi
+      .fn()
+      .mockResolvedValueOnce({ products: [testProduct], total: 20 })
+      .mockResolvedValueOnce({
+        products: [testProduct, testMonitor],
+        total: 160,
+      })
+      .mockResolvedValueOnce({
+        products: [
+          testProduct,
+          { ...testProduct, id: "acer", brand: "Acer" },
+          { ...testProduct, id: "dell", brand: "Dell" },
+          { ...testProduct, id: "lenovo", brand: "Lenovo" },
+        ],
+        total: 20,
+      });
+    const { GET } = await import("@/app/api/products/route");
+
+    const response = await GET(
+      new Request("http://localhost/api/products?category=Laptop"),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      brands: ["Acer", "Dell", "Lenovo", "PhongVu"],
+    });
+    expect(commerceAdapter.searchProductsPaginated).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({
+        category: "Laptop",
+        limit: 500,
+      }),
+    );
   });
 });

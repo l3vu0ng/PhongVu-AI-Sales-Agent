@@ -27,7 +27,6 @@ function productToEvidence(product: Product): Evidence {
       product.name,
       product.brand,
       product.category,
-      product.description,
       specs,
       product.warrantyDetails,
       product.warrantyMonths

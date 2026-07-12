@@ -1,5 +1,4 @@
 import { commerceAdapter } from "@/lib/supabase/adapter";
-import { searchDemoProducts } from "@/lib/demoCatalog";
 import type { Product } from "@/core/types";
 import {
   isSupabaseConfigurationError,
@@ -8,7 +7,7 @@ import {
 
 function parseNumberParam(
   searchParams: URLSearchParams,
-  name: "priceMin" | "priceMax",
+  name: "priceMin" | "priceMax" | "page" | "limit",
 ): number | undefined | Response {
   const raw = searchParams.get(name);
   if (!raw) return undefined;
@@ -49,14 +48,10 @@ function getCategories(products: Product[]): string[] {
   return Array.from(new Set(products.map((product) => product.category)));
 }
 
-function shouldUseDemoExactMatches(params: {
-  products: Product[];
-  demoProducts: Product[];
-  hasFilters: boolean;
-}): boolean {
-  if (!params.demoProducts.length) return false;
-  if (!params.hasFilters) return params.products.length === 0;
-  return params.products.length === 0 || params.products.length < 5;
+function getBrands(products: Product[]): string[] {
+  return Array.from(
+    new Set(products.map((product) => product.brand).filter(Boolean)),
+  ).sort((left, right) => left.localeCompare(right, "vi"));
 }
 
 export async function GET(request: Request) {
@@ -66,6 +61,15 @@ export async function GET(request: Request) {
   const priceMax = parseNumberParam(searchParams, "priceMax");
   if (priceMax instanceof Response) return priceMax;
 
+  const pageResult = parseNumberParam(searchParams, "page");
+  if (pageResult instanceof Response) return pageResult;
+  const limitResult = parseNumberParam(searchParams, "limit");
+  if (limitResult instanceof Response) return limitResult;
+  const page = pageResult;
+  const limit = limitResult;
+  const safePage = Math.max(1, page ?? 1);
+  const safeLimit = Math.max(1, limit ?? 12);
+
   try {
     const searchInput = {
       query: searchParams.get("query")?.trim() || undefined,
@@ -74,25 +78,29 @@ export async function GET(request: Request) {
       priceMin,
       priceMax,
     };
-    const products = await commerceAdapter.searchProducts({
-      ...searchInput,
-    });
+    const searchProductsPaginated =
+      "searchProductsPaginated" in commerceAdapter &&
+      typeof commerceAdapter.searchProductsPaginated === "function"
+        ? commerceAdapter.searchProductsPaginated.bind(commerceAdapter)
+        : undefined;
+
+    const { products, total: dbTotal } = searchProductsPaginated
+      ? await searchProductsPaginated({
+          ...searchInput,
+          page: safePage,
+          limit: safeLimit,
+        })
+      : {
+          products: await commerceAdapter.searchProducts(searchInput),
+          total: undefined,
+        };
+
     const stock = searchParams.get("stock");
     const hasFilters = hasProductFilters(searchParams);
-    const demoExactProducts = searchDemoProducts({
-      ...searchInput,
-      stock,
-    });
-    const sourceProducts = shouldUseDemoExactMatches({
-      products,
-      demoProducts: demoExactProducts,
-      hasFilters,
-    })
-      ? demoExactProducts
-      : products;
     const filtered = stock
-      ? sourceProducts.filter((product) => product.stockStatus === stock)
-      : sourceProducts;
+      ? products.filter((product) => product.stockStatus === stock)
+      : products;
+
     const sorted = sortProducts(filtered, searchParams.get("sort"));
     const shouldSuggest = sorted.length === 0 && hasFilters;
     const suggestedProducts = shouldSuggest
@@ -101,15 +109,40 @@ export async function GET(request: Request) {
           searchParams.get("sort"),
         )
       : [];
-    const categories = getCategories(
-      sorted.length ? sorted : suggestedProducts,
-    );
+
+    const categoryFilter = searchParams.get("category")?.trim();
+    const catalogFacetProducts = searchProductsPaginated
+      ? (
+          await searchProductsPaginated({
+            page: 1,
+            limit: 500,
+          })
+        ).products
+      : await commerceAdapter.searchProducts();
+    const brandFacetProducts = searchProductsPaginated
+      ? (
+          await searchProductsPaginated({
+            category: categoryFilter || undefined,
+            priceMin,
+            priceMax,
+            query: searchInput.query,
+            page: 1,
+            limit: 500,
+          })
+        ).products
+      : products;
+    const categories = getCategories(catalogFacetProducts);
+    const brands = getBrands(brandFacetProducts);
 
     return Response.json({
       products: sorted,
       categories,
+      brands,
       suggestedProducts,
       hasExactMatches: sorted.length > 0 || !shouldSuggest,
+      total: dbTotal ?? sorted.length,
+      page: safePage,
+      limit: safeLimit,
     });
   } catch (error) {
     console.error("Product API failed:", error);

@@ -28,7 +28,7 @@ export function rankProducts(
       let score = 0;
 
       const searchableText =
-        `${product.name} ${product.brand} ${product.category} ${product.description ?? ""} ${JSON.stringify(product.specs)}`.toLowerCase();
+        `${product.name} ${product.brand} ${product.category} ${JSON.stringify(product.specs)}`.toLowerCase();
 
       if (
         context.useCase &&

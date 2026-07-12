@@ -12,7 +12,6 @@ function buildSearchableText(product: Product): string {
     product.name,
     product.brand,
     product.category,
-    product.description,
     JSON.stringify(product.specs ?? {}),
   ]
     .filter(Boolean)

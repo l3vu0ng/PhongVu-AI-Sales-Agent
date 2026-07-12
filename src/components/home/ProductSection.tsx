@@ -1,7 +1,6 @@
 import React from "react";
 import { commerceAdapter } from "@/lib/supabase/adapter";
 import { ProductCard } from "@/components/products/ProductCard";
-import { searchDemoProducts } from "@/lib/demoCatalog";
 import type { Product } from "@/core/types";
 
 interface ProductSectionProps {
@@ -19,14 +18,11 @@ export async function ProductSection({
   try {
     products = await commerceAdapter.searchProducts({ category });
   } catch (error) {
-    console.warn("Home product section using demo catalog fallback:", error);
-  }
-
-  if (products.length === 0) {
-    products = searchDemoProducts({ category });
+    console.warn("Home product section failed to load products:", error);
   }
 
   const displayProducts = products.slice(0, limit);
+  if (displayProducts.length === 0) return null;
 
   return (
     <section

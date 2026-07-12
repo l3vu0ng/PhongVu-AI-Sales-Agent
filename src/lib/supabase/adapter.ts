@@ -37,13 +37,13 @@ type ProductRow = {
   price_sale: number | string | null;
   installment_available: boolean | null;
   specs: Record<string, unknown> | null;
-  description: string | null;
   image_url: string | null;
   image_urls: string[] | null;
   rating: number | string | null;
   review_count: number | null;
   warranty_months: number | null;
   warranty_details: string | null;
+  warranty_policy_code: string | null;
   stock_status: Product["stockStatus"] | null;
   source_url: string | null;
   data_version: string | null;
@@ -217,12 +217,12 @@ function mapProduct(row: ProductRow): Product {
     priceSale: row.price_sale === null ? undefined : toNumber(row.price_sale),
     installmentAvailable: row.installment_available ?? false,
     specs: row.specs ?? {},
-    description: row.description ?? undefined,
     imageUrls,
     rating: row.rating === null ? undefined : toNumber(row.rating),
     reviewCount: row.review_count ?? undefined,
     warrantyMonths: row.warranty_months ?? undefined,
     warrantyDetails: row.warranty_details ?? undefined,
+    warrantyPolicyCode: row.warranty_policy_code ?? undefined,
     stockStatus: row.stock_status ?? "out_of_stock",
     sourceUrl: row.source_url ?? row.url ?? undefined,
     dataVersion: row.data_version ?? "unknown",
@@ -365,7 +365,9 @@ function normalizePaymentProvider(
   return provider;
 }
 
-function toStoredPaymentProvider(provider: PaymentMethod): StoredPaymentProvider {
+function toStoredPaymentProvider(
+  provider: PaymentMethod,
+): StoredPaymentProvider {
   if (provider === "card") return "mock_card";
   if (provider === "bank_transfer") return "mock_bank_transfer";
   return "mock_cod";
@@ -438,6 +440,15 @@ export interface CommerceAdapter {
     query?: string;
     brand?: string;
   }) => Promise<Product[]>;
+  searchProductsPaginated: (params?: {
+    category?: string;
+    priceMin?: number;
+    priceMax?: number;
+    query?: string;
+    brand?: string;
+    page?: number;
+    limit?: number;
+  }) => Promise<{ products: Product[]; total: number }>;
   getProductById: (productId: string) => Promise<Product | null>;
   checkProductStock: (
     productId: string,
@@ -538,7 +549,7 @@ export function createSupabaseCommerceAdapter(
         const escaped = sanitizePostgrestSearchTerm(params.query);
         if (escaped) {
           query = query.or(
-            `name.ilike.%${escaped}%,brand.ilike.%${escaped}%,category.ilike.%${escaped}%,description.ilike.%${escaped}%`,
+            `name.ilike.%${escaped}%,brand.ilike.%${escaped}%,category.ilike.%${escaped}%`,
           );
         }
       }
@@ -546,6 +557,39 @@ export function createSupabaseCommerceAdapter(
       const { data, error } = await query;
       if (error) throw error;
       return ((data ?? []) as ProductRow[]).map(mapProduct);
+    },
+
+    async searchProductsPaginated(params = {}) {
+      assertSupabaseRuntimeConfigured();
+      let query = client.from("products").select("*", { count: "exact" });
+
+      if (params.category) query = query.eq("category", params.category);
+      if (params.brand) query = query.ilike("brand", params.brand);
+      if (params.priceMin !== undefined)
+        query = query.gte("price_sale", params.priceMin);
+      if (params.priceMax !== undefined)
+        query = query.lte("price_sale", params.priceMax);
+      if (params.query?.trim()) {
+        const escaped = sanitizePostgrestSearchTerm(params.query);
+        if (escaped) {
+          query = query.or(
+            `name.ilike.%${escaped}%,brand.ilike.%${escaped}%,category.ilike.%${escaped}%`,
+          );
+        }
+      }
+
+      const page = Math.max(1, params.page ?? 1);
+      const limit = Math.max(1, params.limit ?? 12);
+      const from = (page - 1) * limit;
+      const to = from + limit - 1;
+      query = query.range(from, to);
+
+      const { data, count, error } = await query;
+      if (error) throw error;
+      return {
+        products: ((data ?? []) as ProductRow[]).map(mapProduct),
+        total: count ?? 0,
+      };
     },
 
     async getProductById(productId) {

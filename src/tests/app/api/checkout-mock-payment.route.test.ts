@@ -4,7 +4,7 @@ import { testProduct } from "@/tests/fixtures/products";
 const commerceAdapter = {
   createOrder: vi.fn(),
   createOrderItems: vi.fn(),
-  createMockPayment: vi.fn(),
+  createPayment: vi.fn(),
   recordEvent: vi.fn(),
 };
 
@@ -26,22 +26,22 @@ const validPayload = {
       productSnapshot: testProduct,
     },
   ],
-  paymentMethod: "mock_card",
+  paymentMethod: "card",
 };
 
-describe("POST /api/checkout/mock-payment", () => {
+describe("POST /api/checkout/payment", () => {
   beforeEach(() => {
     commerceAdapter.createOrder.mockReset();
     commerceAdapter.createOrderItems.mockReset();
-    commerceAdapter.createMockPayment.mockReset();
+    commerceAdapter.createPayment.mockReset();
     commerceAdapter.recordEvent.mockReset();
   });
 
   it("rejects empty carts before database writes", async () => {
-    const { POST } = await import("@/app/api/checkout/mock-payment/route");
+    const { POST } = await import("@/app/api/checkout/payment/route");
 
     const response = await POST(
-      new Request("http://localhost/api/checkout/mock-payment", {
+      new Request("http://localhost/api/checkout/payment", {
         method: "POST",
         body: JSON.stringify({ ...validPayload, items: [] }),
       }),
@@ -62,18 +62,18 @@ describe("POST /api/checkout/mock-payment", () => {
       status: "paid",
     });
     commerceAdapter.createOrderItems.mockResolvedValue([]);
-    commerceAdapter.createMockPayment.mockResolvedValue({
+    commerceAdapter.createPayment.mockResolvedValue({
       id: "payment-1",
       orderId: "order-1",
       amount: 45980000,
       status: "paid",
-      mockTransactionId: "MOCK-123",
+      transactionId: "PV-123",
     });
     commerceAdapter.recordEvent.mockResolvedValue(undefined);
-    const { POST } = await import("@/app/api/checkout/mock-payment/route");
+    const { POST } = await import("@/app/api/checkout/payment/route");
 
     const response = await POST(
-      new Request("http://localhost/api/checkout/mock-payment", {
+      new Request("http://localhost/api/checkout/payment", {
         method: "POST",
         body: JSON.stringify(validPayload),
       }),
@@ -85,7 +85,7 @@ describe("POST /api/checkout/mock-payment", () => {
       paymentId: "payment-1",
       status: "paid",
       amount: 45980000,
-      mockTransactionId: "MOCK-123",
+      transactionId: "PV-123",
     });
     expect(commerceAdapter.createOrder).toHaveBeenCalledWith(
       expect.objectContaining({

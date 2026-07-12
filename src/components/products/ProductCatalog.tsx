@@ -11,8 +11,12 @@ import { mapCategoryLabel } from "@/lib/textUtils";
 type ProductResponse = {
   products: Product[];
   categories: string[];
+  brands?: string[];
   suggestedProducts?: Product[];
   hasExactMatches?: boolean;
+  total?: number;
+  page?: number;
+  limit?: number;
 };
 
 export function ProductCatalog() {
@@ -61,6 +65,7 @@ export function ProductCatalog() {
     const next = new URLSearchParams(searchParams.toString());
     if (query.trim()) next.set("query", query.trim());
     else next.delete("query");
+    next.delete("page");
     router.push(`/products?${next.toString()}`);
   }
 
@@ -68,6 +73,18 @@ export function ProductCatalog() {
     const next = new URLSearchParams(searchParams.toString());
     if (value) next.set(name, value);
     else next.delete(name);
+    
+    if (name === "category") {
+      next.delete("brand");
+    }
+    
+    next.delete("page");
+    router.push(`/products?${next.toString()}`);
+  }
+
+  function setPage(page: number) {
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("page", page.toString());
     router.push(`/products?${next.toString()}`);
   }
 
@@ -121,6 +138,28 @@ export function ProductCatalog() {
         ))}
       </div>
 
+      {searchParams.get("category") && data?.brands && data.brands.length > 0 ? (
+        <div className="category-tabs" style={{ marginTop: "12px", borderTop: "none", paddingTop: 0 }}>
+          <button
+            type="button"
+            className={!searchParams.get("brand") ? "active" : ""}
+            onClick={() => setParam("brand", "")}
+          >
+            All Brands
+          </button>
+          {data.brands.map((brand) => (
+            <button
+              type="button"
+              key={brand}
+              className={searchParams.get("brand") === brand ? "active" : ""}
+              onClick={() => setParam("brand", brand)}
+            >
+              {brand}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {loading ? <SkeletonGrid /> : null}
       {error ? (
         <ErrorState message={error} onRetry={() => router.refresh()} />
@@ -134,6 +173,27 @@ export function ProductCatalog() {
             </div>
           ) : null}
           <ProductGrid products={visibleProducts} />
+          {data.total && data.limit && data.total > data.limit && !showingSuggestions ? (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1rem', marginTop: '2rem' }}>
+              <Button
+                variant="secondary"
+                disabled={(data.page ?? 1) <= 1}
+                onClick={() => setPage((data.page ?? 1) - 1)}
+              >
+                Trang trước
+              </Button>
+              <span style={{ fontSize: '0.875rem', fontWeight: 500 }}>
+                Trang {data.page ?? 1} / {Math.ceil(data.total / data.limit)}
+              </span>
+              <Button
+                variant="secondary"
+                disabled={(data.page ?? 1) >= Math.ceil(data.total / data.limit)}
+                onClick={() => setPage((data.page ?? 1) + 1)}
+              >
+                Trang sau
+              </Button>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </section>

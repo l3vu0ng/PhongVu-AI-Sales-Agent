@@ -30,7 +30,6 @@ export const productSchema = z.object({
   priceSale: z.number().optional(),
   installmentAvailable: z.boolean(),
   specs: z.record(z.string(), z.any()),
-  description: z.string().optional(),
   imageUrls: z.array(z.string()),
   rating: z.number().optional(),
   reviewCount: z.number().optional(),

@@ -1,5 +1,4 @@
 import { commerceAdapter } from "@/lib/supabase/adapter";
-import { getDemoProductById } from "@/lib/demoCatalog";
 import {
   isSupabaseConfigurationError,
   supabaseConfigurationResponse,
@@ -12,8 +11,7 @@ export async function GET(
   const { id } = await context.params;
 
   try {
-    const product =
-      (await commerceAdapter.getProductById(id)) ?? getDemoProductById(id);
+    const product = await commerceAdapter.getProductById(id);
     if (!product) {
       return Response.json({ error: "product not found" }, { status: 404 });
     }
@@ -22,8 +20,13 @@ export async function GET(
       productId: product.id,
       category: product.category,
     });
+    const warrantyPolicy = product.warrantyPolicyCode
+      ? await commerceAdapter.getWarrantyPolicyByCode(
+          product.warrantyPolicyCode,
+        )
+      : null;
 
-    return Response.json({ product, promotions });
+    return Response.json({ product, promotions, warrantyPolicy });
   } catch (error) {
     console.error("Product detail API failed:", error);
     if (isSupabaseConfigurationError(error)) {
