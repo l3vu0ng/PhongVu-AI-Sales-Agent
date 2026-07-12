@@ -514,7 +514,7 @@ export function AIChatWidget() {
                         gap: "8px",
                       }}
                     >
-                      {payload.products.map((pc, idx) => (
+                      {payload.products.map((pc: any, idx: number) => (
                         <Link
                           key={idx}
                           href={`/products/${pc.product.id}`}
