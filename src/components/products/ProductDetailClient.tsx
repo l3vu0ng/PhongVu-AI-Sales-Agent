@@ -10,7 +10,6 @@ import { PriceDisplay } from "./PriceDisplay";
 import { StockBadge } from "./StockBadge";
 import {
   getHighlightedSpecs,
-  mapCategoryLabel,
   normalizeProductDescription,
   mapSpecKey,
 } from "@/infrastructues/textUtils";

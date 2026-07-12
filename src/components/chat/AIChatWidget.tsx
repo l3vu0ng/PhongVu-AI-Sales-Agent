@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -34,12 +35,20 @@ function StreamingText({
   onUpdate?: () => void;
 }) {
   const [displayedText, setDisplayedText] = useState("");
+  const [prevContent, setPrevContent] = useState(content);
   const onUpdateRef = useRef(onUpdate);
-  onUpdateRef.current = onUpdate;
+
+  if (content !== prevContent) {
+    setPrevContent(content);
+    setDisplayedText("");
+  }
+
+  useEffect(() => {
+    onUpdateRef.current = onUpdate;
+  }, [onUpdate]);
 
   useEffect(() => {
     let index = 0;
-    setDisplayedText("");
     const interval = setInterval(() => {
       if (index < content.length) {
         setDisplayedText((prev) => prev + content[index]);
