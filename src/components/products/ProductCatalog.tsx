@@ -191,10 +191,16 @@ export function ProductCatalog() {
                 </button>
 
                 <div className="pagination-pages">
-                  {getPaginationRange(pagination.page, pagination.totalPages).map((pageNum, index) => {
+                  {getPaginationRange(
+                    pagination.page,
+                    pagination.totalPages,
+                  ).map((pageNum, index) => {
                     if (pageNum === "...") {
                       return (
-                        <span key={`dots-${index}`} className="pagination-page-item dots">
+                        <span
+                          key={`dots-${index}`}
+                          className="pagination-page-item dots"
+                        >
                           ...
                         </span>
                       );

@@ -66,7 +66,6 @@ function StreamingText({
   return <>{displayedText}</>;
 }
 
-
 export function AIChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -108,7 +107,6 @@ export function AIChatWidget() {
   useEffect(() => {
     adjustTextareaHeight();
   }, [input]);
-
 
   useEffect(() => {
     return () => {
@@ -470,8 +468,8 @@ export function AIChatWidget() {
                     onComplete={() => {
                       setMessages((prev: any) =>
                         prev.map((m: any) =>
-                          m.id === msg.id ? { ...m, isStreaming: false } : m
-                        )
+                          m.id === msg.id ? { ...m, isStreaming: false } : m,
+                        ),
                       );
                       setTimeout(scrollToBottom, 50);
                     }}
@@ -482,239 +480,244 @@ export function AIChatWidget() {
               </div>
             )}
 
-            {!msg.isStreaming && msg.attachments?.map((attachment: any) =>
-              attachment.type === "image" && attachment.previewUrl ? (
-                <div
-                  key={attachment.id}
-                  style={{
-                    backgroundColor: "#fff",
-                    border: "1px solid #e0e0e0",
-                    borderRadius: "12px",
-                    padding: "8px",
-                  }}
-                >
-                  <Image
-                    src={attachment.previewUrl}
-                    alt="Uploaded product"
-                    width={attachment.width ?? 220}
-                    height={attachment.height ?? 220}
-                    unoptimized
+            {!msg.isStreaming &&
+              msg.attachments?.map((attachment: any) =>
+                attachment.type === "image" && attachment.previewUrl ? (
+                  <div
+                    key={attachment.id}
                     style={{
-                      width: "100%",
-                      maxHeight: "220px",
-                      objectFit: "contain",
-                      borderRadius: "8px",
-                      display: "block",
+                      backgroundColor: "#fff",
+                      border: "1px solid #e0e0e0",
+                      borderRadius: "12px",
+                      padding: "8px",
                     }}
-                  />
-                </div>
-              ) : null,
-            )}
-
-            {!msg.isStreaming && (msg.payloads ?? (msg.payload ? [msg.payload] : [])).map(
-              (payload: any, payloadIndex: number) => {
-                if (payload.type === "product_cards") {
-                  return (
-                    <div
-                      key={`${msg.id}-payload-${payloadIndex}`}
+                  >
+                    <Image
+                      src={attachment.previewUrl}
+                      alt="Uploaded product"
+                      width={attachment.width ?? 220}
+                      height={attachment.height ?? 220}
+                      unoptimized
                       style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "8px",
+                        width: "100%",
+                        maxHeight: "220px",
+                        objectFit: "contain",
+                        borderRadius: "8px",
+                        display: "block",
                       }}
-                    >
-                      {payload.products.map((pc: any, idx: number) => (
-                        <Link
-                          key={idx}
-                          href={`/products/${pc.product.id}`}
-                          style={{ textDecoration: "none" }}
-                        >
-                          <div
-                            style={{
-                              display: "flex",
-                              gap: "12px",
-                              backgroundColor: "#fff",
-                              border: "1px solid #e0e0e0",
-                              borderRadius: "8px",
-                              padding: "8px",
-                              alignItems: "center",
-                            }}
+                    />
+                  </div>
+                ) : null,
+              )}
+
+            {!msg.isStreaming &&
+              (msg.payloads ?? (msg.payload ? [msg.payload] : [])).map(
+                (payload: any, payloadIndex: number) => {
+                  if (payload.type === "product_cards") {
+                    return (
+                      <div
+                        key={`${msg.id}-payload-${payloadIndex}`}
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "8px",
+                        }}
+                      >
+                        {payload.products.map((pc: any, idx: number) => (
+                          <Link
+                            key={idx}
+                            href={`/products/${pc.product.id}`}
+                            style={{ textDecoration: "none" }}
                           >
                             <div
                               style={{
-                                width: "60px",
-                                height: "60px",
-                                backgroundColor: "#f4f4f4",
-                                borderRadius: "4px",
                                 display: "flex",
+                                gap: "12px",
+                                backgroundColor: "#fff",
+                                border: "1px solid #e0e0e0",
+                                borderRadius: "8px",
+                                padding: "8px",
                                 alignItems: "center",
-                                justifyContent: "center",
                               }}
                             >
-                              {pc.product.imageUrls?.[0] ? (
-                                <Image
-                                  src={pc.product.imageUrls[0]}
-                                  width={60}
-                                  height={60}
-                                  unoptimized
-                                  style={{
-                                    maxWidth: "100%",
-                                    maxHeight: "100%",
-                                    objectFit: "contain",
-                                  }}
-                                  alt=""
-                                />
-                              ) : (
-                                <span
-                                  style={{ fontSize: "10px", color: "#999" }}
-                                >
-                                  No Image
-                                </span>
-                              )}
-                            </div>
-                            <div
-                              style={{
-                                flex: 1,
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "4px",
-                              }}
-                            >
-                              <strong
+                              <div
                                 style={{
-                                  fontSize: "13px",
-                                  color: "#333",
-                                  display: "-webkit-box",
-                                  WebkitLineClamp: 2,
-                                  WebkitBoxOrient: "vertical",
-                                  overflow: "hidden",
+                                  width: "60px",
+                                  height: "60px",
+                                  backgroundColor: "#f4f4f4",
+                                  borderRadius: "4px",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
                                 }}
                               >
-                                {pc.product.name}
-                              </strong>
-                              <span
-                                style={{
-                                  color: "#d71920",
-                                  fontSize: "13px",
-                                  fontWeight: 600,
-                                }}
-                              >
-                                {formatVnd(
-                                  pc.product.priceSale ||
-                                    pc.product.priceOriginal,
+                                {pc.product.imageUrls?.[0] ? (
+                                  <Image
+                                    src={pc.product.imageUrls[0]}
+                                    width={60}
+                                    height={60}
+                                    unoptimized
+                                    style={{
+                                      maxWidth: "100%",
+                                      maxHeight: "100%",
+                                      objectFit: "contain",
+                                    }}
+                                    alt=""
+                                  />
+                                ) : (
+                                  <span
+                                    style={{ fontSize: "10px", color: "#999" }}
+                                  >
+                                    No Image
+                                  </span>
                                 )}
-                              </span>
+                              </div>
+                              <div
+                                style={{
+                                  flex: 1,
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  gap: "4px",
+                                }}
+                              >
+                                <strong
+                                  style={{
+                                    fontSize: "13px",
+                                    color: "#333",
+                                    display: "-webkit-box",
+                                    WebkitLineClamp: 2,
+                                    WebkitBoxOrient: "vertical",
+                                    overflow: "hidden",
+                                  }}
+                                >
+                                  {pc.product.name}
+                                </strong>
+                                <span
+                                  style={{
+                                    color: "#d71920",
+                                    fontSize: "13px",
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  {formatVnd(
+                                    pc.product.priceSale ||
+                                      pc.product.priceOriginal,
+                                  )}
+                                </span>
+                              </div>
                             </div>
-                          </div>
-                        </Link>
-                      ))}
-                    </div>
-                  );
-                }
+                          </Link>
+                        ))}
+                      </div>
+                    );
+                  }
 
-                if (payload.type === "action_success") {
-                  return (
-                    <div
-                      key={`${msg.id}-payload-${payloadIndex}`}
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "8px",
-                        marginTop: "4px",
-                      }}
-                    >
-                      <button
-                        onClick={() =>
-                          payload.product_id &&
-                          removeProduct(payload.product_id)
-                        }
+                  if (payload.type === "action_success") {
+                    return (
+                      <div
+                        key={`${msg.id}-payload-${payloadIndex}`}
                         style={{
-                          backgroundColor: "#fff",
-                          color: "#d71920",
-                          border: "1px solid #d71920",
-                          borderRadius: "4px",
-                          padding: "6px 12px",
-                          cursor: "pointer",
-                          fontSize: "13px",
-                          fontWeight: 600,
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "8px",
+                          marginTop: "4px",
                         }}
                       >
-                        Undo
-                      </button>
-                    </div>
-                  );
-                }
-
-                if (payload.type === "action_confirmation" && payload.action) {
-                  return (
-                    <div
-                      key={`${msg.id}-payload-${payloadIndex}`}
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "8px",
-                        marginTop: "4px",
-                      }}
-                    >
-                      <button
-                        onClick={() =>
-                          handleActionConfirmation(
-                            msg.id,
-                            payload.action as AgentAction,
-                          )
-                        }
-                        style={{
-                          backgroundColor: "#0065EE",
-                          color: "#fff",
-                          border: "none",
-                          borderRadius: "4px",
-                          padding: "6px 12px",
-                          cursor: "pointer",
-                          fontSize: "13px",
-                          fontWeight: 600,
-                        }}
-                      >
-                        Confirm add to cart
-                      </button>
-                    </div>
-                  );
-                }
-
-                if (payload.type === "clarification" && payload.options) {
-                  return (
-                    <div
-                      key={`${msg.id}-payload-${payloadIndex}`}
-                      style={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        gap: "8px",
-                        marginTop: "4px",
-                      }}
-                    >
-                      {payload.options.map((option: string, idx: number) => (
                         <button
-                          key={idx}
-                          onClick={() => sendMessage(option)}
+                          onClick={() =>
+                            payload.product_id &&
+                            removeProduct(payload.product_id)
+                          }
                           style={{
                             backgroundColor: "#fff",
-                            color: "#0065EE",
-                            border: "1px solid #0065EE",
-                            borderRadius: "16px",
+                            color: "#d71920",
+                            border: "1px solid #d71920",
+                            borderRadius: "4px",
                             padding: "6px 12px",
                             cursor: "pointer",
                             fontSize: "13px",
+                            fontWeight: 600,
                           }}
                         >
-                          {option}
+                          Undo
                         </button>
-                      ))}
-                    </div>
-                  );
-                }
+                      </div>
+                    );
+                  }
 
-                return null;
-              },
-            )}
+                  if (
+                    payload.type === "action_confirmation" &&
+                    payload.action
+                  ) {
+                    return (
+                      <div
+                        key={`${msg.id}-payload-${payloadIndex}`}
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "8px",
+                          marginTop: "4px",
+                        }}
+                      >
+                        <button
+                          onClick={() =>
+                            handleActionConfirmation(
+                              msg.id,
+                              payload.action as AgentAction,
+                            )
+                          }
+                          style={{
+                            backgroundColor: "#0065EE",
+                            color: "#fff",
+                            border: "none",
+                            borderRadius: "4px",
+                            padding: "6px 12px",
+                            cursor: "pointer",
+                            fontSize: "13px",
+                            fontWeight: 600,
+                          }}
+                        >
+                          Confirm add to cart
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  if (payload.type === "clarification" && payload.options) {
+                    return (
+                      <div
+                        key={`${msg.id}-payload-${payloadIndex}`}
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          gap: "8px",
+                          marginTop: "4px",
+                        }}
+                      >
+                        {payload.options.map((option: string, idx: number) => (
+                          <button
+                            key={idx}
+                            onClick={() => sendMessage(option)}
+                            style={{
+                              backgroundColor: "#fff",
+                              color: "#0065EE",
+                              border: "1px solid #0065EE",
+                              borderRadius: "16px",
+                              padding: "6px 12px",
+                              cursor: "pointer",
+                              fontSize: "13px",
+                            }}
+                          >
+                            {option}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  }
+
+                  return null;
+                },
+              )}
           </div>
         ))}
         <div ref={messagesEndRef} />

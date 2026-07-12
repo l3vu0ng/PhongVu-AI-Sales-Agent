@@ -25,10 +25,7 @@ export default function Home() {
             </div>
           }
         >
-          <ProductSection
-            title="⚡ Flash Sale"
-            category="Flash Sale"
-          />
+          <ProductSection title="⚡ Flash Sale" category="Flash Sale" />
         </Suspense>
 
         <Suspense
@@ -41,10 +38,7 @@ export default function Home() {
             </div>
           }
         >
-          <ProductSection
-            title="💻 Featured Laptops"
-            category="Laptop"
-          />
+          <ProductSection title="💻 Featured Laptops" category="Laptop" />
         </Suspense>
 
         <Suspense
@@ -57,10 +51,7 @@ export default function Home() {
             </div>
           }
         >
-          <ProductSection
-            title="🖧 Desktop PCs"
-            category="PC - Máy tính bàn"
-          />
+          <ProductSection title="🖧 Desktop PCs" category="PC - Máy tính bàn" />
         </Suspense>
 
         <Suspense
@@ -73,10 +64,7 @@ export default function Home() {
             </div>
           }
         >
-          <ProductSection
-            title="🖥️ Monitors"
-            category="Màn hình máy tính"
-          />
+          <ProductSection title="🖥️ Monitors" category="Màn hình máy tính" />
         </Suspense>
 
         <Suspense
@@ -89,10 +77,7 @@ export default function Home() {
             </div>
           }
         >
-          <ProductSection
-            title="🎧 Genuine Accessories"
-            category="Phụ kiện"
-          />
+          <ProductSection title="🎧 Genuine Accessories" category="Phụ kiện" />
         </Suspense>
       </main>
     </StoreShell>

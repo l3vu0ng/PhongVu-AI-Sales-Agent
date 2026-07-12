@@ -9,10 +9,7 @@ interface ProductSectionProps {
   category: string;
 }
 
-export async function ProductSection({
-  title,
-  category,
-}: ProductSectionProps) {
+export async function ProductSection({ title, category }: ProductSectionProps) {
   let products: Product[] = [];
   try {
     products = await commerceAdapter.searchProducts({ category });

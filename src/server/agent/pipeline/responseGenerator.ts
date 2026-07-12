@@ -70,12 +70,17 @@ function buildResultContext(intent: Intent, result: ActionResult): string {
     const prefs = result.sessionPreferences;
     const knownParts: string[] = [];
     if (prefs.category) knownParts.push(`category: ${prefs.category}`);
-    if (prefs.budgetMax) knownParts.push(`budget: ${prefs.budgetMax.toLocaleString()} VND`);
+    if (prefs.budgetMax)
+      knownParts.push(`budget: ${prefs.budgetMax.toLocaleString()} VND`);
     if (prefs.useCase) knownParts.push(`use case: ${prefs.useCase}`);
-    if (prefs.preferredBrands?.length) knownParts.push(`preferred brands: ${prefs.preferredBrands.join(", ")}`);
-    if (prefs.rejectedBrands?.length) knownParts.push(`rejected brands: ${prefs.rejectedBrands.join(", ")}`);
+    if (prefs.preferredBrands?.length)
+      knownParts.push(`preferred brands: ${prefs.preferredBrands.join(", ")}`);
+    if (prefs.rejectedBrands?.length)
+      knownParts.push(`rejected brands: ${prefs.rejectedBrands.join(", ")}`);
     if (knownParts.length) {
-      parts.push(`Already collected customer preferences: ${knownParts.join("; ")}. Do NOT re-ask for any of these.`);
+      parts.push(
+        `Already collected customer preferences: ${knownParts.join("; ")}. Do NOT re-ask for any of these.`,
+      );
     }
   }
 

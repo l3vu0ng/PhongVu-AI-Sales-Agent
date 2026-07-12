@@ -49,7 +49,9 @@ export function ProductDetailClient({ productId }: { productId: string }) {
     specs: product.specs,
     limit: 8,
   });
-  const specs = rawSpecs.filter(([key]) => key !== "source" && key !== "checkedAt");
+  const specs = rawSpecs.filter(
+    ([key]) => key !== "source" && key !== "checkedAt",
+  );
 
   return (
     <section
@@ -255,11 +257,19 @@ export function ProductDetailClient({ productId }: { productId: string }) {
 
         {(() => {
           const description = normalizeProductDescription(product.description);
-          if (!description || description.includes("Giá tham chiếu theo Phong Vũ")) return null;
+          if (
+            !description ||
+            description.includes("Giá tham chiếu theo Phong Vũ")
+          )
+            return null;
           return (
             <div style={{ marginTop: "24px" }}>
               <h3
-                style={{ fontSize: "18px", fontWeight: 600, marginBottom: "12px" }}
+                style={{
+                  fontSize: "18px",
+                  fontWeight: 600,
+                  marginBottom: "12px",
+                }}
               >
                 Product description
               </h3>

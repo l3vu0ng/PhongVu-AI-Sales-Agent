@@ -35,7 +35,9 @@ export function SuccessReceipt() {
     return (
       <div className="success-page-container">
         <div className="receipt-card" style={{ textAlign: "center" }}>
-          <h2 className="receipt-title" style={{ fontSize: "20px" }}>Loading receipt...</h2>
+          <h2 className="receipt-title" style={{ fontSize: "20px" }}>
+            Loading receipt...
+          </h2>
         </div>
       </div>
     );
@@ -53,14 +55,17 @@ export function SuccessReceipt() {
       <div className="receipt-card">
         <div className="receipt-badges">
           <span className="receipt-badge success">Payment successful</span>
-          <span className={`receipt-badge ${paymentStatus === "paid" ? "success" : "warning"}`}>
+          <span
+            className={`receipt-badge ${paymentStatus === "paid" ? "success" : "warning"}`}
+          >
             {paymentStatus.toUpperCase()}
           </span>
         </div>
 
         <h1 className="receipt-title">Order confirmed</h1>
         <p className="receipt-subtitle">
-          Thank you. Your Phong Vu order is recorded and ready for the next step.
+          Thank you. Your Phong Vu order is recorded and ready for the next
+          step.
         </p>
 
         <div className="receipt-details-band-new">
@@ -68,7 +73,10 @@ export function SuccessReceipt() {
             <span className="receipt-details-label">Order ID</span>
             <span className="receipt-details-value">{data.order.id}</span>
           </div>
-          <div className="receipt-details-block" style={{ textAlign: "right", alignItems: "flex-end" }}>
+          <div
+            className="receipt-details-block"
+            style={{ textAlign: "right", alignItems: "flex-end" }}
+          >
             <span className="receipt-details-label">Total paid</span>
             <span className="receipt-details-value price">
               {formatVnd(data.order.subtotal)}
@@ -84,11 +92,16 @@ export function SuccessReceipt() {
           <div className="receipt-info-list">
             <div className="receipt-info-row">
               <span className="receipt-info-label">Created</span>
-              <span className="receipt-info-val">{formatDate(data.order.createdAt)}</span>
+              <span className="receipt-info-val">
+                {formatDate(data.order.createdAt)}
+              </span>
             </div>
             <div className="receipt-info-row">
               <span className="receipt-info-label">Order status</span>
-              <span className="receipt-info-val" style={{ textTransform: "capitalize" }}>
+              <span
+                className="receipt-info-val"
+                style={{ textTransform: "capitalize" }}
+              >
                 {data.order.status}
               </span>
             </div>
@@ -108,7 +121,10 @@ export function SuccessReceipt() {
             </div>
             <div className="receipt-info-row">
               <span className="receipt-info-label">Status</span>
-              <span className="receipt-info-val" style={{ textTransform: "capitalize" }}>
+              <span
+                className="receipt-info-val"
+                style={{ textTransform: "capitalize" }}
+              >
                 {paymentStatus}
               </span>
             </div>
@@ -124,15 +140,21 @@ export function SuccessReceipt() {
           <div className="receipt-info-list">
             <div className="receipt-info-row">
               <span className="receipt-info-label">Name</span>
-              <span className="receipt-info-val">{data.order.customerName}</span>
+              <span className="receipt-info-val">
+                {data.order.customerName}
+              </span>
             </div>
             <div className="receipt-info-row">
               <span className="receipt-info-label">Phone</span>
-              <span className="receipt-info-val">{data.order.customerPhone ?? "Not provided"}</span>
+              <span className="receipt-info-val">
+                {data.order.customerPhone ?? "Not provided"}
+              </span>
             </div>
             <div className="receipt-info-row">
               <span className="receipt-info-label">Email</span>
-              <span className="receipt-info-val">{data.order.customerEmail ?? "Not provided"}</span>
+              <span className="receipt-info-val">
+                {data.order.customerEmail ?? "Not provided"}
+              </span>
             </div>
           </div>
         </div>
@@ -141,19 +163,33 @@ export function SuccessReceipt() {
       {/* Shipping Address */}
       <div className="receipt-info-card">
         <h3 className="receipt-info-title">Shipping Address</h3>
-        <p style={{ margin: 0, fontSize: "14px", color: "#374151", lineHeight: 1.5, fontWeight: 500 }}>
+        <p
+          style={{
+            margin: 0,
+            fontSize: "14px",
+            color: "#374151",
+            lineHeight: 1.5,
+            fontWeight: 500,
+          }}
+        >
           {data.order.shippingAddress}
         </p>
       </div>
 
       {/* Purchased Items Card */}
       <div className="receipt-card">
-        <h3 className="receipt-info-title" style={{ marginBottom: "16px" }}>Purchased Items</h3>
+        <h3 className="receipt-info-title" style={{ marginBottom: "16px" }}>
+          Purchased Items
+        </h3>
         <div className="receipt-items-list">
           {data.items.map((item) => (
             <div className="receipt-item-row-new" key={item.id}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                <span className="receipt-item-name">{item.productSnapshot.name}</span>
+              <div
+                style={{ display: "flex", flexDirection: "column", gap: "2px" }}
+              >
+                <span className="receipt-item-name">
+                  {item.productSnapshot.name}
+                </span>
                 <span className="receipt-item-meta">
                   SKU: {item.productSnapshot.sku} | Qty: {item.quantity}
                 </span>

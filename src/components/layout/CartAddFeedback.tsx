@@ -46,7 +46,9 @@ export function CartAddFeedback() {
       <span>
         <strong>Added to cart</strong>
         <small>{detail.productName}</small>
-        {detail.quantity > 1 ? <small>Quantity: {detail.quantity}</small> : null}
+        {detail.quantity > 1 ? (
+          <small>Quantity: {detail.quantity}</small>
+        ) : null}
       </span>
     </div>
   );

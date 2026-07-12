@@ -17,7 +17,7 @@ export function ProductSlider({ products }: ProductSliderProps) {
 
   const displayProducts = products.slice(
     currentPage * itemsPerPage,
-    (currentPage + 1) * itemsPerPage
+    (currentPage + 1) * itemsPerPage,
   );
 
   const handlePrev = () => {

@@ -76,7 +76,11 @@ body {
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, var(--blue-light), var(--scrollbar-thumb-hover));
+  background: linear-gradient(
+    180deg,
+    var(--blue-light),
+    var(--scrollbar-thumb-hover)
+  );
 }
 
 *::-webkit-scrollbar-button {
@@ -2054,5 +2058,3 @@ img {
     right: -8px;
   }
 }
-
-
