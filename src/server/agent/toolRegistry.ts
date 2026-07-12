@@ -3,7 +3,10 @@ import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 import { createSearchProductsTool } from "./tools/searchProductsTool";
 import { createRecommendProductsTool } from "./tools/recommendProductsTool";
 import { createCompareProductsTool } from "./tools/compareProductsTool";
-import { createAddToCartTool } from "./tools/cartTools";
+import {
+  createAddToCartTool,
+  createRemoveFromCartTool,
+} from "./tools/cartTools";
 import {
   createGetProductDetailsTool,
   createCheckPriceTool,
@@ -28,6 +31,7 @@ export type ToolName =
   | "get_promotions"
   | "recommend_products"
   | "add_to_cart"
+  | "remove_from_cart"
   | "record_event"
   | "handoff_to_human"
   | "rag_knowledge_search"
@@ -51,6 +55,7 @@ type CommerceForTools = Pick<
   | "checkProductStock"
   | "getActivePromotions"
   | "addToCart"
+  | "removeFromCart"
   | "recordEvent"
   | "getConversationAttachment"
   | "markConversationAttachmentStatus"
@@ -71,6 +76,7 @@ export function createToolRegistry(params: {
     get_promotions: createGetPromotionsTool(commerce),
     recommend_products: createRecommendProductsTool({ commerce }),
     add_to_cart: createAddToCartTool({ commerce }),
+    remove_from_cart: createRemoveFromCartTool({ commerce }),
     record_event: createRecordEventTool(commerce),
     handoff_to_human: createHandoffToHumanTool(commerce),
     rag_knowledge_search: createRagKnowledgeSearchTool(ragRetriever),

@@ -44,11 +44,25 @@ export type Intent =
       selectedIndex?: number;
     }
   | {
+      type: "product_action";
+      query: string;
+      action:
+        | "open_all_products"
+        | "open_product_detail"
+        | "compare_products"
+        | "check_stock"
+        | "check_price"
+        | "check_promotions";
+      selectedIndex?: number;
+    }
+  | {
       type: "cart_action";
-      action: "add_to_cart";
-      productId: string;
+      action: "add_to_cart" | "remove_from_cart";
+      productId?: string;
+      selectedIndex?: number;
       quantity: number;
     }
+  | { type: "checkout_boundary"; query: string }
   | { type: "knowledge_search"; query: string }
   | { type: "handoff"; reason: string; query: string };
 
@@ -68,6 +82,18 @@ export type ActionResult = {
   handoffReason?: string;
   handoffSummary?: string;
   visualOutcome?: "matched" | "category_fallback";
+  productAction?: {
+    question: string;
+    actions: Array<
+      | "open_all_products"
+      | "open_product_detail"
+      | "compare_products"
+      | "check_stock"
+      | "check_price"
+      | "check_promotions"
+      | "add_to_cart"
+    >;
+  };
   sessionPreferences?: {
     category?: string;
     budgetMax?: number;

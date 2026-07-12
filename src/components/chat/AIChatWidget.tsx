@@ -4,7 +4,13 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { formatVnd } from "@/infrastructues/format";
-import type { ConversationMessage, AgentAction } from "@/core/types/agent";
+import type {
+  AgentAction,
+  AgentPayload,
+  ConversationMessage,
+  MessageAttachment,
+  ProductCard,
+} from "@/core/types/agent";
 import { getSessionId } from "@/infrastructues/session";
 import { useCart } from "@/infrastructues/useCart";
 
@@ -18,11 +24,96 @@ type PendingImageAttachment = {
   uploadError?: string;
 };
 
+type ProductActionTarget = {
+  productId?: string;
+  id?: string;
+  label?: string;
+  name?: string;
+  url?: string;
+  href?: string;
+};
+
+type ProductActionSuggestion = {
+  type?: string;
+  action?: string;
+  productId?: string;
+  productIds?: string[];
+  label?: string;
+};
+
+type ProductActionsPayload = {
+  type: "product_actions";
+  question?: string;
+  prompt?: string;
+  products?: ProductActionTarget[];
+  actions?: Array<ProductActionSuggestion | string>;
+};
+
+type ChatMessage = ConversationMessage & {
+  isStreaming?: boolean;
+};
+
 function generateId() {
   if (typeof window !== "undefined" && window.crypto?.randomUUID) {
     return window.crypto.randomUUID();
   }
   return Math.random().toString(36).substring(2);
+}
+
+function getProductActionType(action: ProductActionSuggestion | string) {
+  if (typeof action === "string") return action;
+  return action.type || action.action || "";
+}
+
+function getProductTargetUrl(product: ProductActionTarget) {
+  return (
+    product.url ||
+    product.href ||
+    `/products/${product.productId || product.id}`
+  );
+}
+
+function getProductTargetId(product: ProductActionTarget) {
+  return product.productId || product.id;
+}
+
+function getProductTargetLabel(product: ProductActionTarget, index: number) {
+  return product.label || product.name || `Product ${index + 1}`;
+}
+
+function openProductUrl(url: string) {
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+function readCurrentProductId() {
+  if (typeof window === "undefined") return undefined;
+  return (window as Window & { __pvCurrentProductId?: string })
+    .__pvCurrentProductId;
+}
+
+function getProductActionLabel(
+  action: ProductActionSuggestion | string,
+  index: number,
+) {
+  if (typeof action !== "string") {
+    return action.label || getProductActionType(action);
+  }
+
+  const labels: Record<string, string> = {
+    open_all_products: "Open all products",
+    open_product_detail: `Open product ${index + 1}`,
+    compare_products: "Compare products",
+    check_stock: "Check stock",
+    check_price: "Check price",
+    check_promotions: "Check promotions",
+    add_to_cart: "Add to cart",
+  };
+
+  return labels[action] ?? action;
+}
+
+function getProductActionProductId(action: ProductActionSuggestion | string) {
+  return typeof action === "string" ? undefined : action.productId;
 }
 
 function StreamingText({
@@ -34,6 +125,7 @@ function StreamingText({
   onComplete?: () => void;
   onUpdate?: () => void;
 }) {
+<<<<<<< HEAD
   const [displayedText, setDisplayedText] = useState("");
   const [prevContent, setPrevContent] = useState(content);
   const onUpdateRef = useRef(onUpdate);
@@ -59,17 +151,20 @@ function StreamingText({
         onComplete?.();
       }
     }, 12);
+=======
+  useEffect(() => {
+    onUpdate?.();
+    onComplete?.();
+  }, [content, onComplete, onUpdate]);
+>>>>>>> 0b6ca6a (feat(agent): implement product-action control flow and verify tickets)
 
-    return () => clearInterval(interval);
-  }, [content, onComplete]);
-
-  return <>{displayedText}</>;
+  return <>{content}</>;
 }
 
 export function AIChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<ConversationMessage[]>([
+  const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "0",
       role: "assistant",
@@ -291,9 +386,17 @@ export function AIChatWidget() {
           conversationId: getSessionId(),
           sessionId: getSessionId(),
           attachmentId,
+          currentProductId: readCurrentProductId(),
         }),
       });
-      const data = await response.json();
+      const data = (await response.json()) as {
+        id?: string;
+        message?: string;
+        content?: string;
+        payload?: AgentPayload;
+        payloads?: AgentPayload[];
+        attachments?: MessageAttachment[];
+      };
 
       const messageContent = data.message || data.content || "";
       const payloads = Array.isArray(data.payloads)
@@ -302,6 +405,9 @@ export function AIChatWidget() {
           ? [data.payload]
           : [];
       const primaryPayload = payloads[0];
+      const hasProductActions = payloads.some(
+        (payload) => payload?.type === "product_actions",
+      );
 
       setMessages((prev) => [
         ...prev,
@@ -313,8 +419,8 @@ export function AIChatWidget() {
           payloads,
           attachments: data.attachments,
           timestamp: new Date(),
-          isStreaming: true,
-        } as any,
+          isStreaming: !hasProductActions,
+        } satisfies ChatMessage,
       ]);
       clearPendingImage();
     } catch (error) {
@@ -328,7 +434,7 @@ export function AIChatWidget() {
             "I could not process that image yet. Please try again or describe the product.",
           timestamp: new Date(),
           isStreaming: true,
-        } as any,
+        } satisfies ChatMessage,
       ]);
     } finally {
       setIsLoading(false);
@@ -338,6 +444,7 @@ export function AIChatWidget() {
   if (!isOpen) {
     return (
       <button
+        aria-label="Open AI assistant"
         onClick={() => setIsOpen(true)}
         style={{
           position: "fixed",
@@ -409,6 +516,7 @@ export function AIChatWidget() {
         </h3>
         <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
           <button
+            aria-label="Close AI assistant"
             onClick={() => setIsOpen(false)}
             style={{
               background: "none",
@@ -435,7 +543,7 @@ export function AIChatWidget() {
           backgroundColor: "#f9f9f9",
         }}
       >
-        {messages.map((msg: any) => (
+        {messages.map((msg) => (
           <div
             key={msg.id}
             style={{
@@ -465,6 +573,7 @@ export function AIChatWidget() {
                   <StreamingText
                     content={msg.content}
                     onUpdate={scrollToBottom}
+                    onComplete={() => {
                     onComplete={() => {
                       setMessages((prev: any) =>
                         prev.map((m: any) =>
@@ -608,6 +717,128 @@ export function AIChatWidget() {
                             </div>
                           </Link>
                         ))}
+                      </div>
+                    );
+                  }
+
+                  if (payload.type === "product_actions") {
+                    const productActions = payload as ProductActionsPayload;
+                    const products = productActions.products ?? [];
+
+                    const handleProductAction = (
+                      action: ProductActionSuggestion | string,
+                    ) => {
+                      const actionType = getProductActionType(action);
+
+                      if (actionType === "open_all_products") {
+                        products.forEach((product) => {
+                          openProductUrl(getProductTargetUrl(product));
+                        });
+                        return;
+                      }
+
+                      if (actionType === "open_product_detail") {
+                        const target = products.find(
+                          (product) =>
+                            getProductTargetId(product) ===
+                            getProductActionProductId(action),
+                        );
+                        if (target) {
+                          openProductUrl(getProductTargetUrl(target));
+                        }
+                      }
+                    };
+
+                    return (
+                      <div
+                        key={`${msg.id}-payload-${payloadIndex}`}
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "8px",
+                          backgroundColor: "#fff",
+                          border: "1px solid #e0e0e0",
+                          borderRadius: "8px",
+                          padding: "10px",
+                        }}
+                      >
+                        {(productActions.question || productActions.prompt) && (
+                          <div
+                            style={{
+                              color: "#333",
+                              fontSize: "13px",
+                              fontWeight: 600,
+                            }}
+                          >
+                            {productActions.question || productActions.prompt}
+                          </div>
+                        )}
+                        {productActions.actions && (
+                          <div
+                            style={{
+                              display: "flex",
+                              flexWrap: "wrap",
+                              gap: "8px",
+                            }}
+                          >
+                            {productActions.actions.map((action, idx) => {
+                              const actionType = getProductActionType(action);
+                              const label = getProductActionLabel(action, idx);
+                              const isOpenAction =
+                                actionType === "open_all_products" ||
+                                actionType === "open_product_detail";
+
+                              return (
+                                <button
+                                  key={`${actionType}-${getProductActionProductId(action) ?? idx}`}
+                                  type="button"
+                                  onClick={() =>
+                                    isOpenAction
+                                      ? handleProductAction(action)
+                                      : sendMessage(label)
+                                  }
+                                  style={{
+                                    backgroundColor: isOpenAction
+                                      ? "#0065EE"
+                                      : "#fff",
+                                    color: isOpenAction ? "#fff" : "#0065EE",
+                                    border: "1px solid #0065EE",
+                                    borderRadius: "16px",
+                                    padding: "6px 12px",
+                                    cursor: "pointer",
+                                    fontSize: "13px",
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  {label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {products.length > 0 && (
+                          <div
+                            style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "4px",
+                            }}
+                          >
+                            {products.map((product, index) => (
+                              <Link
+                                key={getProductTargetId(product) ?? index}
+                                href={getProductTargetUrl(product)}
+                                style={{
+                                  color: "#0065EE",
+                                  fontSize: "13px",
+                                  textDecoration: "underline",
+                                }}
+                              >
+                                {getProductTargetLabel(product, index)}
+                              </Link>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     );
                   }

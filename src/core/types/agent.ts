@@ -3,6 +3,7 @@ import type { Product } from "./domain";
 export type AgentPayloadType =
   | "message"
   | "product_cards"
+  | "product_actions"
   | "comparison"
   | "clarification"
   | "action_confirmation"
@@ -72,7 +73,11 @@ export interface ComparisonProduct {
   cons: string[];
 }
 
-export type AgentActionType = "add_to_cart" | "compare" | "open_product";
+export type AgentActionType =
+  | "add_to_cart"
+  | "remove_from_cart"
+  | "compare"
+  | "open_product";
 export interface AgentAction {
   type: AgentActionType;
   productId?: string;
@@ -80,6 +85,15 @@ export interface AgentAction {
   productIds?: string[];
   quantity?: number;
 }
+
+export type ProductActionKind =
+  | "open_all_products"
+  | "open_product_detail"
+  | "compare_products"
+  | "check_stock"
+  | "check_price"
+  | "check_promotions"
+  | "add_to_cart";
 
 export type AgentPayload =
   | {
@@ -90,6 +104,16 @@ export type AgentPayload =
   | {
       type: "product_cards";
       products: ProductCard[];
+    }
+  | {
+      type: "product_actions";
+      question: string;
+      products: Array<{
+        index: number;
+        productId: string;
+        label: string;
+      }>;
+      actions: ProductActionKind[];
     }
   | {
       type: "comparison";

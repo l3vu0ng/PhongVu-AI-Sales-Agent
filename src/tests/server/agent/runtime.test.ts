@@ -98,6 +98,16 @@ const gamingMonitorProduct: Product = {
   updatedAt: new Date("2026-07-04T00:00:00.000Z"),
 };
 
+const thirdLaptopProduct: Product = {
+  ...product,
+  id: "88888888-8888-4888-8888-888888888888",
+  sku: "PV-LAP-003",
+  name: "Laptop Lenovo IdeaPad 14",
+  priceOriginal: 18_990_000,
+  priceSale: 17_990_000,
+  description: "Laptop hoc tap va van phong nhe.",
+};
+
 function createCommerce(overrides = {}) {
   const conversationState = {
     id: "conversation-1",
@@ -112,6 +122,15 @@ function createCommerce(overrides = {}) {
     searchProducts: vi.fn().mockResolvedValue([product]),
     getProductById: vi.fn().mockResolvedValue(product),
     getActivePromotions: vi.fn().mockResolvedValue([]),
+    checkProductStock: vi.fn().mockResolvedValue({
+      stockStatus: product.stockStatus,
+      lastUpdated: product.lastSeenAt,
+    }),
+    checkProductPrice: vi.fn().mockResolvedValue({
+      originalPrice: product.priceOriginal,
+      salePrice: product.priceSale,
+      lastUpdated: product.lastSeenAt,
+    }),
     getCartBySession: vi.fn().mockResolvedValue([]),
     addToCart: vi.fn().mockResolvedValue({
       id: "22222222-2222-4222-8222-222222222222",
@@ -120,6 +139,10 @@ function createCommerce(overrides = {}) {
       quantity: 1,
       addedAt: new Date("2026-07-04T00:00:00.000Z"),
     } satisfies CartItem),
+    removeFromCart: vi.fn().mockResolvedValue({
+      productId: product.id,
+      removed: true,
+    }),
     recordEvent: vi.fn().mockResolvedValue(undefined),
     getOrCreateConversation: vi
       .fn()
@@ -277,6 +300,103 @@ describe("agent runtime", () => {
       source: "products",
       dataVersion: "supabase-v1",
     });
+  });
+
+  it("returns structured product actions for the active three recommendations", async () => {
+    const commerce = createCommerce({
+      searchProducts: vi
+        .fn()
+        .mockResolvedValue([product, secondLaptopProduct, thirdLaptopProduct]),
+    });
+    const llm = createLlm();
+    const runtime = createAgentRuntime({ commerce, llm });
+
+    const response = await runtime.chat({
+      conversationId: "session-1",
+      message: "Tu van laptop hoc tap va van phong duoi 20 trieu",
+    });
+
+    expect(response.payloads).toContainEqual(
+      expect.objectContaining({
+        type: "product_cards",
+        products: expect.arrayContaining([
+          expect.objectContaining({ product }),
+          expect.objectContaining({ product: secondLaptopProduct }),
+          expect.objectContaining({ product: thirdLaptopProduct }),
+        ]),
+      }),
+    );
+    const productCards = response.payloads.find(
+      (payload) => payload.type === "product_cards",
+    );
+    expect(productCards?.type === "product_cards" && productCards.products).toHaveLength(3);
+    const displayedProducts =
+      productCards?.type === "product_cards"
+        ? productCards.products.map((item) => item.product)
+        : [];
+
+    expect(response.payloads).toContainEqual({
+      type: "product_actions",
+      question: "Do you want to open all the products?",
+      products: displayedProducts.map((item, index) => ({
+        index: index + 1,
+        productId: item.id,
+        label: item.name,
+      })),
+      actions: [
+        "open_all_products",
+        "open_product_detail",
+        "compare_products",
+        "check_stock",
+        "check_price",
+        "check_promotions",
+        "add_to_cart",
+      ],
+    });
+  });
+
+  it("resolves open all products against the active recommendation set", async () => {
+    const commerce = createCommerce({
+      searchProducts: vi
+        .fn()
+        .mockResolvedValue([product, secondLaptopProduct, thirdLaptopProduct]),
+      getProductById: vi.fn().mockImplementation(async (productId: string) => {
+        if (productId === product.id) return product;
+        if (productId === secondLaptopProduct.id) return secondLaptopProduct;
+        if (productId === thirdLaptopProduct.id) return thirdLaptopProduct;
+        return null;
+      }),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    const firstTurn = await runtime.chat({
+      conversationId: "session-1",
+      message: "Tu van laptop hoc tap va van phong duoi 20 trieu",
+    });
+    const productCards = firstTurn.payloads.find(
+      (payload) => payload.type === "product_cards",
+    );
+    const displayedProducts =
+      productCards?.type === "product_cards"
+        ? productCards.products.map((item) => item.product)
+        : [];
+
+    const response = await runtime.chat({
+      conversationId: "session-1",
+      message: "open all products",
+    });
+
+    expect(response.payloads).toContainEqual({
+      type: "product_actions",
+      question: "Opening all recommended products.",
+      products: displayedProducts.map((item, index) => ({
+        index: index + 1,
+        productId: item.id,
+        label: item.name,
+      })),
+      actions: ["open_all_products"],
+    });
+    expect(commerce.addToCart).not.toHaveBeenCalled();
   });
 
   it("asks for clarification instead of exposing handoff for broad shopping intents", async () => {
@@ -785,6 +905,247 @@ describe("agent runtime", () => {
       action: { type: "add_to_cart", productId: product.id, quantity: 1 },
     });
     expect(commerce.addToCart).not.toHaveBeenCalled();
+  });
+
+  it("asks for confirmation before adding product one from active recommendations", async () => {
+    const commerce = createCommerce({
+      searchProducts: vi
+        .fn()
+        .mockResolvedValue([product, secondLaptopProduct, thirdLaptopProduct]),
+      getProductById: vi.fn().mockImplementation(async (productId: string) => {
+        if (productId === product.id) return product;
+        if (productId === secondLaptopProduct.id) return secondLaptopProduct;
+        if (productId === thirdLaptopProduct.id) return thirdLaptopProduct;
+        return null;
+      }),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    const firstTurn = await runtime.chat({
+      conversationId: "session-1",
+      message: "Tu van laptop hoc tap va van phong duoi 20 trieu",
+    });
+    const productCards = firstTurn.payloads.find(
+      (payload) => payload.type === "product_cards",
+    );
+    const firstDisplayedProduct =
+      productCards?.type === "product_cards"
+        ? productCards.products[0].product
+        : undefined;
+
+    const response = await runtime.chat({
+      conversationId: "session-1",
+      message: "add product one to cart",
+    });
+
+    expect(response.payloads[0]).toMatchObject({
+      type: "action_confirmation",
+      action: {
+        type: "add_to_cart",
+        productId: firstDisplayedProduct?.id,
+        quantity: 1,
+      },
+    });
+    expect(commerce.addToCart).not.toHaveBeenCalled();
+  });
+
+  it("asks for confirmation before removing a selected recommendation from cart", async () => {
+    const commerce = createCommerce({
+      searchProducts: vi.fn().mockResolvedValue([product, secondLaptopProduct]),
+      getProductById: vi.fn().mockImplementation(async (productId: string) => {
+        if (productId === secondLaptopProduct.id) return secondLaptopProduct;
+        if (productId === product.id) return product;
+        return null;
+      }),
+      removeFromCart: vi.fn().mockResolvedValue({
+        productId: secondLaptopProduct.id,
+        removed: true,
+      }),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    await runtime.chat({
+      conversationId: "session-1",
+      message: "Tu van laptop hoc tap va van phong duoi 20 trieu",
+    });
+
+    const response = await runtime.chat({
+      conversationId: "session-1",
+      message: "Remove product 2 from cart",
+    });
+
+    expect(response.payloads[0]).toMatchObject({
+      type: "action_confirmation",
+      action: {
+        type: "remove_from_cart",
+        productId: secondLaptopProduct.id,
+      },
+    });
+    expect(commerce.removeFromCart).not.toHaveBeenCalled();
+  });
+
+  it("checks stock for a selected active recommendation", async () => {
+    const commerce = createCommerce({
+      searchProducts: vi.fn().mockResolvedValue([product, secondLaptopProduct]),
+      getProductById: vi.fn().mockImplementation(async (productId: string) => {
+        if (productId === secondLaptopProduct.id) return secondLaptopProduct;
+        if (productId === product.id) return product;
+        return null;
+      }),
+      checkProductStock: vi.fn().mockResolvedValue({
+        stockStatus: "in_stock",
+        lastUpdated: new Date("2026-07-12T00:00:00.000Z"),
+      }),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    await runtime.chat({
+      conversationId: "session-1",
+      message: "Tu van laptop hoc tap va van phong duoi 20 trieu",
+    });
+
+    const response = await runtime.chat({
+      conversationId: "session-1",
+      message: "check stock product 2",
+    });
+
+    expect(commerce.checkProductStock).toHaveBeenCalledWith(
+      secondLaptopProduct.id,
+    );
+    expect(response.evidence).toContainEqual(
+      expect.objectContaining({
+        source: "stock",
+        content: expect.stringContaining("in_stock"),
+      }),
+    );
+    expect(commerce.addToCart).not.toHaveBeenCalled();
+  });
+
+  it("checks current price and promotions for a selected active recommendation", async () => {
+    const commerce = createCommerce({
+      searchProducts: vi.fn().mockResolvedValue([product, secondLaptopProduct]),
+      getProductById: vi.fn().mockImplementation(async (productId: string) => {
+        if (productId === secondLaptopProduct.id) return secondLaptopProduct;
+        if (productId === product.id) return product;
+        return null;
+      }),
+      checkProductPrice: vi.fn().mockResolvedValue({
+        originalPrice: 17_490_000,
+        salePrice: 16_490_000,
+        lastUpdated: new Date("2026-07-12T00:00:00.000Z"),
+      }),
+      getActivePromotions: vi.fn().mockResolvedValue([
+        {
+          id: "promo-1",
+          title: "Student discount",
+          description: "Extra discount for students.",
+          productIds: [secondLaptopProduct.id],
+          category: "Laptop",
+          discountType: "amount",
+          discountValue: 500_000,
+          startDate: new Date("2026-07-01T00:00:00.000Z"),
+          endDate: new Date("2026-07-31T00:00:00.000Z"),
+          isActive: true,
+          createdAt: new Date("2026-07-01T00:00:00.000Z"),
+          updatedAt: new Date("2026-07-01T00:00:00.000Z"),
+        },
+      ]),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    await runtime.chat({
+      conversationId: "session-1",
+      message: "Tu van laptop hoc tap va van phong duoi 20 trieu",
+    });
+
+    const priceResponse = await runtime.chat({
+      conversationId: "session-1",
+      message: "check price product 2",
+    });
+    expect(commerce.checkProductPrice).toHaveBeenCalledWith(
+      secondLaptopProduct.id,
+    );
+    expect(priceResponse.evidence).toContainEqual(
+      expect.objectContaining({
+        source: "price",
+        content: expect.stringContaining("16490000"),
+      }),
+    );
+
+    const promotionResponse = await runtime.chat({
+      conversationId: "session-1",
+      message: "promotion for product 2",
+    });
+    expect(commerce.getActivePromotions).toHaveBeenCalledWith({
+      productId: secondLaptopProduct.id,
+      category: secondLaptopProduct.category,
+    });
+    expect(promotionResponse.evidence).toContainEqual(
+      expect.objectContaining({
+        source: "promotions",
+        content: expect.stringContaining("Student discount"),
+      }),
+    );
+  });
+
+  it("asks which product before an ambiguous cart removal", async () => {
+    const commerce = createCommerce({
+      removeFromCart: vi.fn(),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    const response = await runtime.chat({
+      conversationId: "session-1",
+      message: "Remove it from cart",
+    });
+
+    expect(response.payloads[0]).toMatchObject({
+      type: "clarification",
+    });
+    expect(response.message).toContain("Which product");
+    expect(commerce.removeFromCart).not.toHaveBeenCalled();
+  });
+
+  it("uses current product page context for this-one cart requests", async () => {
+    const commerce = createCommerce({
+      getProductById: vi.fn().mockImplementation(async (productId: string) => {
+        if (productId === secondLaptopProduct.id) return secondLaptopProduct;
+        return null;
+      }),
+    });
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    const response = await runtime.chat({
+      conversationId: "session-1",
+      message: "add this one to cart",
+      currentProductId: secondLaptopProduct.id,
+    });
+
+    expect(response.payloads[0]).toMatchObject({
+      type: "action_confirmation",
+      action: {
+        type: "add_to_cart",
+        productId: secondLaptopProduct.id,
+      },
+    });
+    expect(commerce.addToCart).not.toHaveBeenCalled();
+  });
+
+  it("does not fill shipping, payment, or submit checkout for the shopper", async () => {
+    const commerce = createCommerce();
+    const runtime = createAgentRuntime({ commerce, llm: createLlm() });
+
+    const response = await runtime.chat({
+      conversationId: "session-1",
+      message: "Please fill my shipping address and payment form for checkout",
+    });
+
+    expect(response.payloads[0]).toMatchObject({
+      type: "clarification",
+    });
+    expect(response.message).toContain("must fill shipping and payment");
+    expect(commerce.addToCart).not.toHaveBeenCalled();
+    expect(commerce.removeFromCart).not.toHaveBeenCalled();
   });
 
   // --- EDGE CASES ---

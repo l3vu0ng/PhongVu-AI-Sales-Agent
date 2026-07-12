@@ -21,6 +21,16 @@ export function ProductDetailClient({ productId }: { productId: string }) {
   const { addProduct } = useCart();
 
   useEffect(() => {
+    const pageWindow = window as Window & { __pvCurrentProductId?: string };
+    pageWindow.__pvCurrentProductId = productId;
+    return () => {
+      if (pageWindow.__pvCurrentProductId === productId) {
+        delete pageWindow.__pvCurrentProductId;
+      }
+    };
+  }, [productId]);
+
+  useEffect(() => {
     fetch(`/api/products/${productId}`)
       .then(async (response) => {
         if (!response.ok) {

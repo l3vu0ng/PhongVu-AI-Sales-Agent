@@ -49,4 +49,19 @@ describe("parseChatRequestBody", () => {
       expect(result.value.attachmentId).toBe("att-123");
     }
   });
+
+  it("parses current product page context when provided", () => {
+    const result = parseChatRequestBody({
+      conversationId: "conv-123",
+      message: "add this one to cart",
+      currentProductId: "11111111-1111-4111-8111-111111111111",
+    });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.currentProductId).toBe(
+        "11111111-1111-4111-8111-111111111111",
+      );
+    }
+  });
 });

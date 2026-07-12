@@ -14,3 +14,17 @@ export function createAddToCartTool(params: {
       ),
   };
 }
+
+export function createRemoveFromCartTool(params: {
+  commerce: Pick<CommerceAdapter, "removeFromCart">;
+}): AgentTool {
+  return {
+    name: "remove_from_cart",
+    description: "Remove item from simulated cart after explicit confirmation.",
+    requiresConfirmation: true,
+    execute: (input) =>
+      params.commerce.removeFromCart(
+        input as { sessionId: string; productId: string },
+      ),
+  };
+}

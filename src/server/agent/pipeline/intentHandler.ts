@@ -2,7 +2,7 @@ import type { Intent, ActionResult } from "./types";
 import type { AgentToolRegistry } from "../toolRegistry";
 import { executeTool } from "../guardedToolExecutor";
 import type { RankedProduct } from "@/server/recommendation/reranker";
-import type { AgentSalesContext, Evidence, Product } from "@/core/types";
+import type { AgentSalesContext, Evidence, Product, Promotion } from "@/core/types";
 import type { FindProductFromImageResult } from "../image-search/types";
 import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 import {
@@ -100,14 +100,43 @@ export async function handleIntent(
     return {};
   }
 
+  if (intent.type === "checkout_boundary") {
+    return {
+      clarification: {
+        question:
+          "For your privacy, you must fill shipping and payment information yourself. I can guide you through the checkout steps.",
+      },
+    };
+  }
+
   if (intent.type === "cart_action") {
     let productSnapshot: Product | undefined;
-    if (intent.productId) {
+    let productId = intent.productId;
+
+    if (!productId && intent.selectedIndex !== undefined) {
+      const rankedProducts = await loadLastRecommendationDetails(
+        registry,
+        options?.context?.lastRecommendation?.productIds ?? [],
+        intent.selectedIndex,
+      );
+      productSnapshot = rankedProducts[0]?.product;
+      productId = productSnapshot?.id;
+    }
+
+    if (!productId) {
+      return {
+        clarification: {
+          question: "Which product would you like to add to your cart?",
+        },
+      };
+    }
+
+    if (!productSnapshot) {
       try {
         const prod = await executeTool<Product | null>(
           registry,
           "get_product_details",
-          { productId: intent.productId },
+          { productId },
         );
         productSnapshot = prod ?? undefined;
       } catch {
@@ -118,8 +147,8 @@ export async function handleIntent(
     return {
       pendingAction: {
         action: {
-          type: "add_to_cart",
-          productId: intent.productId,
+          type: intent.action,
+          productId,
           productSnapshot,
           quantity: intent.quantity,
         },
@@ -150,6 +179,94 @@ export async function handleIntent(
       products: selectedProducts,
       rankedProducts,
       evidence: selectedProducts.map(productEvidence),
+    };
+  }
+
+  if (intent.type === "product_action") {
+    const rankedProducts = await loadLastRecommendationDetails(
+      registry,
+      options?.context?.lastRecommendation?.productIds ?? [],
+      intent.selectedIndex,
+    );
+
+    if (!rankedProducts.length) {
+      return {
+        clarification: {
+          question:
+            "Which product from the previous list would you like me to open or check?",
+        },
+      };
+    }
+
+    const selectedProducts = rankedProducts.map((item) => item.product);
+    const evidence = selectedProducts.map(productEvidence);
+    if (intent.action === "check_stock") {
+      for (const product of selectedProducts) {
+        const stock = await executeTool<{
+          stockStatus: Product["stockStatus"];
+          lastUpdated: Date;
+        }>(registry, "check_stock", { productId: product.id });
+        evidence.push({
+          source: "stock",
+          sourceUrl: product.sourceUrl,
+          dataVersion: product.dataVersion,
+          lastUpdated: stock.lastUpdated,
+          confidence: product.confidence,
+          content: `${product.name} stock status: ${stock.stockStatus}`,
+        });
+      }
+    }
+    if (intent.action === "check_price") {
+      for (const product of selectedProducts) {
+        const price = await executeTool<{
+          originalPrice: number;
+          salePrice?: number;
+          lastUpdated: Date;
+        } | null>(registry, "check_price", { productId: product.id });
+        if (price) {
+          evidence.push({
+            source: "price",
+            sourceUrl: product.sourceUrl,
+            dataVersion: product.dataVersion,
+            lastUpdated: price.lastUpdated,
+            confidence: product.confidence,
+            content: `${product.name} current price: ${price.salePrice ?? price.originalPrice}; original price: ${price.originalPrice}`,
+          });
+        }
+      }
+    }
+    if (intent.action === "check_promotions") {
+      for (const product of selectedProducts) {
+        const promotions = await executeTool<Promotion[]>(
+          registry,
+          "get_promotions",
+          { productId: product.id, category: product.category },
+        );
+        evidence.push({
+          source: "promotions",
+          sourceUrl: product.sourceUrl,
+          dataVersion: product.dataVersion,
+          lastUpdated: product.lastSeenAt,
+          confidence: product.confidence,
+          content: promotions.length
+            ? `${product.name} promotions: ${promotions.map((promotion) => promotion.title).join(", ")}`
+            : `${product.name} promotions: none active`,
+        });
+      }
+    }
+    return {
+      products: selectedProducts,
+      rankedProducts,
+      evidence,
+      productAction: {
+        question:
+          intent.action === "open_all_products"
+            ? "Opening all recommended products."
+            : intent.action === "open_product_detail"
+              ? "Opening the selected product."
+              : "Checking the selected product.",
+        actions: [intent.action],
+      },
     };
   }
 

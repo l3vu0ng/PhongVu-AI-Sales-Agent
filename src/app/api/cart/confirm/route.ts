@@ -16,7 +16,11 @@ export async function POST(request: Request) {
     return Response.json({ error: "sessionId is required" }, { status: 400 });
   }
 
-  if (body.action?.type !== "add_to_cart" || !body.action.productId) {
+  if (
+    (body.action?.type !== "add_to_cart" &&
+      body.action?.type !== "remove_from_cart") ||
+    !body.action.productId
+  ) {
     return Response.json(
       { error: "add_to_cart action with productId is required" },
       { status: 400 },
@@ -29,7 +33,7 @@ export async function POST(request: Request) {
       sessionId: body.sessionId,
       confirmed: body.confirmed === true,
       action: {
-        type: "add_to_cart",
+        type: body.action.type,
         productId: body.action.productId,
         quantity: body.action.quantity ?? 1,
       },

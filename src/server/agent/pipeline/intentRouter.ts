@@ -13,8 +13,32 @@ function extractProductId(message: string): string | undefined {
   )?.[0];
 }
 
-function wantsCartAction(message: string): boolean {
-  return /(them|thêm|add).*(gio|giỏ|cart)/i.test(message);
+function wantsAddToCart(message: string): boolean {
+  const normalized = normalizeSearchText(message);
+  return /(them|add).*(gio|cart)/i.test(normalized);
+}
+
+function wantsRemoveFromCart(message: string): boolean {
+  const normalized = normalizeSearchText(message);
+  return /(xoa|bo|remove|delete).*(gio|cart)/i.test(normalized);
+}
+
+function refersToCurrentProduct(message: string): boolean {
+  const normalized = normalizeSearchText(message);
+  return /\b(this one|this product|current product|it|cai nay|san pham nay)\b/.test(
+    normalized,
+  );
+}
+
+function wantsAgentToHandleCheckoutData(message: string): boolean {
+  const normalized = normalizeSearchText(message);
+  const asksToFillOrSubmit = /\b(fill|enter|submit|place order|checkout|pay)\b/.test(
+    normalized,
+  );
+  const mentionsPrivateCheckoutData = /\b(shipping|address|payment|card|phone|name|checkout)\b/.test(
+    normalized,
+  );
+  return asksToFillOrSubmit && mentionsPrivateCheckoutData;
 }
 
 function wantsComparison(message: string): boolean {
@@ -44,35 +68,55 @@ function wantsRecommendationFollowup(message: string): boolean {
   );
 }
 
+function wantsOpenAllProducts(message: string): boolean {
+  const normalized = normalizeSearchText(message);
+  return /\b(open|mo|mở|xem)\b.*\b(all|tat ca|tất cả|3|ba)\b.*\b(product|products|san pham|sản phẩm|mau|mẫu)\b/.test(
+    normalized,
+  );
+}
+
+function wantsStockCheck(message: string): boolean {
+  const normalized = normalizeSearchText(message);
+  return /\b(stock|ton kho|con hang|available|availability)\b/.test(
+    normalized,
+  );
+}
+
+function wantsPriceCheck(message: string): boolean {
+  const normalized = normalizeSearchText(message);
+  return /\b(price|gia)\b/.test(normalized);
+}
+
+function wantsPromotionCheck(message: string): boolean {
+  const normalized = normalizeSearchText(message);
+  return /\b(promotion|promotions|promo|khuyen mai|discount|sale)\b/.test(
+    normalized,
+  );
+}
+
 function extractRecommendationSelectedIndex(
   message: string,
 ): number | undefined {
   const normalized = normalizeSearchText(message);
   const numberedProduct = normalized.match(
-    /\b(?:san pham|sp|mau|option|lua chon)\s*(?:so|thu)?\s*([1-9])\b/,
+    /\b(?:san pham|sp|mau|option|lua chon|product)\s*(?:so|thu|number)?\s*([1-9])\b/,
   );
   if (numberedProduct?.[1]) {
     return Number(numberedProduct[1]) - 1;
   }
 
   if (
-    /\b(?:san pham|sp|mau|option|lua chon)\s*(?:thu\s*)?(hai|2)\b/.test(
-      normalized,
-    )
+    /\b(?:san pham|sp|mau|option|lua chon|product)\s*(?:thu\s*)?(hai|second|two|2)\b/.test(normalized)
   ) {
     return 1;
   }
   if (
-    /\b(?:san pham|sp|mau|option|lua chon)\s*(?:thu\s*)?(ba|3)\b/.test(
-      normalized,
-    )
+    /\b(?:san pham|sp|mau|option|lua chon|product)\s*(?:thu\s*)?(ba|third|three|3)\b/.test(normalized)
   ) {
     return 2;
   }
   if (
-    /\b(?:san pham|sp|mau|option|lua chon)\s*(?:thu\s*)?(nhat|dau|1)\b/.test(
-      normalized,
-    )
+    /\b(?:san pham|sp|mau|option|lua chon|product)\s*(?:thu\s*)?(nhat|dau|first|one|1)\b/.test(normalized)
   ) {
     return 0;
   }
@@ -80,7 +124,7 @@ function extractRecommendationSelectedIndex(
   return undefined;
 }
 
-export function routeIntent(message: string): Intent {
+export function routeIntent(message: string, currentProductId?: string): Intent {
   const trimmed = message.trim();
 
   if (!trimmed) {
@@ -91,17 +135,91 @@ export function routeIntent(message: string): Intent {
     return { type: "greeting", message: trimmed };
   }
 
-  const productId = extractProductId(trimmed);
-  if (wantsCartAction(trimmed) && productId) {
+  if (wantsAgentToHandleCheckoutData(trimmed)) {
+    return { type: "checkout_boundary", query: trimmed };
+  }
+
+  const productId =
+    extractProductId(trimmed) ??
+    (currentProductId && refersToCurrentProduct(trimmed)
+      ? currentProductId
+      : undefined);
+  const selectedIndex = extractRecommendationSelectedIndex(trimmed);
+  if (wantsAddToCart(trimmed) && (productId || selectedIndex !== undefined)) {
     return {
       type: "cart_action",
       action: "add_to_cart",
       productId,
+      selectedIndex,
       quantity: 1,
     };
   }
 
-  const selectedIndex = extractRecommendationSelectedIndex(trimmed);
+  if (
+    wantsRemoveFromCart(trimmed) &&
+    (productId || selectedIndex !== undefined)
+  ) {
+    return {
+      type: "cart_action",
+      action: "remove_from_cart",
+      productId,
+      selectedIndex,
+      quantity: 1,
+    };
+  }
+
+  if (wantsAddToCart(trimmed) || wantsRemoveFromCart(trimmed)) {
+    return {
+      type: "cart_action",
+      action: wantsRemoveFromCart(trimmed) ? "remove_from_cart" : "add_to_cart",
+      quantity: 1,
+    };
+  }
+
+  if (wantsOpenAllProducts(trimmed)) {
+    return {
+      type: "product_action",
+      query: trimmed,
+      action: "open_all_products",
+    };
+  }
+
+  if (/\b(open|mo|mở|xem)\b/i.test(normalizeSearchText(trimmed)) && selectedIndex !== undefined) {
+    return {
+      type: "product_action",
+      query: trimmed,
+      action: "open_product_detail",
+      selectedIndex,
+    };
+  }
+
+  if (selectedIndex !== undefined && wantsStockCheck(trimmed)) {
+    return {
+      type: "product_action",
+      query: trimmed,
+      action: "check_stock",
+      selectedIndex,
+    };
+  }
+
+  if (selectedIndex !== undefined && wantsPriceCheck(trimmed)) {
+    return {
+      type: "product_action",
+      query: trimmed,
+      action: "check_price",
+      selectedIndex,
+    };
+  }
+
+  if (selectedIndex !== undefined && wantsPromotionCheck(trimmed)) {
+    return {
+      type: "product_action",
+      query: trimmed,
+      action: "check_promotions",
+      selectedIndex,
+    };
+  }
+
   if (wantsRecommendationFollowup(trimmed) || selectedIndex !== undefined) {
     return {
       type: "recommendation_followup",
@@ -156,5 +274,5 @@ export function routeChatIntent(input: ChatInput): Intent {
     };
   }
 
-  return routeIntent(message);
+  return routeIntent(message, input.currentProductId);
 }

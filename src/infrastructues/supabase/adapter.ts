@@ -454,6 +454,10 @@ export interface CommerceAdapter {
     productId: string;
     quantity: number;
   }) => Promise<CartItem>;
+  removeFromCart: (params: {
+    sessionId: string;
+    productId: string;
+  }) => Promise<{ productId: string; removed: boolean }>;
   recordEvent: (event: Omit<Event, "id" | "createdAt">) => Promise<Event>;
   getEventsBySession: (sessionId: string) => Promise<Event[]>;
   getOrCreateConversation: (sessionId: string) => Promise<Conversation>;
@@ -624,6 +628,17 @@ export function createSupabaseCommerceAdapter(
         .single();
       if (error) throw error;
       return mapCartItem(data as CartItemRow);
+    },
+
+    async removeFromCart(params: { sessionId: string; productId: string }) {
+      assertSupabaseRuntimeConfigured();
+      const { error } = await client
+        .from("cart_items")
+        .delete()
+        .eq("session_id", params.sessionId)
+        .eq("product_id", params.productId);
+      if (error) throw error;
+      return { productId: params.productId, removed: true };
     },
 
     async recordEvent(event) {

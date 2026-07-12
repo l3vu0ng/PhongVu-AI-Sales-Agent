@@ -37,6 +37,7 @@ function commerce() {
     }),
     getActivePromotions: vi.fn().mockResolvedValue([]),
     addToCart: vi.fn(),
+    removeFromCart: vi.fn(),
     recordEvent: vi.fn().mockResolvedValue(undefined),
     getConversationAttachment: vi.fn().mockResolvedValue(null),
     markConversationAttachmentStatus: vi.fn().mockResolvedValue(undefined),
@@ -59,6 +60,7 @@ describe("internal agent tool registry", () => {
       "rag_knowledge_search",
       "recommend_products",
       "record_event",
+      "remove_from_cart",
       "scrape_competitor_prices",
       "search_products",
     ]);
@@ -93,5 +95,19 @@ describe("internal agent tool registry", () => {
     ).rejects.toThrow("requires explicit confirmation");
 
     expect(data.addToCart).not.toHaveBeenCalled();
+  });
+
+  it("blocks remove_from_cart unless the guarded executor receives explicit confirmation", async () => {
+    const data = commerce();
+    const registry = createToolRegistry({ commerce: data });
+
+    await expect(
+      executeTool(registry, "remove_from_cart", {
+        sessionId: "session-1",
+        productId: product.id,
+      }),
+    ).rejects.toThrow("requires explicit confirmation");
+
+    expect(data.removeFromCart).not.toHaveBeenCalled();
   });
 });
