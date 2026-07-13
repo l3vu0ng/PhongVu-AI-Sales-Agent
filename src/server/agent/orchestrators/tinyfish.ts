@@ -1,10 +1,13 @@
 import { TinyFish } from "@tiny-fish/sdk";
+import type { OrchestrationContext, TaskOrchestrator } from "./types";
 
 export interface TinyFishConfig {
   apiKey: string;
 }
 
-export function createTinyFishOrchestrator(config: TinyFishConfig) {
+export function createTinyFishOrchestrator(
+  config: TinyFishConfig,
+): TaskOrchestrator {
   // Pass api key through env variable TINYFISH_API_KEY since the SDK automatically reads from it
   // We make sure it's set in the environment before instantiating
   if (config.apiKey && !process.env.TINYFISH_API_KEY) {
@@ -14,7 +17,9 @@ export function createTinyFishOrchestrator(config: TinyFishConfig) {
   const client = new TinyFish();
 
   return {
-    async orchestrate(intent: string, context: Record<string, unknown>) {
+    provider: "tinyfish",
+
+    async orchestrate(intent: string, context: OrchestrationContext) {
       if (!context.url) {
         throw new Error(
           "URL must be provided in context for TinyFish automation.",

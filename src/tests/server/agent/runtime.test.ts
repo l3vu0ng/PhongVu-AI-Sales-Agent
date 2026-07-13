@@ -302,6 +302,62 @@ describe("agent runtime", () => {
     });
   });
 
+  it("adds management orchestration evidence when an orchestrator handles the turn", async () => {
+    const commerce = createCommerce();
+    const llm = createLlm();
+    const managementOrchestrator = {
+      run: vi.fn().mockResolvedValue({
+        provider: "tinyfish" as const,
+        goal: "Extract products from https://example.com/listing",
+        evidence: [
+          {
+            source: "tinyfish",
+            sourceUrl: "https://example.com/listing",
+            dataVersion: "tinyfish-url-automation",
+            lastUpdated: new Date("2026-07-13T00:00:00.000Z"),
+            confidence: 0.7,
+            content: "TinyFish extracted products: TinyFish Product - 1000000",
+          },
+        ],
+      }),
+    };
+    const runtime = createAgentRuntime({
+      commerce,
+      llm,
+      managementOrchestrator,
+    });
+
+    const response = await runtime.chat(
+      {
+        conversationId: "session-1",
+        message: "Extract products from https://example.com/listing",
+      },
+      { debug: true },
+    );
+
+    expect(managementOrchestrator.run).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId: "session-1",
+        rawMessage: "Extract products from https://example.com/listing",
+      }),
+    );
+    expect(response.evidence).toContainEqual(
+      expect.objectContaining({
+        source: "tinyfish",
+        sourceUrl: "https://example.com/listing",
+      }),
+    );
+    expect(response.debug?.trace.stages).toContainEqual(
+      expect.objectContaining({
+        name: "planning",
+        metadata: expect.objectContaining({
+          provider: "tinyfish",
+          evidenceCount: 1,
+        }),
+      }),
+    );
+  });
+
   it("returns structured product actions for the active three recommendations", async () => {
     const commerce = createCommerce({
       searchProducts: vi
@@ -329,7 +385,9 @@ describe("agent runtime", () => {
     const productCards = response.payloads.find(
       (payload) => payload.type === "product_cards",
     );
-    expect(productCards?.type === "product_cards" && productCards.products).toHaveLength(3);
+    expect(
+      productCards?.type === "product_cards" && productCards.products,
+    ).toHaveLength(3);
     const displayedProducts =
       productCards?.type === "product_cards"
         ? productCards.products.map((item) => item.product)

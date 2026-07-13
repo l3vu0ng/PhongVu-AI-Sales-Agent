@@ -22,6 +22,8 @@ import {
   mergeSessionPreferences,
 } from "./pipeline/customerCriteria";
 import type { AgentTool, AgentToolRegistry, ToolName } from "./toolRegistry";
+import { createConfiguredManagementOrchestrator } from "./orchestrators/management";
+import type { ManagementOrchestrator } from "./orchestrators/types";
 
 export type AgentChatResponse = {
   sessionId: string;
@@ -225,6 +227,7 @@ export function createAgentRuntime(
     commerce?: Partial<CommerceAdapter>;
     llm?: LLMProviderClient;
     fallbackLlm?: LLMProviderClient;
+    managementOrchestrator?: ManagementOrchestrator;
   } = {},
 ) {
   const commerce = {
@@ -235,6 +238,10 @@ export function createAgentRuntime(
   const fallbackLlm = params.fallbackLlm ?? openaiProvider;
   const ragRetriever = createRagRetriever({ commerce });
   const toolRegistry = createToolRegistry({ commerce, ragRetriever });
+  const managementOrchestrator =
+    "managementOrchestrator" in params
+      ? params.managementOrchestrator
+      : createConfiguredManagementOrchestrator();
 
   return {
     async chat(
@@ -269,6 +276,29 @@ export function createAgentRuntime(
 
       endStage(trace, inputStage);
 
+      const hydratedContext = hydrateRecommendationContext(
+        conversation.agentContext,
+        conversation.messages,
+      );
+      const rawMessage = input.message?.trim() ?? "";
+
+      const planningStage = startStage(trace, "planning", {
+        hasManagementOrchestrator: Boolean(managementOrchestrator),
+      });
+      const orchestrationResult = await managementOrchestrator?.run({
+        intent,
+        sessionId,
+        rawMessage,
+        context: hydratedContext
+          ? { agentContext: hydratedContext }
+          : undefined,
+      });
+      setStageMetadata(trace, planningStage, {
+        provider: orchestrationResult?.provider,
+        evidenceCount: orchestrationResult?.evidence.length ?? 0,
+      });
+      endStage(trace, planningStage);
+
       const toolSelectionStage = startStage(trace, "tool_selection", {
         candidateTools: Object.keys(toolRegistry),
       });
@@ -280,16 +310,18 @@ export function createAgentRuntime(
         sessionId,
         toolRegistryWithTrace,
         {
-          context: hydrateRecommendationContext(
-            conversation.agentContext,
-            conversation.messages,
-          ),
+          context: hydratedContext,
           commerce,
-          rawMessage: input.message?.trim() ?? "",
+          rawMessage,
         },
       );
+      if (orchestrationResult?.evidence.length) {
+        actionResult.evidence = [
+          ...(actionResult.evidence ?? []),
+          ...orchestrationResult.evidence,
+        ];
+      }
       endStage(trace, toolExecutionStage);
-      const rawMessage = input.message?.trim() ?? "";
 
       if (rawMessage) {
         await commerce
