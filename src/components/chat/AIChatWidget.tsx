@@ -9,7 +9,6 @@ import type {
   AgentPayload,
   ConversationMessage,
   MessageAttachment,
-  ProductCard,
 } from "@/core/types/agent";
 import { getSessionId } from "@/infrastructues/session";
 import { useCart } from "@/infrastructues/useCart";
