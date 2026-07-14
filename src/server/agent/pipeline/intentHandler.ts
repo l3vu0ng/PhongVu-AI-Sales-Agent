@@ -2,7 +2,12 @@ import type { Intent, ActionResult } from "./types";
 import type { AgentToolRegistry } from "../toolRegistry";
 import { executeTool } from "../guardedToolExecutor";
 import type { RankedProduct } from "@/server/recommendation/reranker";
-import type { AgentSalesContext, Evidence, Product, Promotion } from "@/core/types";
+import type {
+  AgentSalesContext,
+  Evidence,
+  Product,
+  Promotion,
+} from "@/core/types";
 import type { FindProductFromImageResult } from "../image-search/types";
 import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 import {

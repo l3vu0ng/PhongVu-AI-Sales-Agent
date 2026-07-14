@@ -76,16 +76,15 @@ function buildProductActionsPayload(
       productId: item.product.id,
       label: item.product.name,
     })),
-    actions:
-      productAction?.actions ?? [
-        "open_all_products",
-        "open_product_detail",
-        "compare_products",
-        "check_stock",
-        "check_price",
-        "check_promotions",
-        "add_to_cart",
-      ],
+    actions: productAction?.actions ?? [
+      "open_all_products",
+      "open_product_detail",
+      "compare_products",
+      "check_stock",
+      "check_price",
+      "check_promotions",
+      "add_to_cart",
+    ],
   };
 }
 

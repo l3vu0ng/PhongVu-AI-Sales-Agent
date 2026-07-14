@@ -32,12 +32,10 @@ function refersToCurrentProduct(message: string): boolean {
 
 function wantsAgentToHandleCheckoutData(message: string): boolean {
   const normalized = normalizeSearchText(message);
-  const asksToFillOrSubmit = /\b(fill|enter|submit|place order|checkout|pay)\b/.test(
-    normalized,
-  );
-  const mentionsPrivateCheckoutData = /\b(shipping|address|payment|card|phone|name|checkout)\b/.test(
-    normalized,
-  );
+  const asksToFillOrSubmit =
+    /\b(fill|enter|submit|place order|checkout|pay)\b/.test(normalized);
+  const mentionsPrivateCheckoutData =
+    /\b(shipping|address|payment|card|phone|name|checkout)\b/.test(normalized);
   return asksToFillOrSubmit && mentionsPrivateCheckoutData;
 }
 
@@ -77,9 +75,7 @@ function wantsOpenAllProducts(message: string): boolean {
 
 function wantsStockCheck(message: string): boolean {
   const normalized = normalizeSearchText(message);
-  return /\b(stock|ton kho|con hang|available|availability)\b/.test(
-    normalized,
-  );
+  return /\b(stock|ton kho|con hang|available|availability)\b/.test(normalized);
 }
 
 function wantsPriceCheck(message: string): boolean {
@@ -106,17 +102,23 @@ function extractRecommendationSelectedIndex(
   }
 
   if (
-    /\b(?:san pham|sp|mau|option|lua chon|product)\s*(?:thu\s*)?(hai|second|two|2)\b/.test(normalized)
+    /\b(?:san pham|sp|mau|option|lua chon|product)\s*(?:thu\s*)?(hai|second|two|2)\b/.test(
+      normalized,
+    )
   ) {
     return 1;
   }
   if (
-    /\b(?:san pham|sp|mau|option|lua chon|product)\s*(?:thu\s*)?(ba|third|three|3)\b/.test(normalized)
+    /\b(?:san pham|sp|mau|option|lua chon|product)\s*(?:thu\s*)?(ba|third|three|3)\b/.test(
+      normalized,
+    )
   ) {
     return 2;
   }
   if (
-    /\b(?:san pham|sp|mau|option|lua chon|product)\s*(?:thu\s*)?(nhat|dau|first|one|1)\b/.test(normalized)
+    /\b(?:san pham|sp|mau|option|lua chon|product)\s*(?:thu\s*)?(nhat|dau|first|one|1)\b/.test(
+      normalized,
+    )
   ) {
     return 0;
   }
@@ -124,7 +126,10 @@ function extractRecommendationSelectedIndex(
   return undefined;
 }
 
-export function routeIntent(message: string, currentProductId?: string): Intent {
+export function routeIntent(
+  message: string,
+  currentProductId?: string,
+): Intent {
   const trimmed = message.trim();
 
   if (!trimmed) {
@@ -184,7 +189,10 @@ export function routeIntent(message: string, currentProductId?: string): Intent 
     };
   }
 
-  if (/\b(open|mo|mở|xem)\b/i.test(normalizeSearchText(trimmed)) && selectedIndex !== undefined) {
+  if (
+    /\b(open|mo|mở|xem)\b/i.test(normalizeSearchText(trimmed)) &&
+    selectedIndex !== undefined
+  ) {
     return {
       type: "product_action",
       query: trimmed,

@@ -74,10 +74,7 @@ export interface ComparisonProduct {
 }
 
 export type AgentActionType =
-  | "add_to_cart"
-  | "remove_from_cart"
-  | "compare"
-  | "open_product";
+  "add_to_cart" | "remove_from_cart" | "compare" | "open_product";
 export interface AgentAction {
   type: AgentActionType;
   productId?: string;
