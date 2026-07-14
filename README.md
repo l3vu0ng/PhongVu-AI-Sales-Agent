@@ -90,6 +90,84 @@ pnpm run eval:agent   # Chạy bộ đánh giá (evaluations) cho Agent
 
 ---
 
+## 4. Vai trò của TinyFish & Luồng Hoạt Động Hệ Thống (TinyFish & System Workflow)
+
+### TinyFish là gì và thực sự làm gì trong dự án?
+
+`TinyFish` là một tác nhân duyệt web/thu thập dữ liệu (web automation/crawling agent) được tích hợp vào Phong Vu AI Sales Agent qua SDK `@tiny-fish/sdk`.
+Khi khách hàng gửi một tin nhắn chứa liên kết (URL) kèm theo yêu cầu kiểm tra/phân tích (ví dụ: _scan, crawl, check, analyze..._), `TinyFish` sẽ trực tiếp truy cập vào đường dẫn đó, tải nội dung trang web, phân tích cấu trúc DOM và trích xuất các thông tin quan trọng như:
+
+- **Tóm tắt nội dung trang (summary)**
+- **Tiêu đề trang (title)**
+- **Thông tin sản phẩm (products)**: Tên sản phẩm, giá bán...
+
+Kết quả trích xuất được chuyển đổi thành cấu trúc `Evidence` (bằng chứng tin cậy) và đưa vào ngữ cảnh (context) của LLM (OpenAI) để trả lời chính xác câu hỏi của người dùng dựa trên dữ liệu thực tế từ liên kết đó.
+
+### Sơ đồ Luồng Hoạt Động (System Workflow Diagram)
+
+Dưới đây là luồng xử lý chi tiết từ khi User gửi tin nhắn đến khi hệ thống trả về kết quả:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Khách hàng (User)
+    participant UI as Giao diện Chat (UI)
+    participant RT as Agent Runtime
+    participant MO as Management Orchestrator
+    participant TF as TinyFish Orchestrator (TinyFish SDK)
+    participant API as TinyFish API (Web Crawler Agent)
+    participant LLM as OpenAI (LLM Provider)
+
+    User->>UI: Gửi tin nhắn chứa URL + từ khóa (VD: "Phân tích link này: https://phongvu.vn/...")
+    UI->>RT: chat(input)
+    Note over RT: Phân loại Intent (Intent Classification)<br/>& Hydrate Context
+    RT->>MO: run({ intent, rawMessage, context })
+    Note over MO: Kiểm tra điều kiện:<br/>Có URL + trigger word?
+    alt Có URL & trigger word hợp lệ (analyze, browse, check, crawl, extract, inspect, read, scrape, visit)
+        MO->>TF: orchestrate(goal, context)
+        TF->>API: Stream agent execution (url, goal)
+        Note over API: Truy cập trang web, cào dữ liệu,<br/>trích xuất sản phẩm & tóm tắt...
+        API-->>TF: Trả về progress event & kết quả COMPLETE
+        TF-->>MO: Trả về kết quả trích xuất (rawResult)
+        Note over MO: Chuyển đổi kết quả thành Evidence (source: "tinyfish")
+        MO-->>RT: Trả về OrchestrationRunResult (chứa Evidence)
+    else Không thỏa mãn điều kiện hoặc không có API key
+        MO-->>RT: Trả về undefined
+    end
+    Note over RT: Chạy handleIntent & gộp Evidence từ TinyFish (nếu có)
+    RT->>LLM: generateResponse(intent, actionResult, ...)
+    Note over LLM: LLM tổng hợp thông tin từ Evidence<br/>để viết câu trả lời chuẩn xác
+    LLM-->>RT: Câu trả lời hoàn chỉnh (message, payloads)
+    Note over RT: Lưu tin nhắn của User & Assistant vào DB (Supabase)
+    RT-->>UI: Trả về AgentChatResponse
+    UI-->>User: Hiển thị câu trả lời & các thẻ sản phẩm gợi ý
+```
+
+### Chi tiết các bước xử lý dữ liệu:
+
+1. **Phát hiện yêu cầu (Trigger detection):**
+   Trong [management.ts](file:///c:/Users/ADMIN/Documents/MyProject/PhongVu-AI-Sales-Agent/src/server/agent/orchestrators/management.ts), hàm `shouldUseUrlAutomation` sử dụng regex để nhận diện xem tin nhắn có chứa URL và có chứa các từ khóa hành động trong bộ `TINYFISH_TRIGGER_PATTERN` (ví dụ: _analyze, crawl, extract, read..._) hay không.
+2. **Kích hoạt TinyFish Orchestrator:**
+   Nếu đủ điều kiện và cấu hình `TINYFISH_API_KEY` được thiết lập, `createTinyFishOrchestrator` trong [tinyfish.ts](file:///c:/Users/ADMIN/Documents/MyProject/PhongVu-AI-Sales-Agent/src/server/agent/orchestrators/tinyfish.ts) sẽ được gọi.
+3. **Thực thi Automation:**
+   TinyFish SDK gửi yêu cầu stream tới TinyFish API (`client.agent.stream({ url, goal })`). Hệ thống lắng nghe các sự kiện `PROGRESS` và lưu lại kết quả `COMPLETE` cuối cùng (chứa danh sách sản phẩm, tiêu đề hoặc tóm tắt).
+4. **Tích hợp làm dữ liệu cơ sở (Grounding Evidence):**
+   Kết quả trích xuất được đóng gói thành một đối tượng `Evidence` có dạng:
+   ```typescript
+   {
+     source: "tinyfish",
+     sourceUrl: url,
+     dataVersion: "tinyfish-url-automation",
+     lastUpdated: new Date(),
+     confidence: 0.7,
+     content: "Extract products: Tên Sản Phẩm - Giá Tiền",
+   }
+   ```
+5. **Sinh câu trả lời (Response Generation):**
+   `Agent Runtime` trong [runtime.ts](file:///c:/Users/ADMIN/Documents/MyProject/PhongVu-AI-Sales-Agent/src/server/agent/runtime.ts) truyền danh sách `Evidence` này vào hàm sinh phản hồi (`generateResponse`). LLM sẽ đọc phần `Evidence` này để đưa ra câu trả lời tự nhiên và có dẫn chứng đáng tin cậy cho khách hàng.
+
+---
+
 ## Tác giả
 
 - Thai Tran Le
