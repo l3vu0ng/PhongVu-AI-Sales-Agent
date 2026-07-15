@@ -1,3 +1,4 @@
+import { SessionStateService } from "@/server/agent/state/SessionState";
 import { describe, it, expect, vi } from "vitest";
 import { handleIntent } from "@/server/agent/pipeline/intentHandler";
 import { routeIntent } from "@/server/agent/pipeline/intentRouter";
@@ -104,7 +105,7 @@ describe("Multi-turn context retention — diagnostic", () => {
     console.log("[Turn 1] Intent:", JSON.stringify(intent1, null, 2));
 
     const result1 = await handleIntent(intent1, sessionId, registry, {
-      context: storedContext, // empty at start
+      sessionState: new SessionStateService("1", commerce as any, storedContext),  // empty at start
       commerce,
       rawMessage: msg1,
     });
@@ -140,7 +141,7 @@ describe("Multi-turn context retention — diagnostic", () => {
     );
 
     const result2 = await handleIntent(intent2, sessionId, registry, {
-      context: storedContext, // should contain category=Laptop, useCase=gaming from turn 1
+      sessionState: new SessionStateService("1", commerce as any, storedContext),  // should contain category=Laptop, useCase=gaming from turn 1
       commerce,
       rawMessage: msg2,
     });
@@ -173,7 +174,7 @@ describe("Multi-turn context retention — diagnostic", () => {
     );
 
     const result3 = await handleIntent(intent3, sessionId, registry, {
-      context: storedContext,
+      sessionState: new SessionStateService("1", commerce as any, storedContext), 
       commerce,
       rawMessage: msg3,
     });

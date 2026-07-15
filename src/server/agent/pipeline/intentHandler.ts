@@ -96,7 +96,7 @@ export async function handleIntent(
   sessionId: string,
   registry: AgentToolRegistry,
   options?: {
-    context?: AgentSalesContext;
+    sessionState?: import("../state/SessionState").SessionStateService;
     commerce?: Pick<CommerceAdapter, "updateConversationContext">;
     rawMessage?: string;
   },
@@ -121,7 +121,7 @@ export async function handleIntent(
     if (!productId && intent.selectedIndex !== undefined) {
       const rankedProducts = await loadLastRecommendationDetails(
         registry,
-        options?.context?.lastRecommendation?.productIds ?? [],
+        options?.sessionState?.getContext().lastRecommendation?.productIds ?? [],
         intent.selectedIndex,
       );
       productSnapshot = rankedProducts[0]?.product;
@@ -166,7 +166,7 @@ export async function handleIntent(
   if (intent.type === "recommendation_followup") {
     const rankedProducts = await loadLastRecommendationDetails(
       registry,
-      options?.context?.lastRecommendation?.productIds ?? [],
+      options?.sessionState?.getContext().lastRecommendation?.productIds ?? [],
       intent.selectedIndex,
     );
 
@@ -190,7 +190,7 @@ export async function handleIntent(
   if (intent.type === "product_action") {
     const rankedProducts = await loadLastRecommendationDetails(
       registry,
-      options?.context?.lastRecommendation?.productIds ?? [],
+      options?.sessionState?.getContext().lastRecommendation?.productIds ?? [],
       intent.selectedIndex,
     );
 
@@ -316,28 +316,26 @@ export async function handleIntent(
         criteria.preferredBrands = [visualResult.mergedSignals.brand];
       }
 
-      const mergedPreferences = mergeSessionPreferences(
-        options?.context?.preferences,
-        criteria,
-      );
+      if (options?.sessionState) {
+        options.sessionState.mergePreferences(criteria);
+      }
+      const mergedPreferences = options?.sessionState?.getContext().preferences ?? criteria;
 
       if (needsBudgetAndUseCase(mergedPreferences, true)) {
-        await options?.commerce
-          ?.updateConversationContext(sessionId, {
-            preferences: { ...mergedPreferences, language: "en" },
-            pending: {
-              kind: "collect_budget_use_case",
-              askedAt: new Date().toISOString(),
-              missingFields: [
-                ...(mergedPreferences.budgetMax
-                  ? []
-                  : (["budgetMax"] as const)),
-                ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
-              ],
-              sourceIntent: "product_discovery",
-            },
-          })
-          .catch(() => undefined);
+        if (options?.sessionState) {
+          options.sessionState.setPendingAction({
+            kind: "collect_budget_use_case",
+            askedAt: new Date().toISOString(),
+            missingFields: [
+              ...(mergedPreferences.budgetMax
+                ? []
+                : (["budgetMax"] as const)),
+              ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
+            ],
+            sourceIntent: "product_discovery",
+          });
+          await options.sessionState.persist();
+        }
 
         return {
           clarification: {
@@ -378,24 +376,21 @@ export async function handleIntent(
       }
 
       if (!rankedProducts.length) {
-        const failureCount = nextFailureCount(options?.context);
-        await options?.commerce
-          ?.updateConversationContext(sessionId, {
-            preferences: { ...mergedPreferences, language: "en" },
-            pending: {
-              kind: "collect_budget_use_case",
-              askedAt: new Date().toISOString(),
-              missingFields: [
-                ...(mergedPreferences.budgetMax
-                  ? []
-                  : (["budgetMax"] as const)),
-                ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
-              ],
-              sourceIntent: "product_discovery",
-            },
-            failureCount,
-          })
-          .catch(() => undefined);
+        if (options?.sessionState) {
+          options.sessionState.recordFailure();
+          options.sessionState.setPendingAction({
+            kind: "collect_budget_use_case",
+            askedAt: new Date().toISOString(),
+            missingFields: [
+              ...(mergedPreferences.budgetMax
+                ? []
+                : (["budgetMax"] as const)),
+              ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
+            ],
+            sourceIntent: "product_discovery",
+          });
+          await options.sessionState.persist();
+        }
 
         return {
           clarification: {
@@ -420,16 +415,12 @@ export async function handleIntent(
         ).slice(0, 3),
       ];
 
-      await options?.commerce
-        ?.updateConversationContext(sessionId, {
-          preferences: { ...mergedPreferences, language: "en" },
-          pending: undefined,
-          failureCount: 0,
-          lastRecommendation: {
-            productIds: selectedProducts.map((product) => product.id),
-          },
-        })
-        .catch(() => undefined);
+      if (options?.sessionState) {
+        options.sessionState.clearPendingAction();
+        options.sessionState.clearFailures();
+        options.sessionState.setRecommendation(selectedProducts.map((product) => product.id));
+        await options.sessionState.persist();
+      }
 
       return {
         products: selectedProducts,
@@ -440,29 +431,24 @@ export async function handleIntent(
     }
 
     if (visualResult.outcome === "handoff") {
-      const preferences = mergeSessionPreferences(
-        options?.context?.preferences,
-        {
+      if (options?.sessionState) {
+        options.sessionState.mergePreferences({
           category: intent.category,
           preferredBrands: intent.preferredBrands,
           rejectedBrands: intent.rejectedBrands,
           useCase: intent.useCase,
           budgetMax: intent.priceMax,
           needsBudgetAndUseCase: false,
-        },
-      );
-      await options?.commerce
-        ?.updateConversationContext(sessionId, {
-          preferences: { ...preferences, language: "en" },
-          pending: {
-            kind: "clarify_product_match",
-            askedAt: new Date().toISOString(),
-            missingFields: ["preferredBrands", "budgetMax"],
-            sourceIntent: "visual_product_discovery",
-          },
-          failureCount: nextFailureCount(options?.context),
-        })
-        .catch(() => undefined);
+        });
+        options.sessionState.setPendingAction({
+          kind: "clarify_product_match",
+          askedAt: new Date().toISOString(),
+          missingFields: ["preferredBrands", "budgetMax"],
+          sourceIntent: "visual_product_discovery",
+        });
+        options.sessionState.recordFailure();
+        await options.sessionState.persist();
+      }
       return {
         clarification: {
           question:
@@ -489,12 +475,11 @@ export async function handleIntent(
   const isComparison = intent.type === "comparison";
   const contextualUseCase = inferContextualUseCase({
     intent,
-    context: options?.context,
+    context: options?.sessionState?.getContext(),
     rawMessage: options?.rawMessage,
   });
-  const mergedPreferences = mergeSessionPreferences(
-    options?.context?.preferences,
-    {
+  if (options?.sessionState) {
+    options.sessionState.mergePreferences({
       category:
         intent.type === "product_discovery" || intent.type === "comparison"
           ? intent.category
@@ -516,31 +501,51 @@ export async function handleIntent(
           ? intent.priceMax
           : undefined,
       needsBudgetAndUseCase: false,
-    },
-  );
+    });
+  }
+  const mergedPreferences = options?.sessionState?.getContext().preferences ?? {
+    category:
+      intent.type === "product_discovery" || intent.type === "comparison"
+        ? intent.category
+        : undefined,
+    preferredBrands:
+      intent.type === "product_discovery" || intent.type === "comparison"
+        ? intent.preferredBrands
+        : undefined,
+    rejectedBrands:
+      intent.type === "product_discovery" || intent.type === "comparison"
+        ? intent.rejectedBrands
+        : undefined,
+    useCase:
+      intent.type === "product_discovery" || intent.type === "comparison"
+        ? (intent.useCase ?? contextualUseCase)
+        : undefined,
+    budgetMax:
+      intent.type === "product_discovery" || intent.type === "comparison"
+        ? intent.priceMax
+        : undefined,
+  };
 
   if (
     intent.type === "product_discovery" &&
     needsBudgetAndUseCase(
       mergedPreferences,
       intent.needsBudgetAndUseCase ||
-        options?.context?.pending?.kind === "collect_budget_use_case",
+        options?.sessionState?.getContext().pending?.kind === "collect_budget_use_case",
     )
   ) {
-    await options?.commerce
-      ?.updateConversationContext(sessionId, {
-        preferences: { ...mergedPreferences, language: "en" },
-        pending: {
-          kind: "collect_budget_use_case",
-          askedAt: new Date().toISOString(),
-          missingFields: [
-            ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
-            ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
-          ],
-          sourceIntent: "product_discovery",
-        },
-      })
-      .catch(() => undefined);
+    if (options?.sessionState) {
+      options.sessionState.setPendingAction({
+        kind: "collect_budget_use_case",
+        askedAt: new Date().toISOString(),
+        missingFields: [
+          ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
+          ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
+        ],
+        sourceIntent: "product_discovery",
+      });
+      await options.sessionState.persist();
+    }
 
     return {
       clarification: {
@@ -584,22 +589,19 @@ export async function handleIntent(
   }
 
   if (!rankedProducts.length) {
-    const failureCount = nextFailureCount(options?.context);
-    await options?.commerce
-      ?.updateConversationContext(sessionId, {
-        preferences: { ...mergedPreferences, language: "en" },
-        pending: {
-          kind: "collect_budget_use_case",
-          askedAt: new Date().toISOString(),
-          missingFields: [
-            ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
-            ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
-          ],
-          sourceIntent: "product_discovery",
-        },
-        failureCount,
-      })
-      .catch(() => undefined);
+    if (options?.sessionState) {
+      options.sessionState.recordFailure();
+      options.sessionState.setPendingAction({
+        kind: "collect_budget_use_case",
+        askedAt: new Date().toISOString(),
+        missingFields: [
+          ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
+          ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
+        ],
+        sourceIntent: "product_discovery",
+      });
+      await options.sessionState.persist();
+    }
     await executeTool(registry, "record_event", {
       sessionId,
       eventType: "handoff",
@@ -630,16 +632,12 @@ export async function handleIntent(
     ).slice(0, 3),
   ];
 
-  await options?.commerce
-    ?.updateConversationContext(sessionId, {
-      preferences: { ...mergedPreferences, language: "en" },
-      pending: undefined,
-      failureCount: 0,
-      lastRecommendation: {
-        productIds: selectedProducts.map((product) => product.id),
-      },
-    })
-    .catch(() => undefined);
+  if (options?.sessionState) {
+    options.sessionState.clearPendingAction();
+    options.sessionState.clearFailures();
+    options.sessionState.setRecommendation(selectedProducts.map((product) => product.id));
+    await options.sessionState.persist();
+  }
 
   await executeTool(registry, "record_event", {
     sessionId,

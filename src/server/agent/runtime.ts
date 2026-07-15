@@ -17,10 +17,7 @@ import type { ChatInput } from "./chatInput";
 import { routeChatIntent } from "./pipeline/intentRouter";
 import { handleIntent } from "./pipeline/intentHandler";
 import { generateResponse } from "./pipeline/responseGenerator";
-import {
-  extractCustomerCriteria,
-  mergeSessionPreferences,
-} from "./pipeline/customerCriteria";
+import { SessionStateService } from "./state/SessionState";
 import type { AgentTool, AgentToolRegistry, ToolName } from "./toolRegistry";
 import { createConfiguredManagementOrchestrator } from "./orchestrators/management";
 import type { ManagementOrchestrator } from "./orchestrators/types";
@@ -158,69 +155,7 @@ function wrapRegistryForTrace(
   return wrapped;
 }
 
-function extractProductIdsFromPayloads(payloads: AgentPayload[] | undefined) {
-  const productCards = payloads?.find(
-    (payload) => payload.type === "product_cards",
-  );
-  if (!productCards || productCards.type !== "product_cards") {
-    return [];
-  }
 
-  return productCards.products
-    .map((card) => card.product.id)
-    .filter((id): id is string => Boolean(id));
-}
-
-function hydrateRecommendationContext(
-  context: AgentSalesContext | undefined,
-  messages: ConversationMessage[],
-): AgentSalesContext | undefined {
-  let hydratedContext = context;
-
-  if (!hydratedContext?.lastRecommendation?.productIds.length) {
-    for (const message of [...messages].reverse()) {
-      if (message.role !== "assistant") continue;
-
-      const productIds = [
-        ...extractProductIdsFromPayloads(message.payloads),
-        ...extractProductIdsFromPayloads(
-          message.payload ? [message.payload] : undefined,
-        ),
-      ];
-
-      if (productIds.length) {
-        hydratedContext = {
-          ...hydratedContext,
-          lastRecommendation: {
-            productIds: Array.from(new Set(productIds)),
-          },
-        };
-        break;
-      }
-    }
-  }
-
-  let recoveredPreferences = hydratedContext?.preferences;
-  for (const message of messages.slice(-6)) {
-    if (message.role !== "user" || !message.content.trim()) continue;
-    recoveredPreferences = mergeSessionPreferences(
-      recoveredPreferences,
-      extractCustomerCriteria(message.content),
-    );
-  }
-
-  if (recoveredPreferences) {
-    hydratedContext = {
-      ...hydratedContext,
-      preferences: {
-        ...recoveredPreferences,
-        language: hydratedContext?.preferences?.language,
-      },
-    };
-  }
-
-  return hydratedContext;
-}
 
 export function createAgentRuntime(
   params: {
@@ -276,10 +211,13 @@ export function createAgentRuntime(
 
       endStage(trace, inputStage);
 
-      const hydratedContext = hydrateRecommendationContext(
-        conversation.agentContext,
+      const sessionState = SessionStateService.hydrate(
+        sessionId,
+        commerce,
         conversation.messages,
+        conversation.agentContext,
       );
+      const hydratedContext = sessionState.getContext();
       const rawMessage = input.message?.trim() ?? "";
 
       const planningStage = startStage(trace, "planning", {
@@ -310,7 +248,7 @@ export function createAgentRuntime(
         sessionId,
         toolRegistryWithTrace,
         {
-          context: hydratedContext,
+        sessionState,
           commerce,
           rawMessage,
         },

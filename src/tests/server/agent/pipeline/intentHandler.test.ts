@@ -1,3 +1,4 @@
+import { SessionStateService } from "@/server/agent/state/SessionState";
 import { describe, expect, it, vi } from "vitest";
 import { handleIntent } from "@/server/agent/pipeline/intentHandler";
 import { generateResponse } from "@/server/agent/pipeline/responseGenerator";
@@ -94,9 +95,9 @@ describe("intentHandler & responseGenerator visual fallback pipeline", () => {
     const result = await handleIntent(intent, "session-123", registry, {
       commerce,
       rawMessage: "laptop hoc AI duoi 25 trieu",
-      context: {
+      sessionState: new SessionStateService("session-123", commerce as any, {
         preferences: { language: "en" },
-      },
+      }),
     });
 
     // It should have called recommend_products using the category and query criteria

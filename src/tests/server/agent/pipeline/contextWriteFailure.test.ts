@@ -1,3 +1,4 @@
+import { SessionStateService } from "@/server/agent/state/SessionState";
 import { describe, it, expect, vi } from "vitest";
 import { handleIntent } from "@/server/agent/pipeline/intentHandler";
 import { routeIntent } from "@/server/agent/pipeline/intentRouter";
@@ -72,7 +73,7 @@ describe("Multi-turn context — write failure simulation", () => {
     const msg1 = "toi muon mua laptop muc dich la choi game";
     const intent1 = routeIntent(msg1);
     const result1 = await handleIntent(intent1, sessionId, registry, {
-      context: {}, // empty — simulates first ever turn
+      sessionState: new SessionStateService("1", commerce as any, {}),  // empty — simulates first ever turn
       commerce,
       rawMessage: msg1,
     });
@@ -88,7 +89,7 @@ describe("Multi-turn context — write failure simulation", () => {
     const msg2 = "30 triệu";
     const intent2 = routeIntent(msg2);
     const result2 = await handleIntent(intent2, sessionId, registry, {
-      context: {}, // empty because write failed — THIS is the bug in production
+      sessionState: new SessionStateService("1", commerce as any, {}),  // empty because write failed — THIS is the bug in production
       commerce,
       rawMessage: msg2,
     });
@@ -143,7 +144,7 @@ describe("Multi-turn context — write failure simulation", () => {
     const msg1 = "toi muon mua laptop muc dich la choi game";
     const intent1 = routeIntent(msg1);
     await handleIntent(intent1, sessionId, registry, {
-      context: storedContext,
+      sessionState: new SessionStateService("1", commerce as any, storedContext), 
       commerce,
       rawMessage: msg1,
     });
@@ -152,7 +153,7 @@ describe("Multi-turn context — write failure simulation", () => {
     const msg2 = "30 triệu";
     const intent2 = routeIntent(msg2);
     const result2 = await handleIntent(intent2, sessionId, registry, {
-      context: storedContext,
+      sessionState: new SessionStateService("1", commerce as any, storedContext), 
       commerce,
       rawMessage: msg2,
     });
