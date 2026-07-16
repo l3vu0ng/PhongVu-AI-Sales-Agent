@@ -301,7 +301,7 @@ describe("supabase adapter", () => {
     expect(chainable.update).toHaveBeenCalled();
   });
 
-  it.skip("updateConversationContext merges preferences without dropping nested fields", async () => {
+  it("updateConversationContext merges preferences without dropping nested fields", async () => {
     const adapter = await getAdapter();
     chainable.maybeSingle.mockResolvedValueOnce({
       data: {
@@ -310,7 +310,14 @@ describe("supabase adapter", () => {
         messages: [],
         agent_context: {
           preferences: { category: "Laptop", budgetMax: 20000000 },
+          pending: {
+            kind: "collect_budget_use_case",
+            askedAt: "2026-07-08T00:00:00.000Z",
+            missingFields: ["budgetMax"],
+            sourceIntent: "product_discovery",
+          },
           failureCount: 1,
+          lastRecommendation: { productIds: ["p1", "p2"] },
         },
       },
       error: null,
@@ -326,13 +333,9 @@ describe("supabase adapter", () => {
             budgetMax: 20000000,
             useCase: "coding",
           },
-          pending: {
-            kind: "collect_budget_use_case",
-            askedAt: "2026-07-08T00:00:00.000Z",
-            missingFields: [],
-            sourceIntent: "product_discovery",
-          },
+          pending: undefined,
           failureCount: 0,
+          lastRecommendation: { productIds: ["p1", "p2"] },
         },
       },
       error: null,
@@ -340,30 +343,34 @@ describe("supabase adapter", () => {
 
     const conversation = await adapter.updateConversationContext("s1", {
       preferences: { useCase: "coding" },
-      pending: {
-        kind: "collect_budget_use_case",
-        askedAt: "2026-07-08T00:00:00.000Z",
-        missingFields: [],
-        sourceIntent: "product_discovery",
-      },
+      pending: undefined,
       failureCount: 0,
     });
 
     expect(chainable.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        agent_context: expect.objectContaining({
-          preferences: expect.objectContaining({
+        agent_context: {
+          preferences: {
             category: "Laptop",
             budgetMax: 20000000,
             useCase: "coding",
-          }),
-        }),
+          },
+          pending: undefined,
+          failureCount: 0,
+          lastRecommendation: { productIds: ["p1", "p2"] },
+        },
+        updated_at: expect.any(String),
       }),
     );
     expect(conversation.agentContext?.preferences).toMatchObject({
       category: "Laptop",
       budgetMax: 20000000,
       useCase: "coding",
+    });
+    expect(conversation.agentContext?.pending).toBeUndefined();
+    expect(conversation.agentContext?.failureCount).toBe(0);
+    expect(conversation.agentContext?.lastRecommendation).toEqual({
+      productIds: ["p1", "p2"],
     });
   });
 

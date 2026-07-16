@@ -12,14 +12,12 @@ import type { FindProductFromImageResult } from "../image-search/types";
 import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 import {
   buildRecommendationQuery,
-  mergeSessionPreferences,
   needsBudgetAndUseCase,
   extractCustomerCriteria,
 } from "./customerCriteria";
 import {
   buildBudgetUseCaseQuestion,
   buildNoMatchQuestion,
-  nextFailureCount,
 } from "./salesOrchestrator";
 
 function productEvidence(product: Product): Evidence {
@@ -121,7 +119,8 @@ export async function handleIntent(
     if (!productId && intent.selectedIndex !== undefined) {
       const rankedProducts = await loadLastRecommendationDetails(
         registry,
-        options?.sessionState?.getContext().lastRecommendation?.productIds ?? [],
+        options?.sessionState?.getContext().lastRecommendation?.productIds ??
+          [],
         intent.selectedIndex,
       );
       productSnapshot = rankedProducts[0]?.product;
@@ -149,10 +148,40 @@ export async function handleIntent(
       }
     }
 
+    if (!productSnapshot) {
+      throw new Error(`Product not found: ${productId}`);
+    }
+
+    const actionId = crypto.randomUUID();
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+
+    if (options?.sessionState) {
+      options.sessionState.setPendingAction({
+        kind: "confirm_cart_action",
+        actionId,
+        action: {
+          type: intent.action,
+          actionId,
+          productId,
+          productSnapshot,
+          quantity: intent.quantity,
+        },
+        expectedPrice:
+          productSnapshot.priceSale ?? productSnapshot.priceOriginal,
+        expectedStockStatus: productSnapshot.stockStatus ?? "in_stock",
+        dataVersion: productSnapshot.dataVersion ?? "v1",
+        askedAt: new Date().toISOString(),
+        expiresAt,
+        status: "pending",
+      });
+      await options.sessionState.persistRequired();
+    }
+
     return {
       pendingAction: {
         action: {
           type: intent.action,
+          actionId,
           productId,
           productSnapshot,
           quantity: intent.quantity,
@@ -319,7 +348,8 @@ export async function handleIntent(
       if (options?.sessionState) {
         options.sessionState.mergePreferences(criteria);
       }
-      const mergedPreferences = options?.sessionState?.getContext().preferences ?? criteria;
+      const mergedPreferences =
+        options?.sessionState?.getContext().preferences ?? criteria;
 
       if (needsBudgetAndUseCase(mergedPreferences, true)) {
         if (options?.sessionState) {
@@ -327,14 +357,12 @@ export async function handleIntent(
             kind: "collect_budget_use_case",
             askedAt: new Date().toISOString(),
             missingFields: [
-              ...(mergedPreferences.budgetMax
-                ? []
-                : (["budgetMax"] as const)),
+              ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
               ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
             ],
             sourceIntent: "product_discovery",
           });
-          await options.sessionState.persist();
+          await options.sessionState.persistBestEffort();
         }
 
         return {
@@ -382,14 +410,12 @@ export async function handleIntent(
             kind: "collect_budget_use_case",
             askedAt: new Date().toISOString(),
             missingFields: [
-              ...(mergedPreferences.budgetMax
-                ? []
-                : (["budgetMax"] as const)),
+              ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
               ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
             ],
             sourceIntent: "product_discovery",
           });
-          await options.sessionState.persist();
+          await options.sessionState.persistBestEffort();
         }
 
         return {
@@ -418,8 +444,10 @@ export async function handleIntent(
       if (options?.sessionState) {
         options.sessionState.clearPendingAction();
         options.sessionState.clearFailures();
-        options.sessionState.setRecommendation(selectedProducts.map((product) => product.id));
-        await options.sessionState.persist();
+        options.sessionState.setRecommendation(
+          selectedProducts.map((product) => product.id),
+        );
+        await options.sessionState.persistBestEffort();
       }
 
       return {
@@ -447,7 +475,7 @@ export async function handleIntent(
           sourceIntent: "visual_product_discovery",
         });
         options.sessionState.recordFailure();
-        await options.sessionState.persist();
+        await options.sessionState.persistBestEffort();
       }
       return {
         clarification: {
@@ -531,7 +559,8 @@ export async function handleIntent(
     needsBudgetAndUseCase(
       mergedPreferences,
       intent.needsBudgetAndUseCase ||
-        options?.sessionState?.getContext().pending?.kind === "collect_budget_use_case",
+        options?.sessionState?.getContext().pending?.kind ===
+          "collect_budget_use_case",
     )
   ) {
     if (options?.sessionState) {
@@ -544,7 +573,7 @@ export async function handleIntent(
         ],
         sourceIntent: "product_discovery",
       });
-      await options.sessionState.persist();
+      await options.sessionState.persistBestEffort();
     }
 
     return {
@@ -600,7 +629,7 @@ export async function handleIntent(
         ],
         sourceIntent: "product_discovery",
       });
-      await options.sessionState.persist();
+      await options.sessionState.persistBestEffort();
     }
     await executeTool(registry, "record_event", {
       sessionId,
@@ -635,8 +664,10 @@ export async function handleIntent(
   if (options?.sessionState) {
     options.sessionState.clearPendingAction();
     options.sessionState.clearFailures();
-    options.sessionState.setRecommendation(selectedProducts.map((product) => product.id));
-    await options.sessionState.persist();
+    options.sessionState.setRecommendation(
+      selectedProducts.map((product) => product.id),
+    );
+    await options.sessionState.persistBestEffort();
   }
 
   await executeTool(registry, "record_event", {

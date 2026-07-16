@@ -5,6 +5,7 @@ import { generateResponse } from "@/server/agent/pipeline/responseGenerator";
 import type { Intent, ActionResult } from "@/server/agent/pipeline/types";
 import type { Product } from "@/core/types";
 import type { AgentToolRegistry } from "@/server/agent/toolRegistry";
+import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 
 const mockProduct: Product = {
   id: "product-123",
@@ -95,9 +96,16 @@ describe("intentHandler & responseGenerator visual fallback pipeline", () => {
     const result = await handleIntent(intent, "session-123", registry, {
       commerce,
       rawMessage: "laptop hoc AI duoi 25 trieu",
-      sessionState: new SessionStateService("session-123", commerce as any, {
-        preferences: { language: "en" },
-      }),
+      sessionState: new SessionStateService(
+        "session-123",
+        commerce as unknown as Pick<
+          CommerceAdapter,
+          "updateConversationContext"
+        >,
+        {
+          preferences: { language: "en" },
+        },
+      ),
     });
 
     // It should have called recommend_products using the category and query criteria

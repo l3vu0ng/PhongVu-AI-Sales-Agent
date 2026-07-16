@@ -1,7 +1,5 @@
 import type {
   AgentPayload,
-  AgentSalesContext,
-  ConversationMessage,
   Evidence,
   LLMProviderClient,
   ReasoningTrace,
@@ -155,8 +153,6 @@ function wrapRegistryForTrace(
   return wrapped;
 }
 
-
-
 export function createAgentRuntime(
   params: {
     commerce?: Partial<CommerceAdapter>;
@@ -248,7 +244,7 @@ export function createAgentRuntime(
         sessionId,
         toolRegistryWithTrace,
         {
-        sessionState,
+          sessionState,
           commerce,
           rawMessage,
         },

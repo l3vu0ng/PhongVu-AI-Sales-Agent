@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { SessionStateService } from "@/server/agent/state/SessionState";
 import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
-import type { ConversationMessage } from "@/core/types";
+import type { ConversationMessage, Product } from "@/core/types";
 
 describe("SessionStateService", () => {
   const mockCommerce = {
@@ -42,8 +42,8 @@ describe("SessionStateService", () => {
           {
             type: "product_cards",
             products: [
-              { product: { id: "p1" } as any, reasonCodes: [] },
-              { product: { id: "p2" } as any, reasonCodes: [] },
+              { product: { id: "p1" } as unknown as Product, reasonCodes: [] },
+              { product: { id: "p2" } as unknown as Product, reasonCodes: [] },
             ],
           },
         ],
@@ -59,8 +59,16 @@ describe("SessionStateService", () => {
 
   it("updates and persists context correctly", async () => {
     const service = new SessionStateService("s1", mockCommerce);
-    service.mergePreferences({ category: "Monitor", needsBudgetAndUseCase: false });
-    service.setPendingAction({ kind: "collect_budget_use_case", missingFields: ["budgetMax"], askedAt: "now", sourceIntent: "product_discovery" });
+    service.mergePreferences({
+      category: "Monitor",
+      needsBudgetAndUseCase: false,
+    });
+    service.setPendingAction({
+      kind: "collect_budget_use_case",
+      missingFields: ["budgetMax"],
+      askedAt: "now",
+      sourceIntent: "product_discovery",
+    });
     service.recordFailure();
 
     const ctx = service.getContext();
@@ -69,6 +77,31 @@ describe("SessionStateService", () => {
     expect(ctx.failureCount).toBe(1);
 
     await service.persist();
-    expect(mockCommerce.updateConversationContext).toHaveBeenCalledWith("s1", ctx);
+    expect(mockCommerce.updateConversationContext).toHaveBeenCalledWith(
+      "s1",
+      ctx,
+    );
+  });
+
+  it("prevents nested mutations on retrieved context", () => {
+    const initialContext = {
+      preferences: { category: "Laptop", preferredBrands: ["ASUS"] },
+    };
+    const service = new SessionStateService("s1", mockCommerce, initialContext);
+
+    // Attempt mutation on retrieved context
+    const context = service.getContext();
+    if (context.preferences?.preferredBrands) {
+      context.preferences.preferredBrands.push("HP");
+    }
+    expect(service.getContext().preferences?.preferredBrands).not.toContain(
+      "HP",
+    );
+
+    // Attempt mutation on initialContext reference passed to constructor
+    initialContext.preferences.preferredBrands.push("Dell");
+    expect(service.getContext().preferences?.preferredBrands).not.toContain(
+      "Dell",
+    );
   });
 });

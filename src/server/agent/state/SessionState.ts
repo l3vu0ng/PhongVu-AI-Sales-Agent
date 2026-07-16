@@ -31,7 +31,7 @@ export class SessionStateService {
     private commerce: Pick<CommerceAdapter, "updateConversationContext">,
     initialContext?: AgentSalesContext,
   ) {
-    this.context = initialContext ? { ...initialContext } : {};
+    this.context = initialContext ? structuredClone(initialContext) : {};
   }
 
   static hydrate(
@@ -40,7 +40,7 @@ export class SessionStateService {
     messages: ConversationMessage[],
     initialContext?: AgentSalesContext,
   ): SessionStateService {
-    let hydratedContext = initialContext ? { ...initialContext } : {};
+    let hydratedContext = initialContext ? structuredClone(initialContext) : {};
 
     // 1. Anchor to recent recommendations
     if (!hydratedContext.lastRecommendation?.productIds?.length) {
@@ -90,7 +90,7 @@ export class SessionStateService {
   }
 
   getContext(): AgentSalesContext {
-    return { ...this.context };
+    return structuredClone(this.context);
   }
 
   mergePreferences(preferences: ExtractedCustomerCriteria): void {
@@ -122,14 +122,22 @@ export class SessionStateService {
     this.context.failureCount = 0;
   }
 
-  async persist(): Promise<void> {
+  async persistRequired(): Promise<void> {
+    await this.commerce.updateConversationContext(this.sessionId, this.context);
+  }
+
+  async persistBestEffort(): Promise<void> {
     try {
-      await this.commerce.updateConversationContext(
-        this.sessionId,
-        this.context,
-      );
+      await this.persistRequired();
     } catch (error) {
-      console.warn(`[SessionStateService] Failed to persist state for session ${this.sessionId}`, error);
+      console.warn(
+        `[SessionStateService] Failed to persist state for session ${this.sessionId}`,
+        error,
+      );
     }
+  }
+
+  async persist(): Promise<void> {
+    await this.persistBestEffort();
   }
 }

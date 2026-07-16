@@ -1,74 +1,152 @@
-# Tool Orchestration Architecture Implementation Plan
+# Governed Tool Orchestration: Implementation Specification
 
-## Goal Description
+## Objective
 
-The objective is to align the `PhongVu-AI-Sales-Agent` tool execution pipeline with the recommended secure orchestration architecture. The model should never execute raw shell commands, and we must implement a controlled execution environment with robust hooks (`beforeTool`, `afterTool`, `onToolError`), schema validation, and access policies.
+Create one tool-execution boundary for the sales agent. The boundary validates
+input, evaluates policy and approval requirements, runs lifecycle hooks, calls
+the tool, and returns an auditable result. It replaces direct runtime calls to
+`tool.execute()` and the debug-only `wrapRegistryForTrace` wrapper.
 
-Our agent currently uses direct `execute(input)` calls and hardcoded tracing wrappers. We will refactor this to use a strict `executeTool` pipeline that enforces validation and lifecycle hooks.
+This work is a refactor of execution governance. It does **not** replace the
+deterministic intent router with LLM planning, change checkout boundaries, or
+introduce shell execution.
 
-## User Review Required
+## Scope
 
-> [!IMPORTANT]
->
-> - Do you want to enforce `allowedRoles` strictly right now (e.g., using Supabase auth tokens), or should we mock a default role for the agent session context for now?
-> - Should we integrate **Langfuse** tracking directly inside these `beforeTool`/`afterTool` hooks (replacing the manual tracing wrapper in `runtime.ts`)?
-> - For shell scripts, the document mentions we shouldn't use them for sales agents, but if you have a specific use case (e.g., `scrape_competitor_prices`), let me know if it requires a secure `execFile` implementation or if we are keeping it as a domain service API.
+### In scope
 
-## Proposed Changes
+- Zod schemas and metadata on every registered agent tool.
+- A typed `ToolContext` containing caller/session identity and confirmation
+  state.
+- A central executor with validation, role/risk policy, approval checks and
+  hooks.
+- Migration of all pipeline callers to the executor.
+- Trace integration through hooks, with tests for the lifecycle and failures.
 
-### Tool Interfaces & Core Architecture
+### Out of scope
 
-#### [MODIFY] `src/server/agent/toolRegistry.ts`
+- Generic command execution, `execFile`, shell tools or model-controlled URLs.
+- Supabase JWT verification and a production Langfuse integration; both are
+  adapters that can be added after the core contract is stable.
+- Replacing intent routing or enabling LLM-selected write tools.
+- The TinyFish migration, which belongs to the architecture-evaluation issue.
 
-- Upgrade `AgentTool` (or `ToolDefinition`) to require:
-  - `inputSchema`: Zod schema for argument validation.
-  - `riskLevel`: `"read" | "write" | "critical"`.
-  - `allowedRoles`: Array of strings (e.g. `["user", "admin"]`).
-  - `requiresConfirmation` (already exists, rename to `requiresApproval`).
-- Update the execute signature to `execute: (input: TInput, context: ToolContext) => Promise<TOutput>`.
-- Define `ToolContext` with `userId`, `roles`, and `sessionId`.
+## Current state
 
-### Orchestrator Pipeline
+`AgentTool` currently contains `name`, `description`, `execute(input)` and an
+optional `requiresConfirmation` flag. `guardedToolExecutor.ts` checks the
+confirmation flag, but lacks schema validation, role policy, hook lifecycle and
+caller context. `runtime.ts` creates a wrapped registry only to produce debug
+traces, leaving the normal execution path without common observability.
 
-#### [NEW] `src/server/agent/toolExecutor.ts`
+## Proposed contract
 
-- Implement the centralized `executeTool` function:
-  1. Lookup tool in registry.
-  2. Perform Policy Check (Risk & Role matching).
-  3. Validate arguments using `tool.inputSchema.parse(rawInput)`.
-  4. Trigger `hooks.beforeTool`.
-  5. Execute the tool implementation.
-  6. Trigger `hooks.afterTool` and return result.
-  7. Handle failures via `hooks.onToolError`.
-- Define the `ToolHooks` interface.
+```ts
+type ToolRiskLevel = "read" | "write" | "critical";
 
-### Integrating the Hooks in Runtime
+type ToolContext = {
+  userId?: string;
+  sessionId: string;
+  roles: readonly string[];
+  confirmed?: boolean;
+  requestId?: string;
+};
 
-#### [MODIFY] `src/server/agent/runtime.ts`
+type AgentTool<TInput, TOutput> = {
+  name: ToolName;
+  description: string;
+  inputSchema: z.ZodType<TInput>;
+  riskLevel: ToolRiskLevel;
+  allowedRoles: readonly string[];
+  requiresApproval: boolean;
+  execute(input: TInput, context: ToolContext): Promise<TOutput>;
+};
+```
 
-- Update the tracing logic. Replace `wrapRegistryForTrace` with the native `ToolHooks` implementation.
-  - `beforeTool`: `trace.toolCalls.push(...)`, validate rate limits/auth.
-  - `afterTool`: Record end time, mark as `ok: true`.
-  - `onToolError`: Record end time, capture error message.
-- Update `handleIntent` and other pipeline handlers to call `executeTool` rather than directly invoking `tool.execute()`.
+`requiresConfirmation` may be supported temporarily as a deprecated alias only
+while existing tests and factories are migrated. The executor—not the
+intent handler or individual tool—owns validation and policy enforcement.
 
-### Updating Existing Tools
+## Execution sequence
 
-#### [MODIFY] `src/server/agent/tools/*.ts`
+```mermaid
+sequenceDiagram
+  participant Caller as Pipeline
+  participant Exec as executeTool
+  participant Hook as Tool hooks
+  participant Tool as Registered tool
 
-- Update all tool factories (e.g. `createSearchProductsTool`, `createAddToCartTool`) to conform to the new `AgentTool` type.
-- Wrap their inputs with Zod schemas.
-  - E.g., `search_products` gets a Zod schema validating `priceMax`, `useCases`, etc.
-- Assign `riskLevel` (`"read"` for search, `"write"` for cart modifications).
-- Assign `allowedRoles`.
+  Caller->>Exec: name, raw input, ToolContext
+  Exec->>Exec: find tool + parse input
+  Exec->>Exec: role, risk and approval checks
+  Exec->>Hook: beforeTool(call)
+  Hook-->>Exec: continue / reject
+  Exec->>Tool: execute(valid input, context)
+  Tool-->>Exec: output
+  Exec->>Hook: afterTool(call, output)
+  Exec-->>Caller: output
+  Note over Exec: on validation, policy or tool error: onToolError(call, error)
+```
 
-## Verification Plan
+Hook errors must be fail-closed for `beforeTool` (the tool does not run) and
+fail-open-but-recorded for `afterTool`/`onToolError` so telemetry downtime
+does not mask the original result or error.
 
-### Automated Tests
+## Policy defaults
 
-- Run `pnpm eval:agent` to ensure all 5 core evaluations still pass.
-- Run `vitest run src/tests/server/agent/toolRegistry.test.ts` (if exists) and `runtime.test.ts`.
+| Tool group                                                | Risk       | Roles                        | Approval                                                                                |
+| --------------------------------------------------------- | ---------- | ---------------------------- | --------------------------------------------------------------------------------------- |
+| Product, pricing, stock, promotions, RAG and image search | `read`     | `customer`, `agent`, `admin` | No                                                                                      |
+| Add/remove cart, event recording, handoff                 | `write`    | `customer`, `agent`, `admin` | Yes for cart mutations; no for telemetry only if it carries no user-visible side effect |
+| Future account, order or payment actions                  | `critical` | explicitly allowlisted       | Yes, plus a domain-specific verification step                                           |
 
-### Manual Verification
+For the initial migration, runtime supplies `roles: ["customer"]` unless an
+authenticated role is already available. Role values are a boundary contract,
+not proof of identity; JWT claim verification is a separate follow-up.
 
-- Ask the user to query the agent to add something to the cart to verify that the validation and `beforeTool`/`afterTool` hooks trigger correctly and enforce the role.
+## Implementation plan
+
+1. Add tool contract types and a `ToolExecutionError` with stable codes:
+   `TOOL_NOT_FOUND`, `INVALID_ARGUMENTS`, `ROLE_FORBIDDEN`,
+   `APPROVAL_REQUIRED`, `HOOK_REJECTED`, `TOOL_FAILED`.
+2. Replace `guardedToolExecutor.ts` with the central executor (or retain its
+   filename while exporting the new contract) and define injectable hooks.
+3. Update the registry and each tool factory with schema, risk, roles and the
+   context-aware execute signature. Keep implementations behaviour-preserving.
+4. Update `intentHandler.ts`, context helpers and any other callers to pass a
+   `ToolContext`; search the repository for direct `.execute(` calls and leave
+   only tests/tool-unit boundaries where justified.
+5. Move trace recording from `wrapRegistryForTrace` into runtime-provided
+   hooks. Record start/end time, tool name, outcome and safe error code; do not
+   record raw customer data or sensitive arguments.
+6. Update cart confirmation flow to pass `confirmed: true` only after the
+   existing product-action control has received explicit customer confirmation.
+7. Add tests and run the acceptance commands below.
+
+## Test plan and acceptance criteria
+
+- Unit: invalid input does not call a tool; allowed roles run; forbidden roles
+  do not run; approval requirement blocks writes; hook order is deterministic;
+  `onToolError` sees validation/policy/tool failures.
+- Integration: runtime debug trace includes successful and failed tool calls
+  without wrapping/replacing registry functions.
+- Regression: cart confirmation still prevents unconfirmed mutation; existing
+  product discovery, recommendation, image and RAG tests pass.
+
+Required commands:
+
+```bash
+pnpm eval:agent
+pnpm vitest run src/tests/server/agent/toolRegistry.test.ts src/tests/server/agent/runtime.test.ts src/tests/server/agent/pipeline/intentHandler.test.ts
+```
+
+The issue is complete only when these commands pass, direct production-path
+`tool.execute` calls have been eliminated, and the new error codes and hook
+behaviour are covered by tests.
+
+## Rollout and rollback
+
+Ship the executor behind a runtime flag if the migration cannot be completed in
+one release. During the flag period, run both trace formats only if their events
+are clearly versioned. Roll back by switching to the existing executor path;
+do not remove the old path until the evaluation baseline is met in production.

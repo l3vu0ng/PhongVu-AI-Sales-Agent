@@ -4,6 +4,7 @@ import { handleIntent } from "@/server/agent/pipeline/intentHandler";
 import { routeIntent } from "@/server/agent/pipeline/intentRouter";
 import type { AgentSalesContext, Product } from "@/core/types";
 import type { AgentToolRegistry } from "@/server/agent/toolRegistry";
+import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 
 /**
  * Diagnostic test: reproduces the exact multi-turn context loss from user trace.
@@ -105,7 +106,14 @@ describe("Multi-turn context retention — diagnostic", () => {
     console.log("[Turn 1] Intent:", JSON.stringify(intent1, null, 2));
 
     const result1 = await handleIntent(intent1, sessionId, registry, {
-      sessionState: new SessionStateService("1", commerce as any, storedContext),  // empty at start
+      sessionState: new SessionStateService(
+        "1",
+        commerce as unknown as Pick<
+          CommerceAdapter,
+          "updateConversationContext"
+        >,
+        storedContext,
+      ), // empty at start
       commerce,
       rawMessage: msg1,
     });
@@ -141,7 +149,14 @@ describe("Multi-turn context retention — diagnostic", () => {
     );
 
     const result2 = await handleIntent(intent2, sessionId, registry, {
-      sessionState: new SessionStateService("1", commerce as any, storedContext),  // should contain category=Laptop, useCase=gaming from turn 1
+      sessionState: new SessionStateService(
+        "1",
+        commerce as unknown as Pick<
+          CommerceAdapter,
+          "updateConversationContext"
+        >,
+        storedContext,
+      ), // should contain category=Laptop, useCase=gaming from turn 1
       commerce,
       rawMessage: msg2,
     });
@@ -174,7 +189,14 @@ describe("Multi-turn context retention — diagnostic", () => {
     );
 
     const result3 = await handleIntent(intent3, sessionId, registry, {
-      sessionState: new SessionStateService("1", commerce as any, storedContext), 
+      sessionState: new SessionStateService(
+        "1",
+        commerce as unknown as Pick<
+          CommerceAdapter,
+          "updateConversationContext"
+        >,
+        storedContext,
+      ),
       commerce,
       rawMessage: msg3,
     });

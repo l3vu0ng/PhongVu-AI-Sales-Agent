@@ -285,7 +285,26 @@ function mapConversation(row: ConversationRow): Conversation {
   };
 }
 
-
+function mergeAgentSalesContext(
+  current: AgentSalesContext | undefined,
+  patch: AgentSalesContext,
+): AgentSalesContext {
+  return {
+    ...current,
+    ...patch,
+    preferences: {
+      ...(current?.preferences ?? {}),
+      ...(patch.preferences ?? {}),
+    },
+    pending: "pending" in patch ? patch.pending : current?.pending,
+    lastRecommendation:
+      "lastRecommendation" in patch
+        ? patch.lastRecommendation
+        : current?.lastRecommendation,
+    failureCount:
+      "failureCount" in patch ? patch.failureCount : current?.failureCount,
+  };
+}
 
 function mapConversationAttachment(
   row: ConversationAttachmentRow,
@@ -704,11 +723,15 @@ export function createSupabaseCommerceAdapter(
     async updateConversationContext(sessionId, patch) {
       assertSupabaseRuntimeConfigured();
       const conversation = await this.getOrCreateConversation(sessionId);
+      const nextContext = mergeAgentSalesContext(
+        conversation.agentContext,
+        patch,
+      );
 
       const { data, error } = await client
         .from("conversations")
         .update({
-          agent_context: patch,
+          agent_context: nextContext,
           updated_at: new Date().toISOString(),
         })
         .eq("id", conversation.id)

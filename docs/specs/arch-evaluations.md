@@ -1,107 +1,163 @@
 # Architectural Review & Evaluation: PhongVu AI Sales Agent
 
-Bản đánh giá này được thực hiện dưới góc nhìn của một **Solution Architect (Kiến trúc sư giải pháp)**, nhằm phân tích cấu trúc hiện tại của dự án PhongVu AI Sales Agent, giải mã cảm giác "thiếu liên kết" (fragmented/disconnected) và đưa ra các đề xuất cải tiến cấu trúc để hệ thống hoạt động gắn kết, mở rộng tốt hơn.
+## Executive summary
 
----
+The current agent is a safe, deterministic sales workflow rather than a fully
+agentic system. That is a reasonable starting point for cart and checkout
+flows, but the boundaries between intent routing, state recovery, tool
+execution, and external browsing are currently implicit. This makes new
+capabilities costly to add and makes failures difficult to diagnose.
 
-## 1. Cảm giác "thiếu liên kết" bắt nguồn từ đâu?
+The recommended direction is **not** a big-bang replacement of the regex
+router with an LLM. First establish one governed tool-execution boundary and
+one explicit session-state boundary. Once evaluations prove equivalent or
+better behaviour, introduce model tool-calling behind a feature flag for
+selected read-only tasks.
 
-Nhận định của bạn là hoàn toàn chính xác. Hệ thống hiện tại đang sử dụng mô hình **Lai ghép (Hybrid Architecture)** giữa **Heuristic Rule-based (Quy tắc cứng)** và **LLM-based Generation (Sinh phản hồi bằng AI)**.
-
-Sự thiếu liên kết thể hiện rõ nhất qua mô hình **"Dual-Brain" (Hai bộ não)**:
-
-1. **Bộ não Quyết định (Deterministic Router):** [intentRouter.ts](file:///c:/Users/ADMIN/Documents/MyProject/PhongVu-AI-Sales-Agent/src/server/agent/pipeline/intentRouter.ts) sử dụng Regex và các hàm chuỗi thủ công để phân loại ý định người dùng (Intent). Sau đó, [intentHandler.ts](file:///c:/Users/ADMIN/Documents/MyProject/PhongVu-AI-Sales-Agent/src/server/agent/pipeline/intentHandler.ts) thực thi cứng các tool tương ứng.
-2. **Bộ não Giao tiếp (LLM Renderer):** LLM (OpenAI) chỉ xuất hiện ở bước cuối cùng tại [responseGenerator.ts](file:///c:/Users/ADMIN/Documents/MyProject/PhongVu-AI-Sales-Agent/src/server/agent/pipeline/responseGenerator.ts). Nó hoàn toàn không có quyền quyết định sẽ chạy tool nào hoặc giải quyết bài toán ra sao, mà chỉ đóng vai trò "dịch" kết quả trung gian (`ActionResult` & `Evidence`) thành câu thoại tiếng Việt tự nhiên.
-
-Sự tách rời này làm cho hệ thống có cảm giác hoạt động như các đường ống (pipes) độc lập được hàn lại với nhau một cách cưỡng ép, thay vì một tác nhân thông minh tự nhiên (Autonomous Agent).
-
----
-
-## 2. 4 Điểm yếu Kiến trúc Cốt lõi (Architectural Smells)
-
-### 2.1. Sự cô lập của TinyFish Orchestrator (Siloed Execution)
-
-- **Hiện trạng:** `TinyFish` cào dữ liệu độc lập bên trong `ManagementOrchestrator` trước khi bước vào luồng xử lý chính. Nó lấy URL từ tin nhắn, cào dữ liệu bên ngoài, rồi đẩy kết quả dưới dạng `Evidence`.
-- **Vấn đề:**
-  - `TinyFish` chạy song song và hoàn toàn mù tịt về trạng thái cơ sở dữ liệu nội bộ (catalog sản phẩm, giỏ hàng hiện tại).
-  - Nó không được thiết kế như một **Tool** mà hệ thống có thể chủ động gọi khi cần, mà giống như một bộ lọc tiền xử lý (pre-processor) cưỡng ép chạy mỗi khi có URL và keyword.
-
-### 2.2. Cơ chế Router bằng Regex quá cứng nhắc và dễ gãy (Fragile Routing)
-
-- **Hiện trạng:** Việc xác định Intent dựa hoàn toàn vào các hàm kiểm tra chuỗi regex như `wantsAddToCart`, `wantsRemoveFromCart`, `wantsComparison`...
-- **Vấn đề:**
-  - Khách hàng không nói chuyện theo cấu trúc cố định. Nếu người dùng nói: _"Thêm cho mình con chuột gaming lúc nãy vào giỏ với"_, regex có thể nhận diện được. Nhưng nếu họ nói: _"Lấy con đầu tiên bỏ vào giỏ nha"_, regex có thể thất bại hoặc parse sai lệch thông số.
-  - Phụ thuộc quá nhiều vào `selectedIndex` (chỉ số sản phẩm được hiển thị trước đó), dẫn đến việc lưu vết trạng thái cực kỳ thủ công và dễ mất đồng bộ.
-
-### 2.3. Quản lý trạng thái phân tán (Scattered State Management)
-
-- **Hiện trạng:** Session context (`AgentSalesContext`) chứa thông tin về sở thích khách hàng (preferences), trạng thái thu thập thông tin còn thiếu (pending fields), và danh sách sản phẩm gợi ý gần nhất (`lastRecommendation`).
-- **Vấn đề:**
-  - Việc cập nhật ngữ cảnh diễn ra rải rác bên trong nhiều nhánh rẽ của [intentHandler.ts](file:///c:/Users/ADMIN/Documents/MyProject/PhongVu-AI-Sales-Agent/src/server/agent/pipeline/intentHandler.ts) và được hydrate/merge thủ công tại [runtime.ts](file:///c:/Users/ADMIN/Documents/MyProject/PhongVu-AI-Sales-Agent/src/server/agent/runtime.ts).
-  - Khi có lỗi ghi dữ liệu (ví dụ database timeout), context bị mất kết nối giữa các lượt chat (như mô phỏng trong `contextWriteFailure.test.ts`).
-
-### 2.4. Cấu trúc thư mục chưa chuẩn hóa (Directory Layout Smells)
-
-- Có thư mục tên là `src/infrastructues` (viết sai chính tả chữ **Infrastructures**).
-- Sự phân chia giữa `src/core/types` và `src/types` chưa thực sự rõ ràng về mặt ranh giới miền dữ liệu (Domain Boundary).
-
----
-
-## 3. Sơ đồ Kiến trúc Hiện tại (As-Is) vs. Kiến trúc Đề xuất (To-Be)
-
-### Kiến trúc Hiện tại: Luồng xử lý tuần tự cưỡng ép
+## Verified current architecture
 
 ```mermaid
-graph TD
-    User([Khách hàng]) -->|1. Tin nhắn| Router[Intent Router - Regex]
-    Router -->|2. Intent| Orchestrator[Management Orchestrator]
-    Orchestrator -->|3. Có URL? Chạy song song| TinyFish[TinyFish SDK]
-    Orchestrator -->|4. Kết quả cào| Handler[Intent Handler]
-    Router -->|5. Intent| Handler
-    Handler -->|6. Gọi các API cụ thể| Tools[(Tool Registry)]
-    Handler -->|7. Gom sản phẩm + Evidence| LLM[LLM Generator]
-    LLM -->|8. Câu trả lời tự nhiên| User
+flowchart LR
+  U[Customer message / attachment] --> R[routeChatIntent\nregex + extraction]
+  R --> M[ManagementOrchestrator\noptional URL automation]
+  R --> H[handleIntent]
+  H --> G[guardedToolExecutor\nconfirmation gate]
+  G --> T[Tool registry]
+  T --> C[Commerce / RAG / ZenRows]
+  M --> E[External evidence]
+  C --> A[Action result]
+  E --> A
+  A --> L[LLM response generator]
+  L --> U
+  S[(Conversation agent context)] --> H
 ```
 
-### Kiến trúc Đề xuất: Luồng xử lý hướng Agent (Agentic Tool-Calling)
+Evidence from the codebase:
+
+- `pipeline/intentRouter.ts` chooses a deterministic intent before tools run.
+- `pipeline/intentHandler.ts` turns the intent into fixed tool calls and
+  returns a pending cart action rather than immediately mutating a cart.
+- `guardedToolExecutor.ts` already blocks a tool marked
+  `requiresConfirmation` unless it receives `confirmed: true`.
+- `runtime.ts` wraps the registry only in debug mode to collect a reasoning
+  trace; normal execution does not have a shared lifecycle-hook boundary.
+- `orchestrators/management.ts` invokes TinyFish only when the message has a
+  URL **and** a matching browse/extract-style trigger word. Its result is
+  appended as evidence after the main action handler completes.
+
+## Primary risks and architectural smells
+
+| Area                  | Current issue                                                                                                    | Consequence                                                                                          | Priority |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------- |
+| Tool governance       | Tools accept arbitrary runtime input and their `execute` signature has no caller context.                        | Validation, authorization, auditing and rate limits cannot be consistently enforced.                 | P0       |
+| State consistency     | Context hydration, preference recovery and context writes are spread across runtime, handler and adapter layers. | Follow-up references can become stale; write failures have unclear recovery semantics.               | P0       |
+| URL automation        | TinyFish is an orchestration side path, not a normal governed tool.                                              | It has a different policy, trace and failure path from catalog/RAG tools.                            | P1       |
+| Intent routing        | Regex is the only planner.                                                                                       | Natural follow-ups and multi-step requests are brittle; adding intents expands branching complexity. | P1       |
+| Observability         | Tracing is implemented by replacing tool functions in debug mode.                                                | Production auditing and error classification are incomplete.                                         | P1       |
+| Repository boundaries | `src/infrastructues` is misspelled and core/domain ownership is not documented.                                  | Imports and migration work become harder to reason about.                                            | P2       |
+
+## Target design and invariants
 
 ```mermaid
-graph TD
-    User([Khách hàng]) -->|1. Tin nhắn + Context| Agent[LLM Agent Core]
-    Agent -->|2. Tự động lập kế hoạch và gọi| Tools[(Unified Tool Registry)]
-    subgraph Tools
-        Catalog[Tìm sản phẩm DB]
-        TinyFishTool[TinyFish Web Search]
-        Cart[Quản lý giỏ hàng]
-        RAG[RAG Knowledge]
-    end
-    Tools -->|3. Trả kết quả/Evidence| Agent
-    Agent -->|4. Phản hồi trực tiếp| User
+flowchart LR
+  U[Customer message] --> P[Planner\ndeterministic first; LLM optional]
+  P --> X[executeTool]
+  X --> V[Schema validation]
+  V --> Q[Policy + approval]
+  Q --> H[Lifecycle hooks]
+  H --> T[Typed tools]
+  T --> R[Result + evidence]
+  R --> P
+  R --> G[Response generator]
+  SS[SessionState service] <--> P
 ```
 
----
+The target must preserve these invariants:
 
-## 4. Đề xuất cải tiến Kiến trúc (Architectural Roadmap)
+1. The model never receives shell access or an arbitrary network primitive.
+2. Every side-effecting tool requires explicit approval at the product-action
+   boundary; an LLM request is never approval by itself.
+3. Every tool call has validated input, caller/session context, an auditable
+   outcome, and a stable error category.
+4. Catalog data remains the source of truth for Phong Vu products; external
+   browsing is supplemental evidence with a source URL and timestamp.
+5. Existing deterministic flows remain available as a rollback path until the
+   evaluation suite establishes parity.
 
-Để giải quyết triệt để sự thiếu liên kết này, chúng ta nên tái cấu trúc theo lộ trình 3 giai đoạn:
+## Phased implementation roadmap
 
-### Giai đoạn 1: Chuẩn hóa Codebase (Short-term)
+### Phase 0 — establish baselines (P0)
 
-1. **Sửa lỗi chính tả thư mục:** Đổi tên thư mục `src/infrastructues` thành `src/infrastructure` để đúng chuẩn.
-2. **Tập trung hóa State Manager:** Thay vì cập nhật trực tiếp `AgentSalesContext` ở khắp nơi trong `intentHandler.ts`, hãy xây dựng một lớp `AgentStateManager` hoặc `SessionStateManager` riêng biệt để quản lý việc đọc, ghi, cập nhật sở thích (preferences) và các trường thông tin còn thiếu.
+- Record current evaluation scores, latency, tool error rate and cart
+  confirmation behaviour.
+- Add test cases for ambiguous references (for example, “lấy con đầu tiên”),
+  context-write failure, invalid tool arguments, unauthorized callers and URL
+  automation timeouts.
+- Define a versioned trace/event schema before adding more instrumentation.
 
-### Giai đoạn 2: Tích hợp TinyFish vào Tool Registry (Medium-term)
+**Exit criteria:** a repeatable baseline command and a documented acceptance
+matrix exist; no proposed refactor is measured only by manual chat testing.
 
-- Chuyển đổi `TinyFish` từ một Orchestrator chạy song song thành một **Tool hợp lệ** trong [toolRegistry.ts](file:///c:/Users/ADMIN/Documents/MyProject/PhongVu-AI-Sales-Agent/src/server/agent/toolRegistry.ts) (ví dụ đặt tên là `web_browse_and_extract`).
-- Chỉ khi nào Intent xác định cần duyệt web hoặc so sánh ngoài catalog, hệ thống mới gọi tool này.
+### Phase 1 — governed tools and state boundary (P0)
 
-### Giai đoạn 3: Chuyển đổi sang LLM Tool-Calling (Long-term)
+- Implement the design in `tool-orch.md`: schema validation, policy checks,
+  lifecycle hooks and typed caller context at one `executeTool` boundary.
+- Introduce a `SessionState` service responsible for hydration, merging and
+  persistence. Keep recovery behaviour explicit when persistence fails.
+- Migrate existing tools without changing user-visible intent semantics.
 
-- **Loại bỏ Regex Router:** Thay vì dùng Regex ở [intentRouter.ts](file:///c:/Users/ADMIN/Documents/MyProject/PhongVu-AI-Sales-Agent/src/server/agent/pipeline/intentRouter.ts), hãy sử dụng cơ chế **Function Calling / Tool Calling** trực tiếp từ OpenAI hoặc Gemini.
-- LLM sẽ nhận danh sách Tools (tìm sản phẩm, thêm giỏ hàng, so sánh, duyệt web qua TinyFish) kèm theo mô tả chi tiết. LLM sẽ tự động phân tích câu nói của User để quyết định gọi Tool nào, lấy tham số nào, từ đó loại bỏ hoàn toàn các lỗi phân tích chuỗi thủ công.
+**Exit criteria:** no production pipeline code calls `tool.execute(...)`
+directly; cart confirmation and existing evaluation behaviour are preserved.
 
----
+### Phase 2 — unify external information access (P1)
 
-## Kết luận
+- Make TinyFish a read-only `browse_and_extract` tool, with URL allow/deny
+  policy, timeout, output-size limit and source attribution.
+- Route it through the same executor and trace hooks as the other tools.
+- Do not use browser results to mutate cart, checkout or customer data.
 
-Hệ thống hiện tại hoạt động rất tốt đối với các kịch bản chuẩn (Golden Path) nhờ các bài test phủ rộng. Tuy nhiên, nó mang nặng tính **hướng thủ tục (procedural)** hơn là **hướng Agent (agentic)**. Chuyển dịch dần từ Rule-based sang LLM Tool-Calling và hợp nhất TinyFish thành một Tool thông thường sẽ giúp kiến trúc PhongVu AI Sales Agent trở nên vô cùng gắn kết và mạnh mẽ.
+**Exit criteria:** TinyFish calls are visible in the standard trace and a
+failed browse call degrades to an explanatory response, not a failed chat.
+
+### Phase 3 — constrained model planning (P1)
+
+- Expose only read-only tools to an LLM planner initially, behind a feature
+  flag and with the deterministic router as fallback.
+- Require structured plans and validate every model-supplied tool call through
+  the same executor.
+- Gradually add low-risk follow-up resolution after offline evaluation and
+  shadow-mode comparison.
+
+**Exit criteria:** the enabled cohort meets or exceeds the baseline quality
+threshold without increased unauthorized calls, confirmation bypasses or P95
+latency beyond the agreed budget.
+
+### Phase 4 — repository cleanup (P2)
+
+- Rename `src/infrastructues` to `src/infrastructure` in a dedicated,
+  mechanical change.
+- Document domain, application, infrastructure and API ownership; avoid mixing
+  this rename with behaviour changes.
+
+## Decisions required before implementation
+
+These defaults keep the first two implementation issues unblocked:
+
+| Decision          | Recommended default                                                                                    | Revisit when                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| Role source       | Pass a default `customer` role in a typed `ToolContext`; wire verified Supabase claims in a follow-up. | Real staff/admin-only tools are introduced.              |
+| Tracing           | Implement hooks with the current in-memory debug trace first; make Langfuse an optional adapter.       | A production observability backend is approved.          |
+| External browsing | Use a domain-service/SDK tool only; no shell or generic `execFile`.                                    | A vetted operational automation use case exists.         |
+| LLM planner       | Feature-flagged and read-only first.                                                                   | Offline and shadow evaluations meet acceptance criteria. |
+
+## Acceptance matrix
+
+| Scenario                           | Expected result                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------- |
+| Invalid tool input                 | Tool implementation is not invoked; caller receives a safe, typed error.                    |
+| Cart mutation without confirmation | Rejected before execution; no cart write occurs.                                            |
+| Unauthorized role                  | Rejected before execution and captured in trace/audit event.                                |
+| Tool throws                        | `onToolError` records a classified failure; the chat returns a safe fallback.               |
+| Context persistence fails          | Current-turn response remains useful; recovery strategy is recorded and tested.             |
+| TinyFish times out/fails           | No checkout/cart mutation; response states that external information could not be verified. |
+| Existing golden paths              | `pnpm eval:agent` remains at or above baseline.                                             |

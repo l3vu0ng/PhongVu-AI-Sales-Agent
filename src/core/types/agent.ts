@@ -77,6 +77,7 @@ export type AgentActionType =
   "add_to_cart" | "remove_from_cart" | "compare" | "open_product";
 export interface AgentAction {
   type: AgentActionType;
+  actionId?: string;
   productId?: string;
   productSnapshot?: Product;
   productIds?: string[];
@@ -165,7 +166,7 @@ export interface SessionPreferences {
   urgency?: "low" | "medium" | "high";
 }
 
-export interface AgentSalesPendingState {
+export interface CollectBudgetUseCasePendingState {
   kind: "collect_budget_use_case" | "clarify_product_match";
   askedAt: string;
   missingFields: Array<
@@ -173,6 +174,21 @@ export interface AgentSalesPendingState {
   >;
   sourceIntent?: "product_discovery" | "visual_product_discovery";
 }
+
+export interface ConfirmCartActionPendingState {
+  kind: "confirm_cart_action";
+  actionId: string;
+  action: AgentAction;
+  expectedPrice: number;
+  expectedStockStatus: string;
+  dataVersion: string;
+  askedAt: string;
+  expiresAt: string;
+  status: "pending" | "processing" | "consumed" | "failed";
+}
+
+export type AgentSalesPendingState =
+  CollectBudgetUseCasePendingState | ConfirmCartActionPendingState;
 
 export interface AgentSalesContext {
   preferences?: SessionPreferences & {

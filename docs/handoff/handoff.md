@@ -5,7 +5,7 @@ This handoff document details the state of the project after completing the cent
 ## Session Summary
 
 - **Objectives & Outcomes:**
-  - **Ticket 02 (Centralize Agent Sales State Management):** 
+  - **Ticket 02 (Centralize Agent Sales State Management):**
     - Successfully introduced `SessionStateService` (`src/server/agent/state/SessionState.ts`) to manage state load, merge, and persistence logic.
     - Simplified `runtime.ts` and `intentHandler.ts` to delegate state management to `SessionStateService`.
     - Removed redundant database-level merge logic (`mergeAgentSalesContext`) in `adapter.ts` in favor of a clean, uni-directional state flow.
@@ -27,7 +27,7 @@ This handoff document details the state of the project after completing the cent
 ## Next Steps
 
 1. **Monitor GitHub Actions Pipeline:** Check that the CI and security workflows successfully pass now that `pnpm@11` is integrated.
-2. **Proceed with the Roadmap (Ticket 03):** 
+2. **Proceed with the Roadmap (Ticket 03):**
    - Work on **Ticket 03: Harden context persistence and side-effect safety** (as outlined in [issue #1](https://github.com/l3vu0ng/PhongVu-AI-Sales-Agent/issues/1)).
    - Implement side-effect tracking, database transaction safety for state updates, or handle edge cases where context writing might fail mid-session.
 
