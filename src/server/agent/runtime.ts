@@ -268,6 +268,12 @@ export function createAgentRuntime(
       let actionResult: import("./pipeline/types").ActionResult;
       if (plannerResult) {
         actionResult = { evidence: plannerResult.evidence };
+        if (plannerResult.rawResult["recommend_products"]) {
+          actionResult.rankedProducts = plannerResult.rawResult["recommend_products"] as any;
+        }
+        if (plannerResult.rawResult["compare_products"]) {
+          actionResult.products = plannerResult.rawResult["compare_products"] as any;
+        }
       } else {
         actionResult = await handleIntent(intent, sessionId, toolExecutor, {
           sessionState,
