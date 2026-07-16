@@ -1,38 +1,38 @@
-# Handoff - Ticket 02 Completed & CI Pipeline Security Fixes
+# Handoff - Issue #20 & #21 Completed - LLM Planner Architecture & Rollout Readiness
 
-This handoff document details the state of the project after completing the centralized agent state management refactoring (Ticket 02) and resolving the security audit failure in CI/CD.
+This handoff document details the state of the project after completing the `llmPlanner` architecture implementation, safety guardrails, and rollout readiness verification.
 
 ## Session Summary
 
 - **Objectives & Outcomes:**
-  - **Ticket 02 (Centralize Agent Sales State Management):**
-    - Successfully introduced `SessionStateService` (`src/server/agent/state/SessionState.ts`) to manage state load, merge, and persistence logic.
-    - Simplified `runtime.ts` and `intentHandler.ts` to delegate state management to `SessionStateService`.
-    - Removed redundant database-level merge logic (`mergeAgentSalesContext`) in `adapter.ts` in favor of a clean, uni-directional state flow.
-    - Updated test suites (`intentHandler.test.ts`, `contextRetention.test.ts`, `contextWriteFailure.test.ts`, `SessionState.test.ts`) and fixed typecheck errors caused by `ExtractedCustomerCriteria` updates.
-  - **CI/CD Security Audit Fix:**
-    - Addressed the `pnpm audit` 410 bad response error caused by the retirement of legacy npm registry endpoints.
-    - Upgraded `pnpm` to `v11.13.0` in `package.json` (`packageManager`), `.github/workflows/ci.yml`, and `.github/workflows/security.yml` to use the new Bulk Advisory endpoint.
-    - Verified lockfile compatibility and confirmed all builds, typechecks, tests (`pnpm test`), and agent evaluations (`pnpm eval:agent`) pass cleanly with `pnpm@11.13.0`.
+  - **Issue #20 (LLM Planner Architecture):**
+    - Introduced a feature-flagged read-only LLM tool planner running in `off`, `shadow`, or `enabled` modes.
+    - Implemented strict safety boundaries via `isValidPlan` to prevent any execution of write/critical tools (e.g. `add_to_cart`).
+    - Handled fallback gracefully: invalid plans, unknown tools, or execution errors revert seamlessly to the deterministic `intentRouter` and `handleIntent` flow.
+  - **Issue #21 (Phase 1 Rollout Readiness & Rollback):**
+    - Froze Phase 1 rollout thresholds (Quality Parity, Write Blocking Safety, <1% Error-rate, <5000ms Latency) in [docs/specs/baseline-records.md](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/docs/specs/baseline-records.md).
+    - Expanded [cases.ts](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/src/tests/fixtures/agent-evals/cases.ts) with stable Vietnamese evaluation cases covering web evidence queries and unsupported filter fallbacks.
+    - Verified that trace metadata safely captures the planner execution metrics.
+    - Verified that all 257/257 tests pass and the codebase is completely type-safe (`pnpm tsc --noEmit` yields 0 errors).
+    - Authored the Go/No-Go Decision ADR: [0004-phase-1-rollout-decision.md](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/docs/adr/0004-phase-1-rollout-decision.md).
   - **Git Operations:**
-    - Commited all changes locally to branch `dev`.
-    - The user successfully pushed the commits to the origin remote: `l3vu0ng/PhongVu-AI-Sales-Agent` on the `dev` branch.
+    - All changes successfully committed and pushed to the remote branch `improved-arch-baseline` on `l3vu0ng/PhongVu-AI-Sales-Agent`.
 
 ## Reference Links & Artifacts
 
-- **Implementation Plan:** [implementation_plan.md](file:///home/dell/.gemini/antigravity-ide/brain/d989fe63-60f6-46d5-b1a3-3a46389a59ff/implementation_plan.md) (Ticket 02 planning).
-- **Task List:** [task.md](file:///home/dell/.gemini/antigravity-ide/brain/d989fe63-60f6-46d5-b1a3-3a46389a59ff/task.md) (All items successfully completed).
-- **Walkthrough:** [walkthrough.md](file:///home/dell/.gemini/antigravity-ide/brain/d989fe63-60f6-46d5-b1a3-3a46389a59ff/walkthrough.md) (Summary of file changes).
+- **Implementation Plan:** [implementation_plan.md](file:///home/dell/.gemini/antigravity-ide/brain/a3d84940-c16c-4544-829a-6185535154c5/implementation_plan.md)
+- **Task List:** [task.md](file:///home/dell/.gemini/antigravity-ide/brain/a3d84940-c16c-4544-829a-6185535154c5/task.md)
+- **Walkthrough:** [walkthrough.md](file:///home/dell/.gemini/antigravity-ide/brain/a3d84940-c16c-4544-829a-6185535154c5/walkthrough.md)
+- **ADR 0004:** [0004-phase-1-rollout-decision.md](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/docs/adr/0004-phase-1-rollout-decision.md)
+- **Baseline Specs:** [baseline-records.md](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/docs/specs/baseline-records.md)
 
 ## Next Steps
 
-1. **Monitor GitHub Actions Pipeline:** Check that the CI and security workflows successfully pass now that `pnpm@11` is integrated.
-2. **Proceed with the Roadmap (Ticket 03):**
-   - Work on **Ticket 03: Harden context persistence and side-effect safety** (as outlined in [issue #1](https://github.com/l3vu0ng/PhongVu-AI-Sales-Agent/issues/1)).
-   - Implement side-effect tracking, database transaction safety for state updates, or handle edge cases where context writing might fail mid-session.
+1. **Merge Branch:** Coordinate merging `improved-arch-baseline` into `arch-baseline` (or `main`/`dev`).
+2. **Phase 1 Production Rollout:** Set `LLM_PLANNER_MODE=enabled` in the target cohort.
+3. **Observability & Health Checks:** Monitor P95 latency and error fallback rates to ensure they stay within rollout boundaries.
 
 ## Suggested Skills
 
-- `tdd`: Use Test-Driven Development when implementing Ticket 03 to ensure robust error handling and transactional safety.
-- `codebase-design`: Reference this to align the architectural boundary of side effects and service tracking.
-- `code-review`: For reviewing pull requests or diffs on the next tickets before merging into the main branches.
+- `code-review`: To review the pull request / diffs of this branch before final merge.
+- `diagnosing-bugs`: To debug potential latency anomalies or API key failures in staging or production.
