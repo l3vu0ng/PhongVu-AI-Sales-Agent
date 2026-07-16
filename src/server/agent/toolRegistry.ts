@@ -91,7 +91,7 @@ export function createToolRegistry(params: {
     rag_knowledge_search: createRagKnowledgeSearchTool(ragRetriever),
     scrape_competitor_prices: createScrapeCompetitorPriceTool() as AgentTool,
     find_products_from_image: createFindProductsFromImageTool({ commerce }),
-    browse_and_extract: createBrowseAndExtractTool(),
+    browse_and_extract: createBrowseAndExtractTool() as AgentTool,
   };
 }
 

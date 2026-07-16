@@ -73,6 +73,10 @@ function toEvidence(params: {
   };
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export function createManagementOrchestrator(params: {
   tinyFish?: TaskOrchestrator;
 }): ManagementOrchestrator {
@@ -107,13 +111,13 @@ export function createManagementOrchestrator(params: {
         } else {
           return undefined;
         }
-      } catch (error: any) {
+      } catch (error) {
         console.error("ManagementOrchestrator URL automation failed:", error);
         // Degrade gracefully: return failure evidence instead of crashing the turn
         return {
           provider: "tinyfish",
           goal,
-          rawResult: { error: error.message || String(error) },
+          rawResult: { error: errorMessage(error) },
           evidence: [
             {
               source: "tinyfish",

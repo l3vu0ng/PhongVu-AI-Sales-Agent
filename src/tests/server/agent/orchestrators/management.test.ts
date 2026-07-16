@@ -27,13 +27,10 @@ describe("createManagementOrchestrator", () => {
       executor,
     });
 
-    expect(executor.boundExecute).toHaveBeenCalledWith(
-      "browse_and_extract",
-      {
-        url: "https://example.com/listing",
-        goal: "Extract products from https://example.com/listing",
-      }
-    );
+    expect(executor.boundExecute).toHaveBeenCalledWith("browse_and_extract", {
+      url: "https://example.com/listing",
+      goal: "Extract products from https://example.com/listing",
+    });
     expect(result).toMatchObject({
       provider: "tinyfish",
       evidence: [
@@ -94,7 +91,9 @@ describe("createManagementOrchestrator", () => {
         expect.objectContaining({
           source: "tinyfish",
           sourceUrl: "https://example.com/listing",
-          content: expect.stringContaining("Failed to retrieve external information"),
+          content: expect.stringContaining(
+            "Failed to retrieve external information",
+          ),
         }),
       ],
     });
@@ -111,6 +110,26 @@ describe("createManagementOrchestrator", () => {
     });
 
     expect(result).toBeUndefined();
+    expect(tinyFish.orchestrate).not.toHaveBeenCalled();
+  });
+
+  it("does not browse catalog-only requests just because they contain a URL", async () => {
+    const tinyFish = createTinyFishStub();
+    const executor = {
+      boundExecute: vi.fn().mockResolvedValue({}),
+    };
+    const orchestrator = createManagementOrchestrator({ tinyFish });
+
+    const result = await orchestrator.run({
+      intent: { type: "product_discovery", query: "laptop phongvu" },
+      sessionId: "session-1",
+      rawMessage:
+        "I want a laptop like https://phongvu.vn/laptop but under 20 million",
+      executor,
+    });
+
+    expect(result).toBeUndefined();
+    expect(executor.boundExecute).not.toHaveBeenCalled();
     expect(tinyFish.orchestrate).not.toHaveBeenCalled();
   });
 });
