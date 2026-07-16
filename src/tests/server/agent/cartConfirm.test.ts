@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, expect, it, vi } from "vitest";
 import { confirmCartAction } from "@/server/agent/cartConfirm";
 import { SessionStateService } from "@/server/agent/state/SessionState";

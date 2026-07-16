@@ -1,6 +1,7 @@
 import type { AgentTool } from "../toolRegistry";
 import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 
+import type { ProductSearchParams } from "@/infrastructues/supabase/adapter";
 import { z } from "zod";
 
 export function createSearchProductsTool(params: {
@@ -27,7 +28,7 @@ export function createSearchProductsTool(params: {
     allowedRoles: ["customer", "agent", "admin"],
     requiresApproval: false,
     execute: (input) => {
-      return params.commerce.searchProducts(input as any);
+      return params.commerce.searchProducts(input as ProductSearchParams);
     },
   };
 }

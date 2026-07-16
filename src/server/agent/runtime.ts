@@ -16,7 +16,6 @@ import { routeChatIntent } from "./pipeline/intentRouter";
 import { handleIntent } from "./pipeline/intentHandler";
 import { generateResponse } from "./pipeline/responseGenerator";
 import { SessionStateService } from "./state/SessionState";
-import type { AgentToolRegistry, ToolName } from "./toolRegistry";
 import { createBoundToolExecutor } from "./boundToolExecutor";
 import type { ToolLifecycleHooks } from "./guardedToolExecutor";
 import { ToolExecutionError } from "./guardedToolExecutor";
@@ -128,7 +127,7 @@ function createTraceHooks(trace: ReasoningTrace): ToolLifecycleHooks {
         startedAt: new Date().toISOString(),
       });
     },
-    afterTool: (call, output) => {
+    afterTool: (call, _output) => {
       const toolCall = trace.toolCalls.find((t) => t.name === call.name && !t.endedAt);
       if (toolCall) {
         toolCall.endedAt = new Date().toISOString();
