@@ -119,18 +119,26 @@ describe("Multi-turn context retention — diagnostic", () => {
 
     console.log("[Turn 1] Intent:", JSON.stringify(intent1, null, 2));
 
-    const result1 = await handleIntent(intent1, sessionId, createBoundToolExecutor({ registry, context: { sessionId: String(sessionId), roles: ["customer"] } }), {
-      sessionState: new SessionStateService(
-        "1",
-        commerce as unknown as Pick<
-          CommerceAdapter,
-          "updateConversationContext"
-        >,
-        storedContext,
-      ), // empty at start
-      commerce,
-      rawMessage: msg1,
-    });
+    const result1 = await handleIntent(
+      intent1,
+      sessionId,
+      createBoundToolExecutor({
+        registry,
+        context: { sessionId: String(sessionId), roles: ["customer"] },
+      }),
+      {
+        sessionState: new SessionStateService(
+          "1",
+          commerce as unknown as Pick<
+            CommerceAdapter,
+            "updateConversationContext"
+          >,
+          storedContext,
+        ), // empty at start
+        commerce,
+        rawMessage: msg1,
+      },
+    );
 
     console.log(
       "[Turn 1] Result:",
@@ -162,18 +170,26 @@ describe("Multi-turn context retention — diagnostic", () => {
       JSON.stringify(storedContext, null, 2),
     );
 
-    const result2 = await handleIntent(intent2, sessionId, createBoundToolExecutor({ registry, context: { sessionId: String(sessionId), roles: ["customer"] } }), {
-      sessionState: new SessionStateService(
-        "1",
-        commerce as unknown as Pick<
-          CommerceAdapter,
-          "updateConversationContext"
-        >,
-        storedContext,
-      ), // should contain category=Laptop, useCase=gaming from turn 1
-      commerce,
-      rawMessage: msg2,
-    });
+    const result2 = await handleIntent(
+      intent2,
+      sessionId,
+      createBoundToolExecutor({
+        registry,
+        context: { sessionId: String(sessionId), roles: ["customer"] },
+      }),
+      {
+        sessionState: new SessionStateService(
+          "1",
+          commerce as unknown as Pick<
+            CommerceAdapter,
+            "updateConversationContext"
+          >,
+          storedContext,
+        ), // should contain category=Laptop, useCase=gaming from turn 1
+        commerce,
+        rawMessage: msg2,
+      },
+    );
 
     console.log(
       "[Turn 2] Result:",
@@ -202,18 +218,26 @@ describe("Multi-turn context retention — diagnostic", () => {
       JSON.stringify(storedContext, null, 2),
     );
 
-    const result3 = await handleIntent(intent3, sessionId, createBoundToolExecutor({ registry, context: { sessionId: String(sessionId), roles: ["customer"] } }), {
-      sessionState: new SessionStateService(
-        "1",
-        commerce as unknown as Pick<
-          CommerceAdapter,
-          "updateConversationContext"
-        >,
-        storedContext,
-      ),
-      commerce,
-      rawMessage: msg3,
-    });
+    const result3 = await handleIntent(
+      intent3,
+      sessionId,
+      createBoundToolExecutor({
+        registry,
+        context: { sessionId: String(sessionId), roles: ["customer"] },
+      }),
+      {
+        sessionState: new SessionStateService(
+          "1",
+          commerce as unknown as Pick<
+            CommerceAdapter,
+            "updateConversationContext"
+          >,
+          storedContext,
+        ),
+        commerce,
+        rawMessage: msg3,
+      },
+    );
 
     console.log(
       "[Turn 3] Result:",

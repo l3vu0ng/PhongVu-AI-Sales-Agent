@@ -70,10 +70,15 @@ describe("internal agent tool registry", () => {
     const data = commerce();
     const registry = createToolRegistry({ commerce: data });
 
-    const result = await executeTool(registry, "search_products", {
-      query: "laptop AI",
-      priceMax: 25000000,
-    }, { context: { sessionId: "s1", roles: ["customer"] } });
+    const result = await executeTool(
+      registry,
+      "search_products",
+      {
+        query: "laptop AI",
+        priceMax: 25000000,
+      },
+      { context: { sessionId: "s1", roles: ["customer"] } },
+    );
 
     expect(data.searchProducts).toHaveBeenCalledWith({
       query: "laptop AI",
@@ -87,11 +92,16 @@ describe("internal agent tool registry", () => {
     const registry = createToolRegistry({ commerce: data });
 
     await expect(
-      executeTool(registry, "add_to_cart", {
-        sessionId: "session-1",
-        productId: product.id,
-        quantity: 1,
-      }, { context: { sessionId: "s1", roles: ["customer"] } }),
+      executeTool(
+        registry,
+        "add_to_cart",
+        {
+          sessionId: "session-1",
+          productId: product.id,
+          quantity: 1,
+        },
+        { context: { sessionId: "s1", roles: ["customer"] } },
+      ),
     ).rejects.toThrow("requires explicit confirmation");
 
     expect(data.addToCart).not.toHaveBeenCalled();
@@ -102,10 +112,15 @@ describe("internal agent tool registry", () => {
     const registry = createToolRegistry({ commerce: data });
 
     await expect(
-      executeTool(registry, "remove_from_cart", {
-        sessionId: "session-1",
-        productId: product.id,
-      }, { context: { sessionId: "s1", roles: ["customer"] } }),
+      executeTool(
+        registry,
+        "remove_from_cart",
+        {
+          sessionId: "session-1",
+          productId: product.id,
+        },
+        { context: { sessionId: "s1", roles: ["customer"] } },
+      ),
     ).rejects.toThrow("requires explicit confirmation");
 
     expect(data.removeFromCart).not.toHaveBeenCalled();

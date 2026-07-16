@@ -91,18 +91,26 @@ describe("Multi-turn context — write failure simulation", () => {
     const intent1 = routeIntent(msg1);
 
     // Should NOT throw an error even though write fails
-    const result1 = await handleIntent(intent1, sessionId, createBoundToolExecutor({ registry, context: { sessionId: String(sessionId), roles: ["customer"] } }), {
-      sessionState: new SessionStateService(
-        "1",
-        commerce as unknown as Pick<
-          CommerceAdapter,
-          "updateConversationContext"
-        >,
-        {},
-      ),
-      commerce,
-      rawMessage: msg1,
-    });
+    const result1 = await handleIntent(
+      intent1,
+      sessionId,
+      createBoundToolExecutor({
+        registry,
+        context: { sessionId: String(sessionId), roles: ["customer"] },
+      }),
+      {
+        sessionState: new SessionStateService(
+          "1",
+          commerce as unknown as Pick<
+            CommerceAdapter,
+            "updateConversationContext"
+          >,
+          {},
+        ),
+        commerce,
+        rawMessage: msg1,
+      },
+    );
 
     expect(result1.clarification).toBeDefined();
     expect(commerce.updateConversationContext).toHaveBeenCalled();
@@ -134,11 +142,19 @@ describe("Multi-turn context — write failure simulation", () => {
 
     // Proposing cart confirmation requires persisting the pending state, so it must throw (fail closed)
     await expect(
-      handleIntent(intent, sessionId, createBoundToolExecutor({ registry, context: { sessionId: String(sessionId), roles: ["customer"] } }), {
-        sessionState,
-        commerce,
-        rawMessage: "mua san pham nay",
-      }),
+      handleIntent(
+        intent,
+        sessionId,
+        createBoundToolExecutor({
+          registry,
+          context: { sessionId: String(sessionId), roles: ["customer"] },
+        }),
+        {
+          sessionState,
+          commerce,
+          rawMessage: "mua san pham nay",
+        },
+      ),
     ).rejects.toThrow("DB context persistence failed");
   });
 
@@ -176,34 +192,50 @@ describe("Multi-turn context — write failure simulation", () => {
     // Turn 1
     const msg1 = "toi muon mua laptop muc dich la choi game";
     const intent1 = routeIntent(msg1);
-    await handleIntent(intent1, sessionId, createBoundToolExecutor({ registry, context: { sessionId: String(sessionId), roles: ["customer"] } }), {
-      sessionState: new SessionStateService(
-        "1",
-        commerce as unknown as Pick<
-          CommerceAdapter,
-          "updateConversationContext"
-        >,
-        storedContext,
-      ),
-      commerce,
-      rawMessage: msg1,
-    });
+    await handleIntent(
+      intent1,
+      sessionId,
+      createBoundToolExecutor({
+        registry,
+        context: { sessionId: String(sessionId), roles: ["customer"] },
+      }),
+      {
+        sessionState: new SessionStateService(
+          "1",
+          commerce as unknown as Pick<
+            CommerceAdapter,
+            "updateConversationContext"
+          >,
+          storedContext,
+        ),
+        commerce,
+        rawMessage: msg1,
+      },
+    );
 
     // Turn 2 — passes storedContext (simulates successful DB read after write)
     const msg2 = "30 triệu";
     const intent2 = routeIntent(msg2);
-    const result2 = await handleIntent(intent2, sessionId, createBoundToolExecutor({ registry, context: { sessionId: String(sessionId), roles: ["customer"] } }), {
-      sessionState: new SessionStateService(
-        "1",
-        commerce as unknown as Pick<
-          CommerceAdapter,
-          "updateConversationContext"
-        >,
-        storedContext,
-      ),
-      commerce,
-      rawMessage: msg2,
-    });
+    const result2 = await handleIntent(
+      intent2,
+      sessionId,
+      createBoundToolExecutor({
+        registry,
+        context: { sessionId: String(sessionId), roles: ["customer"] },
+      }),
+      {
+        sessionState: new SessionStateService(
+          "1",
+          commerce as unknown as Pick<
+            CommerceAdapter,
+            "updateConversationContext"
+          >,
+          storedContext,
+        ),
+        commerce,
+        rawMessage: msg2,
+      },
+    );
 
     // With working write, turn 2 should return products
     expect(result2.products).toBeDefined();

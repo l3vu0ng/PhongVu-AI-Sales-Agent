@@ -113,10 +113,13 @@ export async function confirmCartAction(params: {
 
     if (pending.action.type === "add_to_cart") {
       const quantity = pending.action.quantity ?? 1;
-      const cartItem = await params.executor.boundExecute<CartItem>("add_to_cart", {
-        productId: pending.action.productId!,
-        quantity,
-      });
+      const cartItem = await params.executor.boundExecute<CartItem>(
+        "add_to_cart",
+        {
+          productId: pending.action.productId!,
+          quantity,
+        },
+      );
 
       await params.executor.boundExecute("record_event", {
         eventType: "add_to_cart",

@@ -18,7 +18,11 @@ export function createRecordEventTool(
     allowedRoles: ["customer", "agent", "admin"],
     requiresApproval: false,
     execute: (input, context) => {
-      const args = input as { eventType: string; productId?: string; metadata?: Record<string, unknown> };
+      const args = input as {
+        eventType: string;
+        productId?: string;
+        metadata?: Record<string, unknown>;
+      };
       return commerce.recordEvent({
         sessionId: context.sessionId,
         eventType: args.eventType,

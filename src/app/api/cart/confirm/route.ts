@@ -32,7 +32,10 @@ export async function POST(request: Request) {
     );
 
     const ragRetriever = createRagRetriever({ commerce: commerceAdapter });
-    const registry = createToolRegistry({ commerce: commerceAdapter, ragRetriever });
+    const registry = createToolRegistry({
+      commerce: commerceAdapter,
+      ragRetriever,
+    });
     const executor = createBoundToolExecutor({
       registry,
       context: {

@@ -128,7 +128,9 @@ function createTraceHooks(trace: ReasoningTrace): ToolLifecycleHooks {
       });
     },
     afterTool: (call, _output) => {
-      const toolCall = trace.toolCalls.find((t) => t.name === call.name && !t.endedAt);
+      const toolCall = trace.toolCalls.find(
+        (t) => t.name === call.name && !t.endedAt,
+      );
       if (toolCall) {
         toolCall.endedAt = new Date().toISOString();
         toolCall.ok = true;
@@ -136,7 +138,9 @@ function createTraceHooks(trace: ReasoningTrace): ToolLifecycleHooks {
       callStarts.delete(call.callId);
     },
     onToolError: (call, error) => {
-      const toolCall = trace.toolCalls.find((t) => t.name === call.name && !t.endedAt);
+      const toolCall = trace.toolCalls.find(
+        (t) => t.name === call.name && !t.endedAt,
+      );
       if (toolCall) {
         toolCall.endedAt = new Date().toISOString();
         toolCall.ok = false;
@@ -243,16 +247,11 @@ export function createAgentRuntime(
       endStage(trace, toolSelectionStage);
 
       const toolExecutionStage = startStage(trace, "tool_execution");
-      const actionResult = await handleIntent(
-        intent,
-        sessionId,
-        toolExecutor,
-        {
-          sessionState,
-          commerce,
-          rawMessage,
-        },
-      );
+      const actionResult = await handleIntent(intent, sessionId, toolExecutor, {
+        sessionState,
+        commerce,
+        rawMessage,
+      });
       if (orchestrationResult?.evidence.length) {
         actionResult.evidence = [
           ...(actionResult.evidence ?? []),

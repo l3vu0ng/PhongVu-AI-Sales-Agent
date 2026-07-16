@@ -1,5 +1,9 @@
 import type { AgentToolRegistry, ToolName } from "./toolRegistry";
-import { executeTool, type ToolContext, type ToolLifecycleHooks } from "./guardedToolExecutor";
+import {
+  executeTool,
+  type ToolContext,
+  type ToolLifecycleHooks,
+} from "./guardedToolExecutor";
 
 export function createBoundToolExecutor(params: {
   registry: AgentToolRegistry;
@@ -11,7 +15,7 @@ export function createBoundToolExecutor(params: {
   return {
     boundExecute: async <TOutput = unknown>(
       name: ToolName,
-      input: unknown
+      input: unknown,
     ): Promise<TOutput> => {
       return executeTool<TOutput>(registry, name, input, { context, hooks });
     },

@@ -111,20 +111,28 @@ describe("intentHandler & responseGenerator visual fallback pipeline", () => {
     };
 
     // Execute handleIntent with fallback outcome
-    const result = await handleIntent(intent, "session-123", createBoundToolExecutor({ registry, context: { sessionId: String("session-123"), roles: ["customer"] } }), {
-      commerce,
-      rawMessage: "laptop hoc AI duoi 25 trieu",
-      sessionState: new SessionStateService(
-        "session-123",
-        commerce as unknown as Pick<
-          CommerceAdapter,
-          "updateConversationContext"
-        >,
-        {
-          preferences: { language: "en" },
-        },
-      ),
-    });
+    const result = await handleIntent(
+      intent,
+      "session-123",
+      createBoundToolExecutor({
+        registry,
+        context: { sessionId: String("session-123"), roles: ["customer"] },
+      }),
+      {
+        commerce,
+        rawMessage: "laptop hoc AI duoi 25 trieu",
+        sessionState: new SessionStateService(
+          "session-123",
+          commerce as unknown as Pick<
+            CommerceAdapter,
+            "updateConversationContext"
+          >,
+          {
+            preferences: { language: "en" },
+          },
+        ),
+      },
+    );
 
     // It should have called recommend_products using the category and query criteria
     expect(mockRecommendProducts).toHaveBeenCalledWith(
@@ -134,7 +142,7 @@ describe("intentHandler & responseGenerator visual fallback pipeline", () => {
         useCase: "study",
         query: expect.stringContaining("hoc AI"),
       }),
-      expect.anything()
+      expect.anything(),
     );
 
     // It updates context context with preferences (category = Laptop)

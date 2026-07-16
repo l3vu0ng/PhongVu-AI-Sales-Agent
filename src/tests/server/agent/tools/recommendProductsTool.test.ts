@@ -30,12 +30,15 @@ describe("recommend_products tool", () => {
     };
     const tool = createRecommendProductsTool({ commerce });
 
-    await tool.execute({
-      query: "laptop train model local ai",
-      category: "Laptop",
-      preferredBrands: ["ASUS"],
-      priceMax: 25_000_000,
-    }, { sessionId: "1", roles: [] });
+    await tool.execute(
+      {
+        query: "laptop train model local ai",
+        category: "Laptop",
+        preferredBrands: ["ASUS"],
+        priceMax: 25_000_000,
+      },
+      { sessionId: "1", roles: [] },
+    );
 
     expect(commerce.searchProducts).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -53,26 +56,29 @@ describe("recommend_products tool", () => {
     };
     const tool = createRecommendProductsTool({ commerce });
 
-    const result = (await tool.execute({
-      query: "laptop train model local ai",
-      category: "Laptop",
-      priceMax: 25_000_000,
-      criteria: {
-        rawQuery: "laptop train model local ai",
-        normalizedQuery: "laptop train model local ai",
+    const result = (await tool.execute(
+      {
+        query: "laptop train model local ai",
         category: "Laptop",
-        useCases: ["ai_local"],
-        preferredBrands: [],
-        rejectedBrands: [],
-        ramMinGb: 32,
-        storageMinGb: 1000,
-        dedicatedGpuPreferred: true,
-        gpuVramMinGb: 8,
-        excludedFeatures: [],
-        softKeywords: [],
-        matchedRuleIds: [],
+        priceMax: 25_000_000,
+        criteria: {
+          rawQuery: "laptop train model local ai",
+          normalizedQuery: "laptop train model local ai",
+          category: "Laptop",
+          useCases: ["ai_local"],
+          preferredBrands: [],
+          rejectedBrands: [],
+          ramMinGb: 32,
+          storageMinGb: 1000,
+          dedicatedGpuPreferred: true,
+          gpuVramMinGb: 8,
+          excludedFeatures: [],
+          softKeywords: [],
+          matchedRuleIds: [],
+        },
       },
-    }, { sessionId: "1", roles: [] })) as RankedProduct[];
+      { sessionId: "1", roles: [] },
+    )) as RankedProduct[];
 
     expect(result[0].reasonCodes).toEqual(
       expect.arrayContaining(["ram_fit", "storage_fit", "gpu_fit", "vram_fit"]),
@@ -88,14 +94,17 @@ describe("recommend_products tool", () => {
     };
     const tool = createRecommendProductsTool({ commerce });
 
-    const result = (await tool.execute({
-      query:
-        "Laptop web_development not Apple Khong lay MacBook, uu tien ASUS, dung de code web duoi 25 trieu",
-      category: "Laptop",
-      preferredBrands: ["ASUS"],
-      rejectedBrands: ["Apple"],
-      priceMax: 25_000_000,
-    }, { sessionId: "1", roles: [] })) as RankedProduct[];
+    const result = (await tool.execute(
+      {
+        query:
+          "Laptop web_development not Apple Khong lay MacBook, uu tien ASUS, dung de code web duoi 25 trieu",
+        category: "Laptop",
+        preferredBrands: ["ASUS"],
+        rejectedBrands: ["Apple"],
+        priceMax: 25_000_000,
+      },
+      { sessionId: "1", roles: [] },
+    )) as RankedProduct[];
 
     expect(commerce.searchProducts).toHaveBeenNthCalledWith(
       1,

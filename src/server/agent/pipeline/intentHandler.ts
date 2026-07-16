@@ -68,7 +68,9 @@ async function loadLastRecommendationDetails(
 
   for (const [index, productId] of selectedProductIds.entries()) {
     try {
-      const product = await executor.boundExecute<Product | null>("get_product_details", { productId },
+      const product = await executor.boundExecute<Product | null>(
+        "get_product_details",
+        { productId },
       );
       if (product) {
         rankedProducts.push({
@@ -114,7 +116,7 @@ export async function handleIntent(
 
     if (!productId && intent.selectedIndex !== undefined) {
       const rankedProducts = await loadLastRecommendationDetails(
-      executor,
+        executor,
         options?.sessionState?.getContext().lastRecommendation?.productIds ??
           [],
         intent.selectedIndex,
@@ -133,7 +135,9 @@ export async function handleIntent(
 
     if (!productSnapshot) {
       try {
-        const prod = await executor.boundExecute<Product | null>("get_product_details", { productId },
+        const prod = await executor.boundExecute<Product | null>(
+          "get_product_details",
+          { productId },
         );
         productSnapshot = prod ?? undefined;
       } catch {
@@ -264,7 +268,9 @@ export async function handleIntent(
     }
     if (intent.action === "check_promotions") {
       for (const product of selectedProducts) {
-        const promotions = await executor.boundExecute<Promotion[]>("get_promotions", { productId: product.id, category: product.category },
+        const promotions = await executor.boundExecute<Promotion[]>(
+          "get_promotions",
+          { productId: product.id, category: product.category },
         );
         evidence.push({
           source: "promotions",
@@ -297,7 +303,9 @@ export async function handleIntent(
   if (intent.type === "visual_product_discovery") {
     let visualResult: FindProductFromImageResult;
     try {
-      visualResult = await executor.boundExecute<FindProductFromImageResult>("find_products_from_image", {
+      visualResult = await executor.boundExecute<FindProductFromImageResult>(
+        "find_products_from_image",
+        {
           attachmentId: intent.attachmentId,
           query: intent.query,
           priceMax: intent.priceMax,
@@ -367,7 +375,9 @@ export async function handleIntent(
 
       let rankedProducts: RankedProduct[] = [];
       try {
-        rankedProducts = await executor.boundExecute<RankedProduct[]>("recommend_products", {
+        rankedProducts = await executor.boundExecute<RankedProduct[]>(
+          "recommend_products",
+          {
             query: recommendationQuery,
             category: mergedPreferences.category,
             preferredBrands: mergedPreferences.preferredBrands,
@@ -419,9 +429,11 @@ export async function handleIntent(
         ...visualResult.evidence,
         ...selectedProducts.map(productEvidence),
         ...(
-          await executor.boundExecute<Evidence[]>("rag_knowledge_search", {
-            query: recommendationQuery,
-          }).catch(() => [])
+          await executor
+            .boundExecute<Evidence[]>("rag_knowledge_search", {
+              query: recommendationQuery,
+            })
+            .catch(() => [])
         ).slice(0, 3),
       ];
 
@@ -575,7 +587,9 @@ export async function handleIntent(
 
   let rankedProducts: RankedProduct[] = [];
   try {
-    rankedProducts = await executor.boundExecute<RankedProduct[]>("recommend_products", {
+    rankedProducts = await executor.boundExecute<RankedProduct[]>(
+      "recommend_products",
+      {
         query: recommendationQuery,
         category: mergedPreferences.category,
         preferredBrands: mergedPreferences.preferredBrands,
@@ -612,16 +626,18 @@ export async function handleIntent(
       });
       await options.sessionState.persistBestEffort();
     }
-    await executor.boundExecute("record_event", {
-      sessionId,
-      eventType: "handoff",
-      metadata: {
-        reason: "no_product_data",
-        query: recommendationQuery,
-        category: mergedPreferences.category,
-        preferredBrands: mergedPreferences.preferredBrands,
-      },
-    }).catch(() => undefined);
+    await executor
+      .boundExecute("record_event", {
+        sessionId,
+        eventType: "handoff",
+        metadata: {
+          reason: "no_product_data",
+          query: recommendationQuery,
+          category: mergedPreferences.category,
+          preferredBrands: mergedPreferences.preferredBrands,
+        },
+      })
+      .catch(() => undefined);
     return {
       clarification: {
         question: buildNoMatchQuestion(mergedPreferences),
@@ -636,9 +652,11 @@ export async function handleIntent(
   const evidence = [
     ...selectedProducts.map(productEvidence),
     ...(
-      await executor.boundExecute<Evidence[]>("rag_knowledge_search", {
-        query: recommendationQuery,
-      }).catch(() => [])
+      await executor
+        .boundExecute<Evidence[]>("rag_knowledge_search", {
+          query: recommendationQuery,
+        })
+        .catch(() => [])
     ).slice(0, 3),
   ];
 
@@ -651,15 +669,17 @@ export async function handleIntent(
     await options.sessionState.persistBestEffort();
   }
 
-  await executor.boundExecute("record_event", {
-    sessionId,
-    eventType: "chat_start",
-    metadata: {
-      query: recommendationQuery,
-      productIds: selectedProducts.map((product) => product.id),
-      evidenceCount: evidence.length,
-    },
-  }).catch(() => undefined);
+  await executor
+    .boundExecute("record_event", {
+      sessionId,
+      eventType: "chat_start",
+      metadata: {
+        query: recommendationQuery,
+        productIds: selectedProducts.map((product) => product.id),
+        evidenceCount: evidence.length,
+      },
+    })
+    .catch(() => undefined);
 
   return {
     products: selectedProducts,
