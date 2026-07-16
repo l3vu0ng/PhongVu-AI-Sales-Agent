@@ -17,6 +17,22 @@ A context object containing caller and session identity, as well as the confirma
 _Avoid_: Execution context, Request context
 
 **ExtractedCustomerCriteria**:
-The structured set of preferences, budget, and requirements extracted from a customer's natural language input.
+A structured set of preferences, budget, and requirements extracted from a customer's natural language input.
 _Avoid_: User preferences, Chat state
+
+**LLM Planner**:
+An orchestrator that uses a language model to analyze user queries and decide a sequence of read-only tool executions for the buying flow.
+_Avoid_: AI Router, Step planner, Tool agent
+
+**Shadow Mode**:
+A feature-flagged state where the LLM Planner generates and logs plans asynchronously for metrics/telemetry verification without executing them.
+_Avoid_: Offline planning, Passive planning
+
+**Enabled Mode**:
+A feature-flagged state where the LLM Planner actively runs its planned read-only tools and maps the outcomes back to the core response payloads.
+_Avoid_: Active planning, Direct execution
+
+**Fallback**:
+The deterministic backup path that catches LLM Planner errors, invalid tool configurations, or write attempts and routes the execution back to the deterministic intent router.
+_Avoid_: Circuit breaker, Failover
    
