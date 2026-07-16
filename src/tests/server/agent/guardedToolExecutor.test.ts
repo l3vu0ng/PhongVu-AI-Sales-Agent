@@ -3,7 +3,6 @@ import { z } from "zod";
 import {
   executeTool,
   ToolExecutionError,
-  type ToolContext,
 } from "@/server/agent/guardedToolExecutor";
 import type { AgentToolRegistry, AgentTool } from "@/server/agent/toolRegistry";
 
@@ -11,7 +10,7 @@ describe("guardedToolExecutor", () => {
   const mockExecute = vi.fn();
 
   const mockTool: AgentTool = {
-    name: "add_to_cart" as any,
+    name: "add_to_cart" as never,
     description: "Mock tool",
     inputSchema: z.object({ productId: z.string(), quantity: z.number() }),
     riskLevel: "write",
@@ -30,7 +29,7 @@ describe("guardedToolExecutor", () => {
 
   it("throws TOOL_NOT_FOUND for unknown tools", async () => {
     await expect(
-      executeTool(mockRegistry, "search_products" as any, {}, {
+      executeTool(mockRegistry, "search_products" as never, {}, {
         context: { sessionId: "123", roles: ["customer"] },
       })
     ).rejects.toThrowError(ToolExecutionError);
@@ -40,7 +39,7 @@ describe("guardedToolExecutor", () => {
     await expect(
       executeTool(
         mockRegistry,
-        "add_to_cart" as any,
+        "add_to_cart" as never,
         { productId: "123" }, // Missing quantity
         { context: { sessionId: "123", roles: ["customer"], confirmed: true } }
       )
@@ -51,7 +50,7 @@ describe("guardedToolExecutor", () => {
     await expect(
       executeTool(
         mockRegistry,
-        "add_to_cart" as any,
+        "add_to_cart" as never,
         { productId: "123", quantity: 1 },
         { context: { sessionId: "123", roles: ["guest"], confirmed: true } } // "guest" not in allowedRoles
       )
@@ -62,7 +61,7 @@ describe("guardedToolExecutor", () => {
     await expect(
       executeTool(
         mockRegistry,
-        "add_to_cart" as any,
+        "add_to_cart" as never,
         { productId: "123", quantity: 1 },
         { context: { sessionId: "123", roles: ["customer"], confirmed: false } }
       )
@@ -78,7 +77,7 @@ describe("guardedToolExecutor", () => {
 
     const result = await executeTool(
       mockRegistry,
-      "add_to_cart" as any,
+      "add_to_cart" as never,
       { productId: "123", quantity: 1 },
       {
         context: { sessionId: "123", roles: ["customer"], confirmed: true },
@@ -109,7 +108,7 @@ describe("guardedToolExecutor", () => {
     await expect(
       executeTool(
         mockRegistry,
-        "add_to_cart" as any,
+        "add_to_cart" as never,
         { productId: "123", quantity: 1 },
         {
           context: { sessionId: "123", roles: ["customer"], confirmed: true },
