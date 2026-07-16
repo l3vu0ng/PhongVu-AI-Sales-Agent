@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useSyncExternalStore, useEffect } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { Product } from "@/core/types";
 import {
   addCartItem,
@@ -12,7 +12,6 @@ import {
   writeCart,
   type CartStateItem,
 } from "@/infrastructues/cart";
-import { getSessionId } from "@/infrastructues/session";
 
 export function useCart() {
   const cartSnapshot = useSyncExternalStore(
@@ -40,27 +39,6 @@ export function useCart() {
       return [];
     }
   }, [cartSnapshot]);
-
-  useEffect(() => {
-    // Skip sync if SSR
-    if (typeof window === "undefined") return;
-    const sessionId = getSessionId();
-    if (!sessionId) return;
-
-    fetch("/api/cart/sync", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        sessionId,
-        items: items.map((item) => ({
-          product_id: item.productId,
-          quantity: item.quantity,
-        })),
-      }),
-    }).catch(console.error);
-  }, [items]);
 
   const addProduct = useCallback((product: Product, quantity = 1) => {
     addCartItem(product, quantity);
