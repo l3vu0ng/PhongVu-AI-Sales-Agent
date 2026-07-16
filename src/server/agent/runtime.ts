@@ -234,6 +234,7 @@ export function createAgentRuntime(
         context: hydratedContext
           ? { agentContext: hydratedContext }
           : undefined,
+        executor: toolExecutor,
       });
       setStageMetadata(trace, planningStage, {
         provider: orchestrationResult?.provider,

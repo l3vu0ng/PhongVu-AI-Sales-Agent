@@ -3,7 +3,7 @@
 This context defines the ubiquitous language and core domain concepts for the PhongVu AI Sales Agent.
 
 ## Language
-
+ 
 **SessionStateService**:
 A service that manages state load, merge, and persistence logic across agent sessions.
 _Avoid_: State manager, Session store
@@ -19,3 +19,4 @@ _Avoid_: Execution context, Request context
 **ExtractedCustomerCriteria**:
 The structured set of preferences, budget, and requirements extracted from a customer's natural language input.
 _Avoid_: User preferences, Chat state
+   

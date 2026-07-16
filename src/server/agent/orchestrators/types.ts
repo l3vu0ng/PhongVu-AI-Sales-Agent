@@ -13,6 +13,7 @@ export type OrchestrationRunInput = {
   sessionId: string;
   rawMessage: string;
   context?: Record<string, unknown>;
+  executor?: { boundExecute: <T>(name: any, input: unknown) => Promise<T> };
 };
 
 export type OrchestrationRunResult = {

@@ -21,6 +21,7 @@ import {
 } from "./tools/systemTools";
 import { createScrapeCompetitorPriceTool } from "./tools/zenrows";
 import { createFindProductsFromImageTool } from "./tools/findProductsFromImageTool";
+import { createBrowseAndExtractTool } from "./tools/browseAndExtractTool";
 
 export type ToolName =
   | "search_products"
@@ -36,7 +37,8 @@ export type ToolName =
   | "handoff_to_human"
   | "rag_knowledge_search"
   | "scrape_competitor_prices"
-  | "find_products_from_image";
+  | "find_products_from_image"
+  | "browse_and_extract";
 
 export type AgentTool<TInput = unknown, TOutput = unknown> = {
   name: ToolName;
@@ -89,6 +91,7 @@ export function createToolRegistry(params: {
     rag_knowledge_search: createRagKnowledgeSearchTool(ragRetriever),
     scrape_competitor_prices: createScrapeCompetitorPriceTool() as AgentTool,
     find_products_from_image: createFindProductsFromImageTool({ commerce }),
+    browse_and_extract: createBrowseAndExtractTool(),
   };
 }
 

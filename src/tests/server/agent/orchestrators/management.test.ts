@@ -12,7 +12,41 @@ function createTinyFishStub(): TaskOrchestrator {
 }
 
 describe("createManagementOrchestrator", () => {
-  it("delegates URL automation tasks to TinyFish", async () => {
+  it("delegates URL automation tasks to browse_and_extract tool when executor is provided", async () => {
+    const executor = {
+      boundExecute: vi.fn().mockResolvedValue({
+        products: [{ name: "Executor Product", price: "2000000" }],
+      }),
+    };
+    const orchestrator = createManagementOrchestrator({});
+
+    const result = await orchestrator.run({
+      intent: { type: "knowledge_search", query: "check url" },
+      sessionId: "session-1",
+      rawMessage: "Extract products from https://example.com/listing",
+      executor,
+    });
+
+    expect(executor.boundExecute).toHaveBeenCalledWith(
+      "browse_and_extract",
+      {
+        url: "https://example.com/listing",
+        goal: "Extract products from https://example.com/listing",
+      }
+    );
+    expect(result).toMatchObject({
+      provider: "tinyfish",
+      evidence: [
+        expect.objectContaining({
+          source: "tinyfish",
+          sourceUrl: "https://example.com/listing",
+          content: expect.stringContaining("Executor Product"),
+        }),
+      ],
+    });
+  });
+
+  it("falls back to tinyFish task orchestrator when executor is not provided", async () => {
     const tinyFish = createTinyFishStub();
     const orchestrator = createManagementOrchestrator({ tinyFish });
 
@@ -36,6 +70,31 @@ describe("createManagementOrchestrator", () => {
           source: "tinyfish",
           sourceUrl: "https://example.com/listing",
           content: expect.stringContaining("TinyFish Product"),
+        }),
+      ],
+    });
+  });
+
+  it("handles tool execution error gracefully and returns fallback evidence", async () => {
+    const executor = {
+      boundExecute: vi.fn().mockRejectedValue(new Error("Network Error")),
+    };
+    const orchestrator = createManagementOrchestrator({});
+
+    const result = await orchestrator.run({
+      intent: { type: "knowledge_search", query: "check url" },
+      sessionId: "session-1",
+      rawMessage: "Extract products from https://example.com/listing",
+      executor,
+    });
+
+    expect(result).toMatchObject({
+      provider: "tinyfish",
+      evidence: [
+        expect.objectContaining({
+          source: "tinyfish",
+          sourceUrl: "https://example.com/listing",
+          content: expect.stringContaining("Failed to retrieve external information"),
         }),
       ],
     });

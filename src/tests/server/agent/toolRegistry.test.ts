@@ -50,6 +50,7 @@ describe("internal agent tool registry", () => {
 
     expect(Object.keys(registry).sort()).toEqual([
       "add_to_cart",
+      "browse_and_extract",
       "check_price",
       "check_stock",
       "compare_products",
