@@ -1,7 +1,7 @@
 import type { AgentTool } from "../toolRegistry";
 import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 
-import type { ProductSearchParams } from "@/infrastructues/supabase/adapter";
+import type { ProductSearchParams } from "@/server/agent/search/productSearchCriteria";
 import { z } from "zod";
 
 export function createSearchProductsTool(params: {
