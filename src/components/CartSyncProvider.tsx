@@ -14,7 +14,7 @@ export function CartSyncProvider() {
       mountedRef.current = true;
       return;
     }
-    
+
     if (typeof window === "undefined") return;
     const sessionId = getSessionId();
     if (!sessionId) return;

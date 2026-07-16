@@ -40,8 +40,6 @@ export function useCart() {
     }
   }, [cartSnapshot]);
 
-
-
   const addProduct = useCallback((product: Product, quantity = 1) => {
     addCartItem(product, quantity);
     if (typeof window !== "undefined") {

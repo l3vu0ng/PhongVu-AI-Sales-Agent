@@ -29,9 +29,14 @@ describe("guardedToolExecutor", () => {
 
   it("throws TOOL_NOT_FOUND for unknown tools", async () => {
     await expect(
-      executeTool(mockRegistry, "search_products" as never, {}, {
-        context: { sessionId: "123", roles: ["customer"] },
-      })
+      executeTool(
+        mockRegistry,
+        "search_products" as never,
+        {},
+        {
+          context: { sessionId: "123", roles: ["customer"] },
+        },
+      ),
     ).rejects.toThrowError(ToolExecutionError);
   });
 
@@ -41,8 +46,8 @@ describe("guardedToolExecutor", () => {
         mockRegistry,
         "add_to_cart" as never,
         { productId: "123" }, // Missing quantity
-        { context: { sessionId: "123", roles: ["customer"], confirmed: true } }
-      )
+        { context: { sessionId: "123", roles: ["customer"], confirmed: true } },
+      ),
     ).rejects.toThrowError(/Invalid arguments/);
   });
 
@@ -52,8 +57,8 @@ describe("guardedToolExecutor", () => {
         mockRegistry,
         "add_to_cart" as never,
         { productId: "123", quantity: 1 },
-        { context: { sessionId: "123", roles: ["guest"], confirmed: true } } // "guest" not in allowedRoles
-      )
+        { context: { sessionId: "123", roles: ["guest"], confirmed: true } }, // "guest" not in allowedRoles
+      ),
     ).rejects.toThrowError(/Role not authorized/);
   });
 
@@ -63,14 +68,16 @@ describe("guardedToolExecutor", () => {
         mockRegistry,
         "add_to_cart" as never,
         { productId: "123", quantity: 1 },
-        { context: { sessionId: "123", roles: ["customer"], confirmed: false } }
-      )
+        {
+          context: { sessionId: "123", roles: ["customer"], confirmed: false },
+        },
+      ),
     ).rejects.toThrowError(/requires explicit confirmation/);
   });
 
   it("executes tool and calls lifecycle hooks on success", async () => {
     mockExecute.mockResolvedValueOnce({ success: true });
-    
+
     const beforeTool = vi.fn();
     const afterTool = vi.fn();
     const onToolError = vi.fn();
@@ -82,7 +89,7 @@ describe("guardedToolExecutor", () => {
       {
         context: { sessionId: "123", roles: ["customer"], confirmed: true },
         hooks: { beforeTool, afterTool, onToolError },
-      }
+      },
     );
 
     expect(result).toEqual({ success: true });
@@ -90,12 +97,12 @@ describe("guardedToolExecutor", () => {
     expect(afterTool).toHaveBeenCalledTimes(1);
     expect(afterTool).toHaveBeenCalledWith(
       expect.objectContaining({ name: "add_to_cart" }),
-      { success: true }
+      { success: true },
     );
     expect(onToolError).not.toHaveBeenCalled();
     expect(mockExecute).toHaveBeenCalledWith(
       { productId: "123", quantity: 1 },
-      expect.objectContaining({ sessionId: "123" })
+      expect.objectContaining({ sessionId: "123" }),
     );
   });
 
@@ -113,8 +120,8 @@ describe("guardedToolExecutor", () => {
         {
           context: { sessionId: "123", roles: ["customer"], confirmed: true },
           hooks: { onToolError },
-        }
-      )
+        },
+      ),
     ).rejects.toThrowError(ToolExecutionError);
 
     expect(onToolError).toHaveBeenCalledTimes(1);
