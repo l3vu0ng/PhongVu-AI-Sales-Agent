@@ -65,6 +65,17 @@ To ensure upcoming architectural shifts (such as centralized state management an
 
 ---
 
+## 4. Phase 1 Rollout Thresholds (Issue #21)
+
+To safely promote the LLM Planner (`LLM_PLANNER_MODE=enabled`) to production cohorts, the following strict thresholds are frozen. A go/no-go decision will be evaluated against these metrics.
+
+- **Quality Parity**: 100% match. The orchestrator must return the exact same core payload structures (e.g. `product_cards`, `clarification`, `action_confirmation`) as the deterministic baseline for all offline evaluation cases.
+- **Safety**: 100% blocking of write/critical tools. The LLM planner must never successfully execute `add_to_cart` or `remove_from_cart`.
+- **Error-rate**: < 1%. Unhandled parsing or execution errors from the planner must be aggressively caught and routed to fallback without surfacing 500s to the user.
+- **P95 Latency**: < 5000ms. End-to-end duration for agent orchestration (intent -> plan -> execute -> response) must remain under this boundary.
+
+---
+
 ## 4. Acceptance Matrix (Baseline State)
 
 Based on the verified current architecture, here is the baseline state of the acceptance criteria:

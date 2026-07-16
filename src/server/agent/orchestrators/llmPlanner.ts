@@ -18,6 +18,7 @@ const READ_ONLY_TOOLS = new Set<ToolName>([
   "compare_products",
   "recommend_products",
   "rag_knowledge_search",
+  "browse_and_extract",
 ]);
 
 const PLANNER_SYSTEM_PROMPT = `You are the Tool Planner for the PhongVu AI Sales Agent.
@@ -37,6 +38,7 @@ Available Read-Only Tools:
 - compare_products: { productIds: string[] }
 - recommend_products: { query: string, category?: string, preferredBrands?: string[], rejectedBrands?: string[], useCase?: string, priceMax?: number, criteria?: Record<string, unknown> }
 - rag_knowledge_search: { query: string }
+- browse_and_extract: { url: string, goal: string }
 
 Rules:
 1. ONLY use the tools listed above. Do NOT use write or critical tools.

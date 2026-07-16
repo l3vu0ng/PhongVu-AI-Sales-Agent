@@ -2,7 +2,7 @@ import type { Evidence } from "@/core/types";
 import type { ToolName } from "@/server/agent/toolRegistry";
 import type { Intent } from "@/server/agent/pipeline/types";
 
-export type OrchestrationProvider = "tinyfish";
+export type OrchestrationProvider = "tinyfish" | "llm_planner";
 
 export type OrchestrationContext = Record<string, unknown> & {
   url?: string;

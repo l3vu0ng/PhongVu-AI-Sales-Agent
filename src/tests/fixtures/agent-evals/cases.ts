@@ -109,4 +109,27 @@ export const agentEvalCases: AgentEvalCase[] = [
       mustNotMention: ["I do not have reliable", "handoff"],
     },
   },
+  {
+    id: "web-evidence-browse",
+    input: {
+      sessionId: "eval-session-6",
+      message: "tim review chi tiet laptop PV-LAP-001 tren mang xem co nong khong",
+    },
+    expected: {
+      mustCallTools: ["browse_and_extract"],
+      mustNotMention: ["I do not have reliable", "handoff"],
+    },
+  },
+  {
+    id: "unsupported-filter-fallback",
+    input: {
+      sessionId: "eval-session-7",
+      message: "laptop duoi 25 trieu co man hinh oled chong nhin trom va cong thunderbolt 5",
+    },
+    expected: {
+      mustIncludePayloadTypes: ["clarification"],
+      mustMention: ["budget"],
+      mustNotMention: ["I do not have reliable", "handoff"],
+    },
+  },
 ];

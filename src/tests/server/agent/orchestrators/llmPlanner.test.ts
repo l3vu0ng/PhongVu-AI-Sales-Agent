@@ -93,7 +93,7 @@ describe("LLM Planner Orchestrator", () => {
     mockLlm.chat.mockResolvedValueOnce({
       content: JSON.stringify([{ tool: "check_price", args: { productId: "123" } }]),
     });
-    mockExecutor.boundExecute.mockRejectedValueOnce(new ToolExecutionError("NETWORK_ERROR", "Failed"));
+    mockExecutor.boundExecute.mockRejectedValueOnce(new ToolExecutionError("TOOL_FAILED", "Failed"));
 
     const planner = createLLMPlannerOrchestrator({ llm: mockLlm, mode: "enabled" });
     const result = await planner.run(baseInput);
