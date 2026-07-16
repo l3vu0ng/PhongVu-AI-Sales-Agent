@@ -35,7 +35,7 @@ describe("recommend_products tool", () => {
       category: "Laptop",
       preferredBrands: ["ASUS"],
       priceMax: 25_000_000,
-    });
+    }, { sessionId: "1", roles: [] });
 
     expect(commerce.searchProducts).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -72,7 +72,7 @@ describe("recommend_products tool", () => {
         softKeywords: [],
         matchedRuleIds: [],
       },
-    })) as RankedProduct[];
+    }, { sessionId: "1", roles: [] })) as RankedProduct[];
 
     expect(result[0].reasonCodes).toEqual(
       expect.arrayContaining(["ram_fit", "storage_fit", "gpu_fit", "vram_fit"]),
@@ -95,7 +95,7 @@ describe("recommend_products tool", () => {
       preferredBrands: ["ASUS"],
       rejectedBrands: ["Apple"],
       priceMax: 25_000_000,
-    })) as RankedProduct[];
+    }, { sessionId: "1", roles: [] })) as RankedProduct[];
 
     expect(commerce.searchProducts).toHaveBeenNthCalledWith(
       1,

@@ -21,7 +21,7 @@ describe("scrapeCompetitorPriceTool", () => {
     });
 
     const tool = createScrapeCompetitorPriceTool();
-    const result = await tool.execute({ query: "Laptop AI CellphoneS" });
+    const result = await tool.execute({ query: "Laptop AI CellphoneS" }, { sessionId: "1", roles: [] });
 
     expect(result).toHaveProperty("products");
     expect(global.fetch).toHaveBeenCalled();
@@ -31,7 +31,7 @@ describe("scrapeCompetitorPriceTool", () => {
     global.fetch = vi.fn().mockRejectedValue(new Error("Network error"));
 
     const tool = createScrapeCompetitorPriceTool();
-    const result = await tool.execute({ query: "Laptop" });
+    const result = await tool.execute({ query: "Laptop" }, { sessionId: "1", roles: [] });
 
     expect(result).toEqual({ error: "Failed to scrape competitor prices" });
   });

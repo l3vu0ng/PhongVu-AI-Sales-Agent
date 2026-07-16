@@ -2,6 +2,10 @@ import { commerceAdapter } from "@/infrastructues/supabase/adapter";
 import { confirmCartAction } from "@/server/agent/cartConfirm";
 import { SessionStateService } from "@/server/agent/state/SessionState";
 
+import { createRagRetriever } from "@/server/rag/retriever";
+import { createToolRegistry } from "@/server/agent/toolRegistry";
+import { createBoundToolExecutor } from "@/server/agent/boundToolExecutor";
+
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as {
     sessionId?: string;
@@ -27,11 +31,23 @@ export async function POST(request: Request) {
       conversation.agentContext,
     );
 
+    const ragRetriever = createRagRetriever({ commerce: commerceAdapter });
+    const registry = createToolRegistry({ commerce: commerceAdapter, ragRetriever });
+    const executor = createBoundToolExecutor({
+      registry,
+      context: {
+        sessionId: body.sessionId,
+        roles: ["customer"],
+        confirmed: true,
+      },
+    });
+
     const result = await confirmCartAction({
       commerce: commerceAdapter,
       sessionId: body.sessionId,
       sessionState,
       actionId: body.actionId,
+      executor,
     });
 
     return Response.json(result);

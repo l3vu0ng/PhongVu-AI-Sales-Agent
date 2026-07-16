@@ -75,7 +75,7 @@ describe("findProductsFromImageTool", () => {
       attachmentId: "attachment-1",
       query: "Find this ASUS TUF A15 laptop",
       priceMax: 30000000,
-    })) as FindProductFromImageResult;
+    }, { sessionId: "1", roles: [] })) as FindProductFromImageResult;
 
     expect(result.outcome).toBe("matched");
     if (result.outcome !== "matched") {
@@ -113,7 +113,7 @@ describe("findProductsFromImageTool", () => {
     const result = (await tool.execute({
       attachmentId: "attachment-1",
       query: "Laptop recommendation please",
-    })) as FindProductFromImageResult;
+    }, { sessionId: "1", roles: [] })) as FindProductFromImageResult;
 
     expect(result.outcome).toBe("category_fallback");
     if (result.outcome !== "category_fallback") {
@@ -153,7 +153,7 @@ describe("findProductsFromImageTool", () => {
     const result = (await tool.execute({
       attachmentId: "attachment-1",
       query: "",
-    })) as FindProductFromImageResult;
+    }, { sessionId: "1", roles: [] })) as FindProductFromImageResult;
 
     expect(result.outcome).toBe("clarification");
     expect(commerce.markConversationAttachmentStatus).toHaveBeenLastCalledWith(
@@ -189,7 +189,7 @@ describe("findProductsFromImageTool", () => {
     const result = (await tool.execute({
       attachmentId: "attachment-1",
       query: "",
-    })) as FindProductFromImageResult;
+    }, { sessionId: "1", roles: [] })) as FindProductFromImageResult;
 
     expect(result.outcome).toBe("matched");
   });

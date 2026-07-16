@@ -1,6 +1,5 @@
 import type { Intent, ActionResult } from "./types";
-import type { AgentToolRegistry } from "../toolRegistry";
-import { executeTool } from "../guardedToolExecutor";
+import type { ToolName } from "../toolRegistry";
 import type { RankedProduct } from "@/server/recommendation/reranker";
 import type {
   AgentSalesContext,
@@ -55,7 +54,7 @@ function inferContextualUseCase(params: {
 }
 
 async function loadLastRecommendationDetails(
-  registry: AgentToolRegistry,
+  executor: { boundExecute: <T>(name: ToolName, input: unknown) => Promise<T> },
   productIds: string[],
   selectedIndex?: number,
 ): Promise<RankedProduct[]> {
@@ -69,10 +68,7 @@ async function loadLastRecommendationDetails(
 
   for (const [index, productId] of selectedProductIds.entries()) {
     try {
-      const product = await executeTool<Product | null>(
-        registry,
-        "get_product_details",
-        { productId },
+      const product = await executor.boundExecute<Product | null>("get_product_details", { productId },
       );
       if (product) {
         rankedProducts.push({
@@ -92,7 +88,7 @@ async function loadLastRecommendationDetails(
 export async function handleIntent(
   intent: Intent,
   sessionId: string,
-  registry: AgentToolRegistry,
+  executor: { boundExecute: <T>(name: ToolName, input: unknown) => Promise<T> },
   options?: {
     sessionState?: import("../state/SessionState").SessionStateService;
     commerce?: Pick<CommerceAdapter, "updateConversationContext">;
@@ -118,7 +114,7 @@ export async function handleIntent(
 
     if (!productId && intent.selectedIndex !== undefined) {
       const rankedProducts = await loadLastRecommendationDetails(
-        registry,
+      executor,
         options?.sessionState?.getContext().lastRecommendation?.productIds ??
           [],
         intent.selectedIndex,
@@ -137,10 +133,7 @@ export async function handleIntent(
 
     if (!productSnapshot) {
       try {
-        const prod = await executeTool<Product | null>(
-          registry,
-          "get_product_details",
-          { productId },
+        const prod = await executor.boundExecute<Product | null>("get_product_details", { productId },
         );
         productSnapshot = prod ?? undefined;
       } catch {
@@ -194,7 +187,7 @@ export async function handleIntent(
 
   if (intent.type === "recommendation_followup") {
     const rankedProducts = await loadLastRecommendationDetails(
-      registry,
+      executor,
       options?.sessionState?.getContext().lastRecommendation?.productIds ?? [],
       intent.selectedIndex,
     );
@@ -218,7 +211,7 @@ export async function handleIntent(
 
   if (intent.type === "product_action") {
     const rankedProducts = await loadLastRecommendationDetails(
-      registry,
+      executor,
       options?.sessionState?.getContext().lastRecommendation?.productIds ?? [],
       intent.selectedIndex,
     );
@@ -236,10 +229,10 @@ export async function handleIntent(
     const evidence = selectedProducts.map(productEvidence);
     if (intent.action === "check_stock") {
       for (const product of selectedProducts) {
-        const stock = await executeTool<{
+        const stock = await executor.boundExecute<{
           stockStatus: Product["stockStatus"];
           lastUpdated: Date;
-        }>(registry, "check_stock", { productId: product.id });
+        }>("check_stock", { productId: product.id });
         evidence.push({
           source: "stock",
           sourceUrl: product.sourceUrl,
@@ -252,11 +245,11 @@ export async function handleIntent(
     }
     if (intent.action === "check_price") {
       for (const product of selectedProducts) {
-        const price = await executeTool<{
+        const price = await executor.boundExecute<{
           originalPrice: number;
           salePrice?: number;
           lastUpdated: Date;
-        } | null>(registry, "check_price", { productId: product.id });
+        } | null>("check_price", { productId: product.id });
         if (price) {
           evidence.push({
             source: "price",
@@ -271,10 +264,7 @@ export async function handleIntent(
     }
     if (intent.action === "check_promotions") {
       for (const product of selectedProducts) {
-        const promotions = await executeTool<Promotion[]>(
-          registry,
-          "get_promotions",
-          { productId: product.id, category: product.category },
+        const promotions = await executor.boundExecute<Promotion[]>("get_promotions", { productId: product.id, category: product.category },
         );
         evidence.push({
           source: "promotions",
@@ -307,10 +297,7 @@ export async function handleIntent(
   if (intent.type === "visual_product_discovery") {
     let visualResult: FindProductFromImageResult;
     try {
-      visualResult = await executeTool<FindProductFromImageResult>(
-        registry,
-        "find_products_from_image",
-        {
+      visualResult = await executor.boundExecute<FindProductFromImageResult>("find_products_from_image", {
           attachmentId: intent.attachmentId,
           query: intent.query,
           priceMax: intent.priceMax,
@@ -380,10 +367,7 @@ export async function handleIntent(
 
       let rankedProducts: RankedProduct[] = [];
       try {
-        rankedProducts = await executeTool<RankedProduct[]>(
-          registry,
-          "recommend_products",
-          {
+        rankedProducts = await executor.boundExecute<RankedProduct[]>("recommend_products", {
             query: recommendationQuery,
             category: mergedPreferences.category,
             preferredBrands: mergedPreferences.preferredBrands,
@@ -435,7 +419,7 @@ export async function handleIntent(
         ...visualResult.evidence,
         ...selectedProducts.map(productEvidence),
         ...(
-          await executeTool<Evidence[]>(registry, "rag_knowledge_search", {
+          await executor.boundExecute<Evidence[]>("rag_knowledge_search", {
             query: recommendationQuery,
           }).catch(() => [])
         ).slice(0, 3),
@@ -591,10 +575,7 @@ export async function handleIntent(
 
   let rankedProducts: RankedProduct[] = [];
   try {
-    rankedProducts = await executeTool<RankedProduct[]>(
-      registry,
-      "recommend_products",
-      {
+    rankedProducts = await executor.boundExecute<RankedProduct[]>("recommend_products", {
         query: recommendationQuery,
         category: mergedPreferences.category,
         preferredBrands: mergedPreferences.preferredBrands,
@@ -631,7 +612,7 @@ export async function handleIntent(
       });
       await options.sessionState.persistBestEffort();
     }
-    await executeTool(registry, "record_event", {
+    await executor.boundExecute("record_event", {
       sessionId,
       eventType: "handoff",
       metadata: {
@@ -655,7 +636,7 @@ export async function handleIntent(
   const evidence = [
     ...selectedProducts.map(productEvidence),
     ...(
-      await executeTool<Evidence[]>(registry, "rag_knowledge_search", {
+      await executor.boundExecute<Evidence[]>("rag_knowledge_search", {
         query: recommendationQuery,
       }).catch(() => [])
     ).slice(0, 3),
@@ -670,7 +651,7 @@ export async function handleIntent(
     await options.sessionState.persistBestEffort();
   }
 
-  await executeTool(registry, "record_event", {
+  await executor.boundExecute("record_event", {
     sessionId,
     eventType: "chat_start",
     metadata: {

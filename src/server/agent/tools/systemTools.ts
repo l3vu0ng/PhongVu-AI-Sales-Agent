@@ -1,6 +1,7 @@
 import type { AgentTool } from "../toolRegistry";
 import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 import type { AgentPayload, Event, Evidence } from "@/core/types";
+import { z } from "zod";
 
 export function createRecordEventTool(
   commerce: Pick<CommerceAdapter, "recordEvent">,
@@ -8,8 +9,23 @@ export function createRecordEventTool(
   return {
     name: "record_event",
     description: "Record analytics/event data for agent flow.",
-    execute: (input) =>
-      commerce.recordEvent(input as Omit<Event, "id" | "createdAt">),
+    inputSchema: z.object({
+      eventType: z.string(),
+      productId: z.string().optional(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
+    }),
+    riskLevel: "write",
+    allowedRoles: ["customer", "agent", "admin"],
+    requiresApproval: false,
+    execute: (input, context) => {
+      const args = input as { eventType: string; productId?: string; metadata?: Record<string, unknown> };
+      return commerce.recordEvent({
+        sessionId: context.sessionId,
+        eventType: args.eventType,
+        productId: args.productId,
+        metadata: args.metadata,
+      } as Omit<Event, "id" | "createdAt">);
+    },
   };
 }
 
@@ -19,21 +35,27 @@ export function createHandoffToHumanTool(
   return {
     name: "handoff_to_human",
     description: "Create a handoff payload when the agent lacks reliable data.",
-    execute: async (input) => {
-      const params = input as {
-        sessionId: string;
-        reason: string;
-        summary: string;
+    inputSchema: z.object({
+      reason: z.string().optional(),
+      summary: z.string().optional(),
+    }),
+    riskLevel: "write",
+    allowedRoles: ["customer", "agent", "admin"],
+    requiresApproval: false,
+    execute: async (input, context) => {
+      const args = input as {
+        reason?: string;
+        summary?: string;
       };
       await commerce.recordEvent({
-        sessionId: params.sessionId,
+        sessionId: context.sessionId,
         eventType: "handoff",
-        metadata: { reason: params.reason, summary: params.summary },
+        metadata: { reason: args.reason, summary: args.summary },
       });
       return {
         type: "handoff",
-        reason: params.reason,
-        summary: params.summary,
+        reason: args.reason ?? "Unknown",
+        summary: args.summary ?? "No summary provided",
       } satisfies AgentPayload;
     },
   };
@@ -47,6 +69,10 @@ export function createRagKnowledgeSearchTool(
   return {
     name: "rag_knowledge_search",
     description: "Internal knowledge retrieval over product/policy evidence.",
+    inputSchema: z.object({ query: z.string() }),
+    riskLevel: "read",
+    allowedRoles: ["customer", "agent", "admin"],
+    requiresApproval: false,
     execute: (input) =>
       retriever?.search((input as { query: string }).query) ??
       Promise.resolve([]),

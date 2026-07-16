@@ -1,6 +1,8 @@
 import { SessionStateService } from "@/server/agent/state/SessionState";
 import { describe, it, expect, vi } from "vitest";
+import { z } from "zod";
 import { handleIntent } from "@/server/agent/pipeline/intentHandler";
+import { createBoundToolExecutor } from "@/server/agent/boundToolExecutor";
 import { routeIntent } from "@/server/agent/pipeline/intentRouter";
 import type { AgentSalesContext, Product } from "@/core/types";
 import type { AgentToolRegistry } from "@/server/agent/toolRegistry";
@@ -33,6 +35,10 @@ function createMockRegistry(): AgentToolRegistry {
     recommend_products: {
       name: "recommend_products",
       description: "",
+      inputSchema: z.any(),
+      riskLevel: "read",
+      allowedRoles: ["customer"],
+      requiresApproval: false,
       execute: vi
         .fn()
         .mockResolvedValue([
@@ -42,16 +48,28 @@ function createMockRegistry(): AgentToolRegistry {
     record_event: {
       name: "record_event",
       description: "",
+      inputSchema: z.any(),
+      riskLevel: "read",
+      allowedRoles: ["customer"],
+      requiresApproval: false,
       execute: vi.fn().mockResolvedValue(undefined),
     },
     rag_knowledge_search: {
       name: "rag_knowledge_search",
       description: "",
+      inputSchema: z.any(),
+      riskLevel: "read",
+      allowedRoles: ["customer"],
+      requiresApproval: false,
       execute: vi.fn().mockResolvedValue([]),
     },
     get_product_details: {
       name: "get_product_details",
       description: "",
+      inputSchema: z.any(),
+      riskLevel: "read",
+      allowedRoles: ["customer"],
+      requiresApproval: false,
       execute: vi.fn().mockResolvedValue(mockProduct),
     },
   } as unknown as AgentToolRegistry;
@@ -73,7 +91,7 @@ describe("Multi-turn context — write failure simulation", () => {
     const intent1 = routeIntent(msg1);
 
     // Should NOT throw an error even though write fails
-    const result1 = await handleIntent(intent1, sessionId, registry, {
+    const result1 = await handleIntent(intent1, sessionId, createBoundToolExecutor({ registry, context: { sessionId: String(sessionId), roles: ["customer"] } }), {
       sessionState: new SessionStateService(
         "1",
         commerce as unknown as Pick<
@@ -116,7 +134,7 @@ describe("Multi-turn context — write failure simulation", () => {
 
     // Proposing cart confirmation requires persisting the pending state, so it must throw (fail closed)
     await expect(
-      handleIntent(intent, sessionId, registry, {
+      handleIntent(intent, sessionId, createBoundToolExecutor({ registry, context: { sessionId: String(sessionId), roles: ["customer"] } }), {
         sessionState,
         commerce,
         rawMessage: "mua san pham nay",
@@ -158,7 +176,7 @@ describe("Multi-turn context — write failure simulation", () => {
     // Turn 1
     const msg1 = "toi muon mua laptop muc dich la choi game";
     const intent1 = routeIntent(msg1);
-    await handleIntent(intent1, sessionId, registry, {
+    await handleIntent(intent1, sessionId, createBoundToolExecutor({ registry, context: { sessionId: String(sessionId), roles: ["customer"] } }), {
       sessionState: new SessionStateService(
         "1",
         commerce as unknown as Pick<
@@ -174,7 +192,7 @@ describe("Multi-turn context — write failure simulation", () => {
     // Turn 2 — passes storedContext (simulates successful DB read after write)
     const msg2 = "30 triệu";
     const intent2 = routeIntent(msg2);
-    const result2 = await handleIntent(intent2, sessionId, registry, {
+    const result2 = await handleIntent(intent2, sessionId, createBoundToolExecutor({ registry, context: { sessionId: String(sessionId), roles: ["customer"] } }), {
       sessionState: new SessionStateService(
         "1",
         commerce as unknown as Pick<

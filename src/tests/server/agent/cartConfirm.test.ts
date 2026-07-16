@@ -27,6 +27,28 @@ const mockProduct: Product = {
 };
 
 describe("cart confirmation boundaries", () => {
+
+  const mockExecutor = {
+    boundExecute: vi.fn().mockImplementation((name, input) => {
+      if (name === "add_to_cart") {
+        return Promise.resolve({
+          id: "cart-item-1",
+          sessionId: "s1",
+          productId: input.productId,
+          quantity: input.quantity ?? 1,
+          addedAt: new Date(),
+        });
+      }
+      if (name === "remove_from_cart") {
+        return Promise.resolve({ removedProductId: input.productId });
+      }
+      if (name === "record_event") {
+        return Promise.resolve();
+      }
+      return Promise.resolve();
+    })
+  };
+
   const mockCommerce = {
     addToCart: vi.fn(),
     removeFromCart: vi.fn(),
@@ -64,7 +86,7 @@ describe("cart confirmation boundaries", () => {
       },
     });
 
-    vi.mocked(mockCommerce.addToCart).mockResolvedValueOnce({
+    mockExecutor.boundExecute.mockResolvedValueOnce({
       id: "cart-item-1",
       sessionId: "s1",
       productId: "product-123",
@@ -78,14 +100,12 @@ describe("cart confirmation boundaries", () => {
       >[0]["commerce"],
       sessionId: "s1",
       sessionState,
-      actionId,
-    });
+      actionId, executor: mockExecutor as any });
 
-    expect(mockCommerce.addToCart).toHaveBeenCalledWith({
-      sessionId: "s1",
+    expect(mockExecutor.boundExecute).toHaveBeenCalledWith("add_to_cart", expect.objectContaining({
       productId: "product-123",
       quantity: 2,
-    });
+    }));
     expect(result).toHaveProperty("cartItem");
     const pending = sessionState.getContext().pending;
     expect(pending?.kind).toBe("confirm_cart_action");
@@ -102,8 +122,7 @@ describe("cart confirmation boundaries", () => {
         >[0]["commerce"],
         sessionId: "s1",
         sessionState,
-        actionId: "some-action-id",
-      }),
+        actionId: "some-action-id", executor: mockExecutor as any }),
     ).rejects.toThrow("No pending cart action found for this session");
   });
 
@@ -129,8 +148,7 @@ describe("cart confirmation boundaries", () => {
         >[0]["commerce"],
         sessionId: "s1",
         sessionState,
-        actionId: "incorrect-action-id",
-      }),
+        actionId: "incorrect-action-id", executor: mockExecutor as any }),
     ).rejects.toThrow("Action ID mismatch or ownership validation failed");
   });
 
@@ -157,8 +175,7 @@ describe("cart confirmation boundaries", () => {
         >[0]["commerce"],
         sessionId: "s1",
         sessionState,
-        actionId,
-      }),
+        actionId, executor: mockExecutor as any }),
     ).rejects.toThrow("Confirmation request has expired");
   });
 
@@ -178,7 +195,7 @@ describe("cart confirmation boundaries", () => {
       },
     });
 
-    vi.mocked(mockCommerce.addToCart).mockClear();
+    mockExecutor.boundExecute.mockClear();
 
     const result = await confirmCartAction({
       commerce: mockCommerce as unknown as Parameters<
@@ -186,11 +203,10 @@ describe("cart confirmation boundaries", () => {
       >[0]["commerce"],
       sessionId: "s1",
       sessionState,
-      actionId,
-    });
+      actionId, executor: mockExecutor as any });
 
     // Should not call addToCart again
-    expect(mockCommerce.addToCart).not.toHaveBeenCalled();
+    expect(mockExecutor.boundExecute).not.toHaveBeenCalledWith("add_to_cart", expect.anything());
     expect(result).toHaveProperty("cartItem");
   });
 
@@ -217,8 +233,7 @@ describe("cart confirmation boundaries", () => {
         >[0]["commerce"],
         sessionId: "s1",
         sessionState,
-        actionId,
-      }),
+        actionId, executor: mockExecutor as any }),
     ).rejects.toThrow("Action is currently being processed");
   });
 
@@ -248,8 +263,7 @@ describe("cart confirmation boundaries", () => {
         >[0]["commerce"],
         sessionId: "s1",
         sessionState,
-        actionId,
-      }),
+        actionId, executor: mockExecutor as any }),
     ).rejects.toThrow(
       "Product price or stock status has changed, please re-confirm",
     );
@@ -274,7 +288,7 @@ describe("cart confirmation boundaries", () => {
       },
     });
 
-    vi.mocked(mockCommerce.addToCart).mockResolvedValueOnce({
+    mockExecutor.boundExecute.mockResolvedValueOnce({
       id: "cart-item-2",
       sessionId: "s1",
       productId: "product-123",
@@ -288,10 +302,9 @@ describe("cart confirmation boundaries", () => {
       >[0]["commerce"],
       sessionId: "s1",
       sessionState,
-      actionId,
-    });
+      actionId, executor: mockExecutor as any });
 
-    expect(mockCommerce.addToCart).toHaveBeenCalled();
+    expect(mockExecutor.boundExecute).toHaveBeenCalled();
     expect(result).toHaveProperty("cartItem");
     const pending = sessionState.getContext().pending;
     expect(pending?.kind).toBe("confirm_cart_action");

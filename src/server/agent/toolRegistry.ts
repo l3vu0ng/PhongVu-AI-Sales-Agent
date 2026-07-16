@@ -38,11 +38,18 @@ export type ToolName =
   | "scrape_competitor_prices"
   | "find_products_from_image";
 
-export type AgentTool<TInput = Record<string, unknown>, TOutput = unknown> = {
+export type AgentTool<TInput = unknown, TOutput = unknown> = {
   name: ToolName;
   description: string;
-  execute: (input: TInput) => Promise<TOutput>;
-  requiresConfirmation?: boolean;
+  inputSchema: import("zod").ZodType<TInput>;
+  riskLevel: import("./guardedToolExecutor").ToolRiskLevel;
+  allowedRoles: readonly string[];
+  requiresApproval: boolean;
+  execute: (
+    input: TInput,
+    context: import("./guardedToolExecutor").ToolContext,
+  ) => Promise<TOutput>;
+  requiresConfirmation?: boolean; // Deprecated
 };
 
 export type AgentToolRegistry = Record<ToolName, AgentTool>;

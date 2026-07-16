@@ -16,7 +16,10 @@ import { routeChatIntent } from "./pipeline/intentRouter";
 import { handleIntent } from "./pipeline/intentHandler";
 import { generateResponse } from "./pipeline/responseGenerator";
 import { SessionStateService } from "./state/SessionState";
-import type { AgentTool, AgentToolRegistry, ToolName } from "./toolRegistry";
+import type { AgentToolRegistry, ToolName } from "./toolRegistry";
+import { createBoundToolExecutor } from "./boundToolExecutor";
+import type { ToolLifecycleHooks } from "./guardedToolExecutor";
+import { ToolExecutionError } from "./guardedToolExecutor";
 import { createConfiguredManagementOrchestrator } from "./orchestrators/management";
 import type { ManagementOrchestrator } from "./orchestrators/types";
 
@@ -113,46 +116,41 @@ function compactSearchCriteriaForTrace(
   };
 }
 
-function wrapRegistryForTrace(
-  registry: AgentToolRegistry,
-  trace: ReasoningTrace,
-): AgentToolRegistry {
-  const wrapped = {} as AgentToolRegistry;
+function createTraceHooks(trace: ReasoningTrace): ToolLifecycleHooks {
+  // Store start times by callId
+  const callStarts = new Map<string, number>();
 
-  (Object.keys(registry) as ToolName[]).forEach((name) => {
-    const tool = registry[name] as AgentTool;
-    wrapped[name] = {
-      ...tool,
-      execute: async (input) => {
-        const toolIndex =
-          trace.toolCalls.push({
-            name,
-            startedAt: new Date().toISOString(),
-          }) - 1;
-        try {
-          const output = await tool.execute(input);
-          trace.toolCalls[toolIndex] = {
-            ...trace.toolCalls[toolIndex],
-            endedAt: new Date().toISOString(),
-            ok: true,
-          };
-          return output;
-        } catch (error) {
-          trace.toolCalls[toolIndex] = {
-            ...trace.toolCalls[toolIndex],
-            endedAt: new Date().toISOString(),
-            ok: false,
-            error: error instanceof Error ? error.message : String(error),
-          };
-          throw error;
+  return {
+    beforeTool: (call) => {
+      callStarts.set(call.callId, Date.now());
+      trace.toolCalls.push({
+        name: call.name,
+        startedAt: new Date().toISOString(),
+      });
+    },
+    afterTool: (call, output) => {
+      const toolCall = trace.toolCalls.find((t) => t.name === call.name && !t.endedAt);
+      if (toolCall) {
+        toolCall.endedAt = new Date().toISOString();
+        toolCall.ok = true;
+      }
+      callStarts.delete(call.callId);
+    },
+    onToolError: (call, error) => {
+      const toolCall = trace.toolCalls.find((t) => t.name === call.name && !t.endedAt);
+      if (toolCall) {
+        toolCall.endedAt = new Date().toISOString();
+        toolCall.ok = false;
+        if (error instanceof ToolExecutionError) {
+          toolCall.error = error.code;
+        } else {
+          toolCall.error = "TOOL_FAILED";
         }
-      },
-    };
-  });
-
-  return wrapped;
+      }
+      callStarts.delete(call.callId);
+    },
+  };
 }
-
 export function createAgentRuntime(
   params: {
     commerce?: Partial<CommerceAdapter>;
@@ -201,9 +199,16 @@ export function createAgentRuntime(
       });
       endStage(trace, intentStage);
 
-      const toolRegistryWithTrace = trace
-        ? wrapRegistryForTrace(toolRegistry, trace)
-        : toolRegistry;
+      const traceHooks = trace ? createTraceHooks(trace) : undefined;
+      const toolExecutor = createBoundToolExecutor({
+        registry: toolRegistry,
+        context: {
+          sessionId,
+          userId: options?.userId,
+          roles: ["customer"],
+        },
+        hooks: traceHooks,
+      });
 
       endStage(trace, inputStage);
 
@@ -242,7 +247,7 @@ export function createAgentRuntime(
       const actionResult = await handleIntent(
         intent,
         sessionId,
-        toolRegistryWithTrace,
+        toolExecutor,
         {
           sessionState,
           commerce,

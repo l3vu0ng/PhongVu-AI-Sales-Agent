@@ -1,11 +1,13 @@
 import { SessionStateService } from "@/server/agent/state/SessionState";
 import { describe, expect, it, vi } from "vitest";
 import { handleIntent } from "@/server/agent/pipeline/intentHandler";
+import { createBoundToolExecutor } from "@/server/agent/boundToolExecutor";
 import { generateResponse } from "@/server/agent/pipeline/responseGenerator";
 import type { Intent, ActionResult } from "@/server/agent/pipeline/types";
 import type { Product } from "@/core/types";
 import type { AgentToolRegistry } from "@/server/agent/toolRegistry";
 import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
+import { z } from "zod";
 
 const mockProduct: Product = {
   id: "product-123",
@@ -63,21 +65,37 @@ describe("intentHandler & responseGenerator visual fallback pipeline", () => {
       find_products_from_image: {
         name: "find_products_from_image",
         description: "",
+        inputSchema: z.any(),
+        riskLevel: "read",
+        allowedRoles: ["customer"],
+        requiresApproval: false,
         execute: mockFindProductsFromImage,
       },
       recommend_products: {
         name: "recommend_products",
         description: "",
+        inputSchema: z.any(),
+        riskLevel: "read",
+        allowedRoles: ["customer"],
+        requiresApproval: false,
         execute: mockRecommendProducts,
       },
       record_event: {
         name: "record_event",
         description: "",
+        inputSchema: z.any(),
+        riskLevel: "read",
+        allowedRoles: ["customer"],
+        requiresApproval: false,
         execute: vi.fn(),
       },
       rag_knowledge_search: {
         name: "rag_knowledge_search",
         description: "",
+        inputSchema: z.any(),
+        riskLevel: "read",
+        allowedRoles: ["customer"],
+        requiresApproval: false,
         execute: vi.fn().mockResolvedValue([]),
       },
     } as unknown as AgentToolRegistry;
@@ -93,7 +111,7 @@ describe("intentHandler & responseGenerator visual fallback pipeline", () => {
     };
 
     // Execute handleIntent with fallback outcome
-    const result = await handleIntent(intent, "session-123", registry, {
+    const result = await handleIntent(intent, "session-123", createBoundToolExecutor({ registry, context: { sessionId: String("session-123"), roles: ["customer"] } }), {
       commerce,
       rawMessage: "laptop hoc AI duoi 25 trieu",
       sessionState: new SessionStateService(
@@ -116,6 +134,7 @@ describe("intentHandler & responseGenerator visual fallback pipeline", () => {
         useCase: "study",
         query: expect.stringContaining("hoc AI"),
       }),
+      expect.anything()
     );
 
     // It updates context context with preferences (category = Laptop)

@@ -1,6 +1,8 @@
 import { SessionStateService } from "@/server/agent/state/SessionState";
 import { describe, it, expect, vi } from "vitest";
+import { z } from "zod";
 import { handleIntent } from "@/server/agent/pipeline/intentHandler";
+import { createBoundToolExecutor } from "@/server/agent/boundToolExecutor";
 import { routeIntent } from "@/server/agent/pipeline/intentRouter";
 import type { AgentSalesContext, Product } from "@/core/types";
 import type { AgentToolRegistry } from "@/server/agent/toolRegistry";
@@ -44,6 +46,10 @@ function createMockRegistry(): AgentToolRegistry {
     recommend_products: {
       name: "recommend_products",
       description: "",
+      inputSchema: z.any(),
+      riskLevel: "read",
+      allowedRoles: ["customer"],
+      requiresApproval: false,
       execute: vi
         .fn()
         .mockResolvedValue([
@@ -53,11 +59,19 @@ function createMockRegistry(): AgentToolRegistry {
     record_event: {
       name: "record_event",
       description: "",
+      inputSchema: z.any(),
+      riskLevel: "read",
+      allowedRoles: ["customer"],
+      requiresApproval: false,
       execute: vi.fn().mockResolvedValue(undefined),
     },
     rag_knowledge_search: {
       name: "rag_knowledge_search",
       description: "",
+      inputSchema: z.any(),
+      riskLevel: "read",
+      allowedRoles: ["customer"],
+      requiresApproval: false,
       execute: vi.fn().mockResolvedValue([]),
     },
   } as unknown as AgentToolRegistry;
@@ -105,7 +119,7 @@ describe("Multi-turn context retention — diagnostic", () => {
 
     console.log("[Turn 1] Intent:", JSON.stringify(intent1, null, 2));
 
-    const result1 = await handleIntent(intent1, sessionId, registry, {
+    const result1 = await handleIntent(intent1, sessionId, createBoundToolExecutor({ registry, context: { sessionId: String(sessionId), roles: ["customer"] } }), {
       sessionState: new SessionStateService(
         "1",
         commerce as unknown as Pick<
@@ -148,7 +162,7 @@ describe("Multi-turn context retention — diagnostic", () => {
       JSON.stringify(storedContext, null, 2),
     );
 
-    const result2 = await handleIntent(intent2, sessionId, registry, {
+    const result2 = await handleIntent(intent2, sessionId, createBoundToolExecutor({ registry, context: { sessionId: String(sessionId), roles: ["customer"] } }), {
       sessionState: new SessionStateService(
         "1",
         commerce as unknown as Pick<
@@ -188,7 +202,7 @@ describe("Multi-turn context retention — diagnostic", () => {
       JSON.stringify(storedContext, null, 2),
     );
 
-    const result3 = await handleIntent(intent3, sessionId, registry, {
+    const result3 = await handleIntent(intent3, sessionId, createBoundToolExecutor({ registry, context: { sessionId: String(sessionId), roles: ["customer"] } }), {
       sessionState: new SessionStateService(
         "1",
         commerce as unknown as Pick<

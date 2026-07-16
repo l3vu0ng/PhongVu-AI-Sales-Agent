@@ -15,11 +15,14 @@ type CartCommerce = {
   getProductById: (productId: string) => Promise<Product | null>;
 };
 
+import type { ToolName } from "./toolRegistry";
+
 export async function confirmCartAction(params: {
   commerce: CartCommerce;
   sessionId: string;
   sessionState: SessionStateService;
   actionId: string;
+  executor: { boundExecute: <T>(name: ToolName, input: unknown) => Promise<T> };
 }): Promise<{ cartItem: CartItem } | { removedProductId: string }> {
   const context = params.sessionState.getContext();
   const pending = context.pending;
@@ -88,13 +91,11 @@ export async function confirmCartAction(params: {
 
   try {
     if (pending.action.type === "remove_from_cart") {
-      await params.commerce.removeFromCart({
-        sessionId: params.sessionId,
+      await params.executor.boundExecute("remove_from_cart", {
         productId: pending.action.productId!,
       });
 
-      await params.commerce.recordEvent({
-        sessionId: params.sessionId,
+      await params.executor.boundExecute("record_event", {
         eventType: "agent_action",
         productId: pending.action.productId!,
         metadata: { action: "remove_from_cart" },
@@ -112,14 +113,12 @@ export async function confirmCartAction(params: {
 
     if (pending.action.type === "add_to_cart") {
       const quantity = pending.action.quantity ?? 1;
-      const cartItem = await params.commerce.addToCart({
-        sessionId: params.sessionId,
+      const cartItem = await params.executor.boundExecute<CartItem>("add_to_cart", {
         productId: pending.action.productId!,
         quantity,
       });
 
-      await params.commerce.recordEvent({
-        sessionId: params.sessionId,
+      await params.executor.boundExecute("record_event", {
         eventType: "add_to_cart",
         productId: pending.action.productId!,
         metadata: { quantity },

@@ -27,6 +27,8 @@ function buildAttachmentEvidence(
   };
 }
 
+import { z } from "zod";
+
 export function createFindProductsFromImageTool(params: {
   commerce: CommerceForImageSearch;
 }): AgentTool {
@@ -34,6 +36,14 @@ export function createFindProductsFromImageTool(params: {
     name: "find_products_from_image",
     description:
       "Find the closest product matches from a conversation image attachment.",
+    inputSchema: z.object({
+      attachmentId: z.string(),
+      query: z.string().optional(),
+      priceMax: z.number().optional(),
+    }),
+    riskLevel: "read",
+    allowedRoles: ["customer", "agent", "admin"],
+    requiresApproval: false,
     execute: async (input) => {
       const args = input as {
         attachmentId: string;
