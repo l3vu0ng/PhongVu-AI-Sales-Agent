@@ -1,6 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { createLLMPlannerOrchestrator } from "@/server/agent/orchestrators/llmPlanner";
-import type { LLMProviderClient } from "@/core/types";
 import type { OrchestrationRunInput } from "@/server/agent/orchestrators/types";
 import { ToolExecutionError } from "@/server/agent/guardedToolExecutor";
 
@@ -73,7 +72,7 @@ describe("LLM Planner Orchestrator", () => {
   });
 
   it("should return undefined in 'shadow' mode but log plan", async () => {
-    const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => { });
     mockLlm.chat.mockResolvedValueOnce({
       content: JSON.stringify([{ tool: "check_stock", args: { productId: "123" } }]),
     });
@@ -83,7 +82,7 @@ describe("LLM Planner Orchestrator", () => {
 
     expect(result).toBeUndefined(); // Falls back to deterministic
     expect(mockExecutor.boundExecute).not.toHaveBeenCalled(); // DOES NOT execute
-    
+
     // Wait for the async shadow logging
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(consoleSpy).toHaveBeenCalledWith("[SHADOW] LLM Planner generated plan:", expect.any(String));
