@@ -245,14 +245,36 @@ export function createAgentRuntime(
       const toolSelectionStage = startStage(trace, "tool_selection", {
         candidateTools: Object.keys(toolRegistry),
       });
+      const { createLLMPlannerOrchestrator } = await import("./orchestrators/llmPlanner");
+      const plannerMode = (process.env.LLM_PLANNER_MODE || "off") as "off" | "shadow" | "enabled";
+      const llmPlanner = createLLMPlannerOrchestrator({ llm: primaryLlm, mode: plannerMode });
+
+      const plannerResult = await llmPlanner.run({
+        intent,
+        sessionId,
+        rawMessage,
+        context: hydratedContext ? { agentContext: hydratedContext } : undefined,
+        executor: toolExecutor,
+      });
+      
+      setStageMetadata(trace, toolSelectionStage, {
+        plannerMode,
+        plannerSuccess: Boolean(plannerResult),
+      });
       endStage(trace, toolSelectionStage);
 
       const toolExecutionStage = startStage(trace, "tool_execution");
-      const actionResult = await handleIntent(intent, sessionId, toolExecutor, {
-        sessionState,
-        commerce,
-        rawMessage,
-      });
+      
+      let actionResult: import("./pipeline/types").ActionResult;
+      if (plannerResult) {
+        actionResult = { evidence: plannerResult.evidence };
+      } else {
+        actionResult = await handleIntent(intent, sessionId, toolExecutor, {
+          sessionState,
+          commerce,
+          rawMessage,
+        });
+      }
       if (orchestrationResult?.evidence.length) {
         actionResult.evidence = [
           ...(actionResult.evidence ?? []),
