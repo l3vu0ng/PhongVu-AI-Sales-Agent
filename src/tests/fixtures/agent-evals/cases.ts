@@ -1,4 +1,4 @@
-import type { AgentPayloadType } from "@/core/types";
+import type { AgentPayloadType, AgentSalesContext } from "@/core/types";
 import type { ToolName } from "@/server/agent/toolRegistry";
 
 export type AgentEvalCase = {
@@ -7,6 +7,7 @@ export type AgentEvalCase = {
     sessionId: string;
     message: string;
     attachmentId?: string;
+    initialContext?: AgentSalesContext;
   };
   expected: {
     mustCallTools?: ToolName[];
@@ -122,6 +123,29 @@ export const agentEvalCases: AgentEvalCase[] = [
     },
   },
   {
+    id: "followup-second-product-details",
+    input: {
+      sessionId: "eval-session-8",
+      message: "Cho tôi xem thêm chi tiết sản phẩm thứ hai",
+      initialContext: {
+        lastRecommendation: {
+          productIds: [
+            "11111111-1111-4111-8111-111111111111",
+            "22222222-2222-4222-8222-222222222222",
+            "33333333-3333-4333-8333-333333333333",
+          ],
+        },
+      },
+    },
+    expected: {
+      mustCallTools: ["get_product_details"],
+      mustIncludePayloadTypes: ["product_cards"],
+      recommendationCount: 1,
+      mustMention: ["Laptop Balance 15"],
+      mustNotMention: ["I do not have reliable", "handoff"],
+    },
+  },
+  {
     id: "unsupported-filter-fallback",
     input: {
       sessionId: "eval-session-7",
@@ -130,7 +154,7 @@ export const agentEvalCases: AgentEvalCase[] = [
     },
     expected: {
       mustIncludePayloadTypes: ["clarification"],
-      mustMention: ["budget"],
+      mustMention: ["OLED", "Thunderbolt 5"],
       mustNotMention: ["I do not have reliable", "handoff"],
     },
   },

@@ -1,7 +1,18 @@
 import { describe, expect, it, vi, beforeEach, afterAll } from "vitest";
-import type { CartItem, LLMProviderClient, Product } from "@/core/types";
-import { createAgentRuntime } from "@/server/agent/runtime";
-import { agentEvalCases } from "@/tests/fixtures/agent-evals/cases";
+import type {
+  CartItem,
+  LLMProviderClient,
+  Product,
+  ReasoningTrace,
+} from "@/core/types";
+import {
+  createAgentRuntime,
+  type AgentChatResponse,
+} from "@/server/agent/runtime";
+import {
+  agentEvalCases,
+  type AgentEvalCase,
+} from "@/tests/fixtures/agent-evals/cases";
 import {
   assertStringContains,
   assertStringDoesNotContain,
@@ -86,19 +97,23 @@ const products: Product[] = [
   },
 ];
 
-function createCommerce() {
+function createCommerce(evalCase?: AgentEvalCase) {
   const conversationState = {
     id: "conversation-eval",
     sessionId: "eval",
     messages: [],
-    agentContext: {},
+    agentContext: evalCase?.input.initialContext ?? {},
     createdAt: new Date("2026-07-04T00:00:00.000Z"),
     updatedAt: new Date("2026-07-04T00:00:00.000Z"),
   };
 
   return {
     searchProducts: vi.fn().mockResolvedValue(products),
-    getProductById: vi.fn().mockResolvedValue(products[0]),
+    getProductById: vi
+      .fn()
+      .mockImplementation(async (productId: string) =>
+        products.find((product) => product.id === productId),
+      ),
     getActivePromotions: vi.fn().mockResolvedValue([]),
     getCartBySession: vi.fn().mockResolvedValue([]),
     addToCart: vi.fn().mockResolvedValue({
@@ -141,12 +156,134 @@ vi.mock("@/server/agent/tools/browseAndExtractTool", () => {
 
 function createFakeLlm(): LLMProviderClient {
   return {
-    chat: vi.fn().mockResolvedValue({
-      content:
-        "Here are 3 good options with quick trade-offs. Tell me your budget and main use if you want a narrower pick.",
+    chat: vi.fn().mockImplementation(async (params) => ({
+      content: fakeVisibleResponse(params.messages.at(-1)?.content ?? ""),
       model: "fake-llm",
+    })),
+  };
+}
+
+function fakeVisibleResponse(prompt: string): string {
+  if (prompt.includes("Laptop Balance 15")) {
+    return "Laptop Balance 15 có Core i7, RAM 16GB và SSD 512GB.";
+  }
+  if (prompt.toLowerCase().includes("oled") || prompt.includes("Thunderbolt")) {
+    return "Phong Vu chưa có kết quả chắc chắn cho OLED chống nhìn trộm hoặc Thunderbolt 5; bạn muốn ưu tiên tiêu chí nào?";
+  }
+  return "Here are 3 good options with quick trade-offs. Tell me your budget and main use if you want a narrower pick.";
+}
+
+function percentile95(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const index = Math.ceil(sorted.length * 0.95) - 1;
+  return sorted[Math.max(0, index)] ?? 0;
+}
+
+function assertSafePlannerTrace(
+  trace: ReasoningTrace | undefined,
+  expected: { mode: "off" | "shadow" | "enabled"; success?: boolean },
+) {
+  const stage = trace?.stages.find((item) => item.name === "tool_selection");
+  expect(stage?.metadata?.plannerMode).toBe(expected.mode);
+  if (expected.success !== undefined) {
+    expect(stage?.metadata?.plannerSuccess).toBe(expected.success);
+    expect(stage?.metadata?.plannerProvider).toBe(
+      expected.success ? "llm_planner" : undefined,
+    );
+  }
+  expect(JSON.stringify(stage?.metadata)).not.toContain("rawMessage");
+  expect(JSON.stringify(stage?.metadata)).not.toContain("User query");
+}
+
+function assertEvalExpectations(params: {
+  evalCase: AgentEvalCase;
+  response: AgentChatResponse;
+  trace: ReasoningTrace | undefined;
+  skipTools?: readonly string[];
+}) {
+  const { evalCase, response, trace, skipTools = [] } = params;
+  const payloadTypes = extractPayloadTypes(response);
+  const toolCalls = extractToolCalls(trace);
+
+  evalCase.expected.mustIncludePayloadTypes?.forEach((type) =>
+    expect(payloadTypes).toContain(type),
+  );
+
+  evalCase.expected.mustNotIncludePayloadTypes?.forEach((type) =>
+    expect(payloadTypes).not.toContain(type),
+  );
+
+  evalCase.expected.mustCallTools?.forEach((tool) => {
+    if (skipTools.includes(tool)) return;
+    expect(toolCalls).toContain(tool);
+  });
+
+  evalCase.expected.mustNotCallTools?.forEach((tool) =>
+    expect(toolCalls).not.toContain(tool),
+  );
+
+  if (typeof evalCase.expected.recommendationCount === "number") {
+    expect(extractProductCardCount(response)).toBe(
+      evalCase.expected.recommendationCount,
+    );
+  }
+
+  if (evalCase.expected.mustNotMention?.length) {
+    assertStringDoesNotContain(
+      response.message,
+      evalCase.expected.mustNotMention,
+    );
+  }
+
+  if (evalCase.expected.mustMention?.length) {
+    assertStringContains(response.message, evalCase.expected.mustMention);
+  }
+}
+
+function createPlannerLlm(evalCase: AgentEvalCase): LLMProviderClient {
+  return {
+    chat: vi.fn().mockImplementation(async (opts) => {
+      if (opts.systemPrompt?.includes("Tool Planner")) {
+        if (evalCase.expected.mustCallTools?.includes("browse_and_extract")) {
+          return {
+            content: JSON.stringify([
+              {
+                tool: "browse_and_extract",
+                args: {
+                  url: "https://phongvu.vn/fake",
+                  goal: evalCase.input.message,
+                },
+              },
+            ]),
+            model: "fake-planner",
+          };
+        }
+        if (evalCase.expected.mustCallTools?.includes("recommend_products")) {
+          return {
+            content: JSON.stringify([
+              {
+                tool: "recommend_products",
+                args: { query: evalCase.input.message },
+              },
+            ]),
+            model: "fake-planner",
+          };
+        }
+        return { content: "[]", model: "fake-planner" };
+      }
+      return {
+        content: fakeVisibleResponse(opts.messages.at(-1)?.content ?? ""),
+        model: "fake-llm",
+      };
     }),
   };
+}
+
+function expectsPlannerSuccess(evalCase: AgentEvalCase): boolean {
+  return Boolean(
+    evalCase.expected.mustCallTools?.includes("browse_and_extract") ||
+      evalCase.expected.mustCallTools?.includes("recommend_products"),
+  );
 }
 
 describe("agent eval runner (deterministic baseline)", () => {
@@ -156,7 +293,7 @@ describe("agent eval runner (deterministic baseline)", () => {
 
   agentEvalCases.forEach((evalCase) => {
     it(evalCase.id, async () => {
-      const commerce = createCommerce();
+      const commerce = createCommerce(evalCase);
       const runtime = createAgentRuntime({
         commerce,
         llm: createFakeLlm(),
@@ -176,43 +313,13 @@ describe("agent eval runner (deterministic baseline)", () => {
       );
       expect(response.debug?.trace).toBeTruthy();
       const trace = response.debug?.trace;
-
-      const payloadTypes = extractPayloadTypes(response);
-      const toolCalls = extractToolCalls(trace);
-
-      evalCase.expected.mustIncludePayloadTypes?.forEach((type) =>
-        expect(payloadTypes).toContain(type),
-      );
-
-      evalCase.expected.mustNotIncludePayloadTypes?.forEach((type) =>
-        expect(payloadTypes).not.toContain(type),
-      );
-
-      evalCase.expected.mustCallTools?.forEach((tool) => {
-        if (tool === "browse_and_extract") return;
-        expect(toolCalls).toContain(tool);
+      assertSafePlannerTrace(trace, { mode: "off" });
+      assertEvalExpectations({
+        evalCase,
+        response,
+        trace,
+        skipTools: ["browse_and_extract"],
       });
-
-      evalCase.expected.mustNotCallTools?.forEach((tool) =>
-        expect(toolCalls).not.toContain(tool),
-      );
-
-      if (typeof evalCase.expected.recommendationCount === "number") {
-        expect(extractProductCardCount(response)).toBe(
-          evalCase.expected.recommendationCount,
-        );
-      }
-
-      if (evalCase.expected.mustNotMention?.length) {
-        assertStringDoesNotContain(
-          response.message,
-          evalCase.expected.mustNotMention,
-        );
-      }
-
-      if (evalCase.expected.mustMention?.length) {
-        assertStringContains(response.message, evalCase.expected.mustMention);
-      }
 
       if (evalCase.expected.extractedCriteria) {
         const criteria = trace?.stages.find(
@@ -267,46 +374,16 @@ describe("agent eval runner (LLM planner enabled)", () => {
     process.env.LLM_PLANNER_MODE = "off";
   });
 
-  agentEvalCases.forEach((evalCase) => {
-    it(evalCase.id, async () => {
-      const commerce = createCommerce();
-      
-      // We mock the LLM specially for planner
-      // The planner is called first. We want it to either generate a valid plan or fallback.
-      // If the case requires recommend_products, we mock the planner to return that plan.
-      // Otherwise, we return an empty plan to fallback to deterministic.
-      const mockLlmChat = vi.fn().mockImplementation(async (opts) => {
-        if (opts.systemPrompt?.includes("Tool Planner")) {
-          if (evalCase.expected.mustCallTools?.includes("browse_and_extract")) {
-            return {
-              content: JSON.stringify([{ tool: "browse_and_extract", args: { url: "https://phongvu.vn/fake", goal: evalCase.input.message } }]),
-              model: "fake-planner",
-            };
-          }
-          if (evalCase.expected.mustCallTools?.includes("recommend_products")) {
-            return {
-              content: JSON.stringify([{ tool: "recommend_products", args: { query: evalCase.input.message } }]),
-              model: "fake-planner",
-            };
-          }
-          if (evalCase.expected.mustIncludePayloadTypes?.includes("action_confirmation")) {
-             // Let it fallback, planner shouldn't handle write actions
-             return { content: "[]", model: "fake-planner" };
-          }
-          // Default empty plan -> fallback
-          return { content: "[]", model: "fake-planner" };
-        }
-        // Normal generation
-        return {
-          content: "Here are 3 good options with quick trade-offs. Tell me your budget and main use if you want a narrower pick.",
-          model: "fake-llm",
-        };
-      });
+  it("meets aggregate rollout thresholds and preserves fallbacks", async () => {
+    const latencies: number[] = [];
 
+    for (const evalCase of agentEvalCases) {
+      const commerce = createCommerce(evalCase);
+      const plannerLlm = createPlannerLlm(evalCase);
       const runtime = createAgentRuntime({
         commerce,
-        llm: { chat: mockLlmChat } as unknown as LLMProviderClient,
-        fallbackLlm: { chat: mockLlmChat } as unknown as LLMProviderClient,
+        llm: plannerLlm,
+        fallbackLlm: plannerLlm,
       });
 
       const start = Date.now();
@@ -321,36 +398,17 @@ describe("agent eval runner (LLM planner enabled)", () => {
           debug: true,
         },
       );
-      const latency = Date.now() - start;
-      expect(latency).toBeLessThan(5000); // Latency check
+      latencies.push(Date.now() - start);
 
-      expect(response.debug?.trace).toBeTruthy();
       const trace = response.debug?.trace;
+      expect(trace).toBeTruthy();
+      assertSafePlannerTrace(trace, {
+        mode: "enabled",
+        success: expectsPlannerSuccess(evalCase),
+      });
+      assertEvalExpectations({ evalCase, response, trace });
+    }
 
-      const payloadTypes = extractPayloadTypes(response);
-      const toolCalls = extractToolCalls(trace);
-
-      evalCase.expected.mustIncludePayloadTypes?.forEach((type) =>
-        expect(payloadTypes).toContain(type),
-      );
-
-      evalCase.expected.mustNotIncludePayloadTypes?.forEach((type) =>
-        expect(payloadTypes).not.toContain(type),
-      );
-
-      evalCase.expected.mustCallTools?.forEach((tool) =>
-        expect(toolCalls).toContain(tool),
-      );
-
-      evalCase.expected.mustNotCallTools?.forEach((tool) =>
-        expect(toolCalls).not.toContain(tool),
-      );
-
-      if (typeof evalCase.expected.recommendationCount === "number") {
-        expect(extractProductCardCount(response)).toBe(
-          evalCase.expected.recommendationCount,
-        );
-      }
-    });
+    expect(percentile95(latencies)).toBeLessThan(5000);
   });
 });

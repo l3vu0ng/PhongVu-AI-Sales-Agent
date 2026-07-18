@@ -273,6 +273,7 @@ export function createAgentRuntime(
 
       setStageMetadata(trace, toolSelectionStage, {
         plannerMode,
+        plannerProvider: plannerResult?.provider,
         plannerSuccess: Boolean(plannerResult),
       });
       endStage(trace, toolSelectionStage);

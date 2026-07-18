@@ -11,9 +11,9 @@ This handoff document details the state of the project after completing the `llm
     - Handled fallback gracefully: invalid plans, unknown tools, or execution errors revert seamlessly to the deterministic `intentRouter` and `handleIntent` flow.
   - **Issue #21 (Phase 1 Rollout Readiness & Rollback):**
     - Froze Phase 1 rollout thresholds (Quality Parity, Write Blocking Safety, <1% Error-rate, <5000ms Latency) in [docs/specs/baseline-records.md](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/docs/specs/baseline-records.md).
-    - Expanded [cases.ts](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/src/tests/fixtures/agent-evals/cases.ts) with stable Vietnamese evaluation cases covering web evidence queries and unsupported filter fallbacks.
-    - Verified that trace metadata safely captures the planner execution metrics.
-    - Verified that all 257/257 tests pass and the codebase is completely type-safe (`pnpm tsc --noEmit` yields 0 errors).
+    - Expanded [cases.ts](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/src/tests/fixtures/agent-evals/cases.ts) with stable Vietnamese evaluation cases covering criteria, follow-up detail retrieval, web evidence queries, and unsupported filter fallbacks.
+    - Verified that trace metadata safely captures planner mode, success, and provider without storing raw shopper text.
+    - Recorded reproducible verification evidence in [phase-1-rollout-verification.md](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/docs/specs/phase-1-rollout-verification.md).
     - Authored the Go/No-Go Decision ADR: [0004-phase-1-rollout-decision.md](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/docs/adr/0004-phase-1-rollout-decision.md).
   - **Git Operations:**
     - All changes successfully committed and pushed to the remote branch `improved-arch-baseline` on `l3vu0ng/PhongVu-AI-Sales-Agent`.
@@ -25,6 +25,7 @@ This handoff document details the state of the project after completing the `llm
 - **Walkthrough:** [walkthrough.md](file:///home/dell/.gemini/antigravity-ide/brain/a3d84940-c16c-4544-829a-6185535154c5/walkthrough.md)
 - **ADR 0004:** [0004-phase-1-rollout-decision.md](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/docs/adr/0004-phase-1-rollout-decision.md)
 - **Baseline Specs:** [baseline-records.md](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/docs/specs/baseline-records.md)
+- **Verification Ledger:** [phase-1-rollout-verification.md](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/docs/specs/phase-1-rollout-verification.md)
 
 ## Next Steps
 

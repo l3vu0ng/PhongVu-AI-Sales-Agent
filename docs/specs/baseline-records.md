@@ -82,7 +82,18 @@ To safely promote the LLM Planner (`LLM_PLANNER_MODE=enabled`) to production coh
 
 ---
 
-## 4. Acceptance Matrix (Baseline State)
+## 5. Phase 1 Rollout Verification
+
+The reproducible verification ledger is recorded in [phase-1-rollout-verification.md](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/docs/specs/phase-1-rollout-verification.md).
+
+- `pnpm eval:agent` covers deterministic rollback and enabled-planner rollout behavior in one suite.
+- The enabled-planner rollout test computes P95 from all eval-case latencies and asserts it stays below `5000ms`.
+- The eval set includes Vietnamese criteria extraction, follow-up detail retrieval, web evidence, unsupported-filter fallback, broad clarification, and cart confirmation.
+- Debug trace checks assert only safe planner metadata (`plannerMode`, `plannerSuccess`, `plannerProvider`) and reject raw shopper text in planner metadata.
+
+---
+
+## 6. Acceptance Matrix (Baseline State)
 
 Based on the verified current architecture, here is the baseline state of the acceptance criteria:
 

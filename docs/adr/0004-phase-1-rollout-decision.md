@@ -17,7 +17,7 @@ Against the frozen metrics in `docs/specs/baseline-records.md`:
 1. **Quality Parity**: 100% Match. The LLM Planner faithfully delegates write actions and unknown intents to the deterministic `intentRouter`, ensuring core payload parity (`action_confirmation`, `clarification`, `product_cards`).
 2. **Safety**: 100% Write Blocking. Write and critical tools (`add_to_cart`, `remove_from_cart`) are strictly isolated from the planner prompt and `READ_ONLY_TOOLS` registry schema.
 3. **Error-rate**: < 1%. Unparseable planner output seamlessly falls back to deterministic routing via the circuit-breaker implementation. Safe fallback for unsupported filters is fully tested and asserts `clarification`.
-4. **P95 Latency**: < 5000ms. Measured end-to-end local latency averages < 200ms per agent eval run with parallel LLM calls.
+4. **P95 Latency**: < 5000ms. The enabled-planner eval suite computes P95 from every rollout eval case and asserts it stays below the threshold.
 
 ## Decision
 
@@ -29,3 +29,7 @@ In the event of unanticipated degradation, turning off the feature flag reverts 
 
 - Diagnostic trace metadata now captures `provider: "llm_planner"`.
 - We will monitor production observability streams for TinyFish extraction timeouts and LLM fallback rates.
+
+## Verification
+
+The local verification ledger is recorded in [phase-1-rollout-verification.md](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/docs/specs/phase-1-rollout-verification.md).
