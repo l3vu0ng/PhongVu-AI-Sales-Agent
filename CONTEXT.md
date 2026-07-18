@@ -3,7 +3,7 @@
 This context defines the ubiquitous language and core domain concepts for the PhongVu AI Sales Agent.
 
 ## Language
- 
+
 **SessionStateService**:
 A service that manages state load, merge, and persistence logic across agent sessions.
 _Avoid_: State manager, Session store
@@ -35,4 +35,3 @@ _Avoid_: Active planning, Direct execution
 **Fallback**:
 The deterministic backup path that catches LLM Planner errors, invalid tool configurations, or write attempts and routes the execution back to the deterministic intent router.
 _Avoid_: Circuit breaker, Failover
-   

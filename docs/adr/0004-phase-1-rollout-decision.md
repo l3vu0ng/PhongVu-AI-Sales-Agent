@@ -22,7 +22,7 @@ Against the frozen metrics in `docs/specs/baseline-records.md`:
 ## Decision
 
 We will proceed with Phase 1 rollout (`LLM_PLANNER_MODE=enabled`) for production cohorts.
-The determinism guarantees and safe fallbacks are robust enough to confidently ship this iteration. 
+The determinism guarantees and safe fallbacks are robust enough to confidently ship this iteration.
 In the event of unanticipated degradation, turning off the feature flag reverts exactly to the baseline deterministic flow with zero downtime.
 
 ## Consequences

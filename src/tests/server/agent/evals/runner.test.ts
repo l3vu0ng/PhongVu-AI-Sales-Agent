@@ -126,7 +126,7 @@ vi.mock("@/server/agent/tools/browseAndExtractTool", () => {
   return {
     createBrowseAndExtractTool: vi.fn().mockReturnValue({
       name: "browse_and_extract",
-      inputSchema: { parseAsync: async (x: any) => x },
+      inputSchema: { parseAsync: async (x: unknown) => x },
       allowedRoles: ["customer", "agent", "admin"],
       riskLevel: "read",
       requiresApproval: false,
@@ -163,7 +163,6 @@ describe("agent eval runner (deterministic baseline)", () => {
         fallbackLlm: createFakeLlm(),
       });
 
-      const start = Date.now();
       const response = await runtime.chat(
         {
           conversationId: evalCase.input.sessionId,
@@ -175,8 +174,6 @@ describe("agent eval runner (deterministic baseline)", () => {
           debug: true,
         },
       );
-      const latency = Date.now() - start;
-
       expect(response.debug?.trace).toBeTruthy();
       const trace = response.debug?.trace;
 

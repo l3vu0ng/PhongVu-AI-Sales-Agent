@@ -1,10 +1,5 @@
-import type {
-  Evidence,
-  LLMProviderClient,
-  AgentSalesContext,
-} from "@/core/types";
+import type { Evidence, LLMProviderClient } from "@/core/types";
 import type { OrchestrationRunInput, OrchestrationRunResult } from "./types";
-import { ToolExecutionError } from "../guardedToolExecutor";
 import type { ToolName } from "../toolRegistry";
 
 export type LLMPlannerMode = "off" | "shadow" | "enabled";
@@ -46,12 +41,25 @@ Rules:
 3. If no tools are needed, output an empty array [].
 `;
 
-function isValidPlan(plan: unknown): plan is Array<{ tool: ToolName; args: unknown }> {
+type PlannerToolCall = {
+  tool: ToolName;
+  args: unknown;
+};
+
+function isPlanCandidate(value: unknown): value is { tool: string } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "tool" in value &&
+    typeof value.tool === "string"
+  );
+}
+
+function isValidPlan(plan: unknown): plan is PlannerToolCall[] {
   if (!Array.isArray(plan)) return false;
   for (const item of plan) {
-    if (!item || typeof item !== "object") return false;
-    if (typeof (item as any).tool !== "string") return false;
-    if (!READ_ONLY_TOOLS.has((item as any).tool as ToolName)) {
+    if (!isPlanCandidate(item)) return false;
+    if (!READ_ONLY_TOOLS.has(item.tool as ToolName)) {
       return false; // Invalid or write tool detected
     }
   }
@@ -59,7 +67,9 @@ function isValidPlan(plan: unknown): plan is Array<{ tool: ToolName; args: unkno
 }
 
 export interface LLMPlannerOrchestrator {
-  run(input: OrchestrationRunInput): Promise<OrchestrationRunResult | undefined>;
+  run(
+    input: OrchestrationRunInput,
+  ): Promise<OrchestrationRunResult | undefined>;
 }
 
 export function createLLMPlannerOrchestrator(params: {
@@ -92,15 +102,24 @@ export function createLLMPlannerOrchestrator(params: {
           let parsedPlan: unknown;
           try {
             // Attempt to parse the content. We strip any potential markdown blocks if present.
-            const cleanContent = response.content.replace(/^```json/m, '').replace(/```$/m, '').trim();
+            const cleanContent = response.content
+              .replace(/^```json/m, "")
+              .replace(/```$/m, "")
+              .trim();
             parsedPlan = JSON.parse(cleanContent);
-          } catch (e) {
-            console.error("LLM Planner returned invalid JSON:", response.content);
+          } catch {
+            console.error(
+              "LLM Planner returned invalid JSON:",
+              response.content,
+            );
             return undefined;
           }
 
           if (!isValidPlan(parsedPlan)) {
-            console.warn("LLM Planner returned invalid plan or write tools:", parsedPlan);
+            console.warn(
+              "LLM Planner returned invalid plan or write tools:",
+              parsedPlan,
+            );
             return undefined;
           }
 
@@ -113,11 +132,16 @@ export function createLLMPlannerOrchestrator(params: {
 
       if (params.mode === "shadow") {
         // Run asynchronously, log it, but do not block or execute
-        planPromise.then(plan => {
-          if (plan) {
-            console.log("[SHADOW] LLM Planner generated plan:", JSON.stringify(plan));
-          }
-        }).catch(err => console.error("[SHADOW] LLM Planner failed:", err));
+        planPromise
+          .then((plan) => {
+            if (plan) {
+              console.log(
+                "[SHADOW] LLM Planner generated plan:",
+                JSON.stringify(plan),
+              );
+            }
+          })
+          .catch((err) => console.error("[SHADOW] LLM Planner failed:", err));
         return undefined;
       }
 
@@ -136,7 +160,10 @@ export function createLLMPlannerOrchestrator(params: {
 
       try {
         for (const call of plan) {
-          const result = await input.executor.boundExecute(call.tool, call.args);
+          const result = await input.executor.boundExecute(
+            call.tool,
+            call.args,
+          );
           rawResult[call.tool] = result;
           evidence.push({
             source: "llm_planner",

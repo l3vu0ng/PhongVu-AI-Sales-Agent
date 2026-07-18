@@ -113,7 +113,8 @@ export const agentEvalCases: AgentEvalCase[] = [
     id: "web-evidence-browse",
     input: {
       sessionId: "eval-session-6",
-      message: "tim review chi tiet laptop PV-LAP-001 tren mang xem co nong khong",
+      message:
+        "tim review chi tiet laptop PV-LAP-001 tren mang xem co nong khong",
     },
     expected: {
       mustCallTools: ["browse_and_extract"],
@@ -124,7 +125,8 @@ export const agentEvalCases: AgentEvalCase[] = [
     id: "unsupported-filter-fallback",
     input: {
       sessionId: "eval-session-7",
-      message: "laptop duoi 25 trieu co man hinh oled chong nhin trom va cong thunderbolt 5",
+      message:
+        "laptop duoi 25 trieu co man hinh oled chong nhin trom va cong thunderbolt 5",
     },
     expected: {
       mustIncludePayloadTypes: ["clarification"],
