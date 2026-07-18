@@ -1,7 +1,8 @@
 import type { Evidence } from "@/core/types";
+import type { ToolName } from "@/server/agent/toolRegistry";
 import type { Intent } from "@/server/agent/pipeline/types";
 
-export type OrchestrationProvider = "tinyfish";
+export type OrchestrationProvider = "tinyfish" | "llm_planner";
 
 export type OrchestrationContext = Record<string, unknown> & {
   url?: string;
@@ -13,6 +14,9 @@ export type OrchestrationRunInput = {
   sessionId: string;
   rawMessage: string;
   context?: Record<string, unknown>;
+  executor?: {
+    boundExecute: <T>(name: ToolName, input: unknown) => Promise<T>;
+  };
 };
 
 export type OrchestrationRunResult = {

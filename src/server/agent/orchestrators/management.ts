@@ -73,6 +73,10 @@ function toEvidence(params: {
   };
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export function createManagementOrchestrator(params: {
   tinyFish?: TaskOrchestrator;
 }): ManagementOrchestrator {
@@ -80,7 +84,8 @@ export function createManagementOrchestrator(params: {
 
   return {
     async run(input): Promise<OrchestrationRunResult | undefined> {
-      if (!tinyFish || !shouldUseUrlAutomation(input)) {
+      // Check if we have either the executor or the direct fallback tinyFish task orchestrator
+      if ((!input.executor && !tinyFish) || !shouldUseUrlAutomation(input)) {
         return undefined;
       }
 
@@ -90,14 +95,44 @@ export function createManagementOrchestrator(params: {
       }
 
       const goal = input.rawMessage;
-      const rawResult = await tinyFish.orchestrate(goal, {
-        ...input.context,
-        sessionId: input.sessionId,
-        url,
-      });
+      let rawResult: unknown;
+      try {
+        if (input.executor) {
+          rawResult = await input.executor.boundExecute("browse_and_extract", {
+            url,
+            goal,
+          });
+        } else if (tinyFish) {
+          rawResult = await tinyFish.orchestrate(goal, {
+            ...input.context,
+            sessionId: input.sessionId,
+            url,
+          });
+        } else {
+          return undefined;
+        }
+      } catch (error) {
+        console.error("ManagementOrchestrator URL automation failed:", error);
+        // Degrade gracefully: return failure evidence instead of crashing the turn
+        return {
+          provider: "tinyfish",
+          goal,
+          rawResult: { error: errorMessage(error) },
+          evidence: [
+            {
+              source: "tinyfish",
+              sourceUrl: url,
+              dataVersion: "tinyfish-url-automation",
+              lastUpdated: new Date(),
+              confidence: 0.7,
+              content: `${goal}: Failed to retrieve external information.`,
+            },
+          ],
+        };
+      }
 
       return {
-        provider: tinyFish.provider,
+        provider: "tinyfish",
         goal,
         rawResult,
         evidence: [toEvidence({ url, result: rawResult, goal })],

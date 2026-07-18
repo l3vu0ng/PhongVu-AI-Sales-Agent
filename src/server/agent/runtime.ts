@@ -2,6 +2,7 @@ import type {
   AgentPayload,
   Evidence,
   LLMProviderClient,
+  Product,
   ReasoningTrace,
 } from "@/core/types";
 import {
@@ -21,6 +22,8 @@ import type { ToolLifecycleHooks } from "./guardedToolExecutor";
 import { ToolExecutionError } from "./guardedToolExecutor";
 import { createConfiguredManagementOrchestrator } from "./orchestrators/management";
 import type { ManagementOrchestrator } from "./orchestrators/types";
+import type { ActionResult } from "./pipeline/types";
+import type { RankedProduct } from "../recommendation/reranker";
 
 export type AgentChatResponse = {
   sessionId: string;
@@ -74,6 +77,10 @@ function setStageMetadata(
     ...(stage.metadata ?? {}),
     ...metadata,
   };
+}
+
+function isPlannerRawResult(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }
 
 function compactSearchCriteriaForTrace(
@@ -234,6 +241,7 @@ export function createAgentRuntime(
         context: hydratedContext
           ? { agentContext: hydratedContext }
           : undefined,
+        executor: toolExecutor,
       });
       setStageMetadata(trace, planningStage, {
         provider: orchestrationResult?.provider,
@@ -244,14 +252,55 @@ export function createAgentRuntime(
       const toolSelectionStage = startStage(trace, "tool_selection", {
         candidateTools: Object.keys(toolRegistry),
       });
+      const { createLLMPlannerOrchestrator } =
+        await import("./orchestrators/llmPlanner");
+      const plannerMode = (process.env.LLM_PLANNER_MODE || "off") as
+        "off" | "shadow" | "enabled";
+      const llmPlanner = createLLMPlannerOrchestrator({
+        llm: primaryLlm,
+        mode: plannerMode,
+      });
+
+      const plannerResult = await llmPlanner.run({
+        intent,
+        sessionId,
+        rawMessage,
+        context: hydratedContext
+          ? { agentContext: hydratedContext }
+          : undefined,
+        executor: toolExecutor,
+      });
+
+      setStageMetadata(trace, toolSelectionStage, {
+        plannerMode,
+        plannerProvider: plannerResult?.provider,
+        plannerSuccess: Boolean(plannerResult),
+      });
       endStage(trace, toolSelectionStage);
 
       const toolExecutionStage = startStage(trace, "tool_execution");
-      const actionResult = await handleIntent(intent, sessionId, toolExecutor, {
-        sessionState,
-        commerce,
-        rawMessage,
-      });
+
+      let actionResult: ActionResult;
+      if (plannerResult) {
+        actionResult = { evidence: plannerResult.evidence };
+        const rawResult = isPlannerRawResult(plannerResult.rawResult)
+          ? plannerResult.rawResult
+          : {};
+        if (Array.isArray(rawResult["recommend_products"])) {
+          actionResult.rankedProducts = rawResult[
+            "recommend_products"
+          ] as RankedProduct[];
+        }
+        if (Array.isArray(rawResult["compare_products"])) {
+          actionResult.products = rawResult["compare_products"] as Product[];
+        }
+      } else {
+        actionResult = await handleIntent(intent, sessionId, toolExecutor, {
+          sessionState,
+          commerce,
+          rawMessage,
+        });
+      }
       if (orchestrationResult?.evidence.length) {
         actionResult.evidence = [
           ...(actionResult.evidence ?? []),

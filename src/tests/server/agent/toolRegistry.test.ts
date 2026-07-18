@@ -50,6 +50,7 @@ describe("internal agent tool registry", () => {
 
     expect(Object.keys(registry).sort()).toEqual([
       "add_to_cart",
+      "browse_and_extract",
       "check_price",
       "check_stock",
       "compare_products",
@@ -64,6 +65,27 @@ describe("internal agent tool registry", () => {
       "scrape_competitor_prices",
       "search_products",
     ]);
+  });
+
+  it("registers browse_and_extract as a governed read-only tool", async () => {
+    const registry = createToolRegistry({ commerce: commerce() });
+    const tool = registry.browse_and_extract;
+
+    expect(tool.riskLevel).toBe("read");
+    expect(tool.requiresApproval).toBe(false);
+    expect(tool.allowedRoles).toEqual(["customer", "agent", "admin"]);
+
+    await expect(
+      executeTool(
+        registry,
+        "browse_and_extract",
+        {
+          url: "not-a-url",
+          goal: "",
+        },
+        { context: { sessionId: "s1", roles: ["customer"] } },
+      ),
+    ).rejects.toThrow("Invalid arguments");
   });
 
   it("executes product search and returns real commerce data", async () => {
