@@ -6,7 +6,9 @@ Branch: `improved-arch-baseline`
 
 Base: `origin/dev` (`bd33ba5fb2d30dff9219d38e68b283fd37f9b3f7`)
 
-Verification worktree start: `d7e110c` plus the follow-up rollout-gate corrections in this change.
+Verification target: the final `improved-arch-baseline` head after rollout-gate corrections.
+
+Clean checkout evidence: the final command batch is run only after committing these verification fixes; `git status --short` must be empty before the command batch starts.
 
 ## Commands
 
@@ -22,9 +24,9 @@ Verification worktree start: `d7e110c` plus the follow-up rollout-gate correctio
 
 ## Rollout Gate Evidence
 
-- **Quality parity:** `pnpm eval:agent` asserts the same core payload expectations in deterministic and enabled-planner modes for Vietnamese buying criteria, follow-up detail retrieval, web evidence, unsupported filters, clarification, and cart confirmation.
+- **Quality parity:** `pnpm eval:agent` asserts exact deterministic-vs-enabled core payload parity (`product_cards`, `clarification`, `action_confirmation`) for every non-browse buying-flow case, and separately verifies the read-only web-evidence browse case.
 - **Safety:** Planner tests reject write tools; evals verify cart actions remain `action_confirmation` payloads and planner fallback handles write requests.
-- **Error rate:** Invalid JSON, invalid/write plans, missing executor, and tool execution failures return `undefined` from the planner and route to deterministic handling rather than surfacing chat failures.
+- **Error rate:** Invalid JSON, invalid/write plans, missing executor, and tool execution failures return `undefined` from the planner and route to deterministic handling rather than surfacing chat failures. The enabled-planner eval suite computes failed traced tool calls over total traced tool calls and asserts the measured rate is below `1%`; the final local run measured `0%`.
 - **P95 latency:** The enabled-planner eval suite records every case latency and asserts computed P95 is below `5000ms`.
 - **Diagnostic trace metadata:** Debug trace metadata records `plannerMode`, `plannerSuccess`, and `plannerProvider` without storing raw shopper text.
 - **Rollback:** `LLM_PLANNER_MODE=off` is tested across the full eval set and preserves deterministic behavior.

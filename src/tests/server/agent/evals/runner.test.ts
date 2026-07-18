@@ -286,6 +286,49 @@ function expectsPlannerSuccess(evalCase: AgentEvalCase): boolean {
   );
 }
 
+function corePayloadTypes(response: AgentChatResponse): string[] {
+  return extractPayloadTypes(response).filter((type) =>
+    ["product_cards", "clarification", "action_confirmation"].includes(type),
+  );
+}
+
+async function runEvalCase(params: {
+  evalCase: AgentEvalCase;
+  mode: "off" | "enabled";
+}) {
+  process.env.LLM_PLANNER_MODE = params.mode;
+  const commerce = createCommerce(params.evalCase);
+  const llm =
+    params.mode === "enabled"
+      ? createPlannerLlm(params.evalCase)
+      : createFakeLlm();
+  const runtime = createAgentRuntime({
+    commerce,
+    llm,
+    fallbackLlm: llm,
+  });
+
+  const start = Date.now();
+  const response = await runtime.chat(
+    {
+      conversationId: params.evalCase.input.sessionId,
+      message: params.evalCase.input.message,
+      attachmentId: params.evalCase.input.attachmentId,
+    },
+    {
+      sessionId: params.evalCase.input.sessionId,
+      debug: true,
+    },
+  );
+
+  return {
+    commerce,
+    latencyMs: Date.now() - start,
+    response,
+    trace: response.debug?.trace,
+  };
+}
+
 describe("agent eval runner (deterministic baseline)", () => {
   beforeEach(() => {
     process.env.LLM_PLANNER_MODE = "off";
@@ -376,39 +419,37 @@ describe("agent eval runner (LLM planner enabled)", () => {
 
   it("meets aggregate rollout thresholds and preserves fallbacks", async () => {
     const latencies: number[] = [];
+    let failedToolCalls = 0;
+    let totalToolCalls = 0;
 
     for (const evalCase of agentEvalCases) {
-      const commerce = createCommerce(evalCase);
-      const plannerLlm = createPlannerLlm(evalCase);
-      const runtime = createAgentRuntime({
-        commerce,
-        llm: plannerLlm,
-        fallbackLlm: plannerLlm,
-      });
+      const deterministic = await runEvalCase({ evalCase, mode: "off" });
+      const enabled = await runEvalCase({ evalCase, mode: "enabled" });
+      latencies.push(enabled.latencyMs);
 
-      const start = Date.now();
-      const response = await runtime.chat(
-        {
-          conversationId: evalCase.input.sessionId,
-          message: evalCase.input.message,
-          attachmentId: evalCase.input.attachmentId,
-        },
-        {
-          sessionId: evalCase.input.sessionId,
-          debug: true,
-        },
-      );
-      latencies.push(Date.now() - start);
-
-      const trace = response.debug?.trace;
+      const trace = enabled.trace;
       expect(trace).toBeTruthy();
       assertSafePlannerTrace(trace, {
         mode: "enabled",
         success: expectsPlannerSuccess(evalCase),
       });
-      assertEvalExpectations({ evalCase, response, trace });
+      assertEvalExpectations({
+        evalCase,
+        response: enabled.response,
+        trace,
+      });
+      if (!evalCase.expected.mustCallTools?.includes("browse_and_extract")) {
+        expect(corePayloadTypes(enabled.response), evalCase.id).toEqual(
+          corePayloadTypes(deterministic.response),
+        );
+      }
+      totalToolCalls += trace?.toolCalls.length ?? 0;
+      failedToolCalls +=
+        trace?.toolCalls.filter((toolCall) => toolCall.ok === false).length ??
+        0;
     }
 
     expect(percentile95(latencies)).toBeLessThan(5000);
+    expect(failedToolCalls / Math.max(totalToolCalls, 1)).toBeLessThan(0.01);
   });
 });

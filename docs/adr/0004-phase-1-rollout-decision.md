@@ -30,6 +30,13 @@ In the event of unanticipated degradation, turning off the feature flag reverts 
 - Diagnostic trace metadata now captures `provider: "llm_planner"`.
 - We will monitor production observability streams for TinyFish extraction timeouts and LLM fallback rates.
 
+## Accepted Risks
+
+- The enabled planner is evaluated with mocked LLM and TinyFish responses locally; production rollout still needs cohort monitoring for provider latency, timeout, and malformed-output rates.
+- Web evidence remains supplemental and read-only. If external extraction fails or returns weak evidence, the deterministic catalog flow remains the fallback and no cart or checkout mutation is allowed.
+- `LLM_PLANNER_MODE=off` remains the rollback control. Turning it off disables planner execution without requiring data migration or checkout changes.
+- The first enabled cohort should watch P95 latency, planner fallback rate, TinyFish timeout rate, and any `onToolError` trace events before broader rollout.
+
 ## Verification
 
 The local verification ledger is recorded in [phase-1-rollout-verification.md](file:///home/dell/Documents/projects/PhongVu-AI-Sales-Agent/docs/specs/phase-1-rollout-verification.md).
