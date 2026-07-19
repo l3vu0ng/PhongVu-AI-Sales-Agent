@@ -1,6 +1,18 @@
-import { describe, expect, it, vi } from "vitest";
-import { createManagementOrchestrator } from "@/server/agent/orchestrators/management";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  createConfiguredManagementOrchestrator,
+  createManagementOrchestrator,
+} from "@/server/agent/orchestrators/management";
 import type { TaskOrchestrator } from "@/server/agent/orchestrators/types";
+
+// Avoid constructing the real TinyFish SDK client when the configured
+// orchestrator factory is exercised.
+vi.mock("@/server/agent/orchestrators/tinyfish", () => ({
+  createTinyFishOrchestrator: vi.fn(() => ({
+    provider: "tinyfish",
+    orchestrate: vi.fn(),
+  })),
+}));
 
 function createTinyFishStub(): TaskOrchestrator {
   return {
@@ -131,5 +143,96 @@ describe("createManagementOrchestrator", () => {
     expect(result).toBeUndefined();
     expect(executor.boundExecute).not.toHaveBeenCalled();
     expect(tinyFish.orchestrate).not.toHaveBeenCalled();
+  });
+
+  it("returns undefined when neither an executor nor TinyFish is available", async () => {
+    const orchestrator = createManagementOrchestrator({});
+
+    const result = await orchestrator.run({
+      intent: { type: "knowledge_search", query: "check url" },
+      sessionId: "session-1",
+      rawMessage: "Extract products from https://example.com/listing",
+    });
+
+    expect(result).toBeUndefined();
+  });
+
+  describe("summarizeTinyFishResult", () => {
+    async function runWithResult(rawResult: unknown) {
+      const executor = { boundExecute: vi.fn().mockResolvedValue(rawResult) };
+      const orchestrator = createManagementOrchestrator({});
+      return orchestrator.run({
+        intent: { type: "knowledge_search", query: "check url" },
+        sessionId: "session-1",
+        rawMessage: "Extract products from https://example.com/listing",
+        executor,
+      });
+    }
+
+    it("prefers the summary field when TinyFish returns one", async () => {
+      const result = await runWithResult({ summary: "All products listed" });
+      expect(result?.evidence[0].content).toContain("All products listed");
+    });
+
+    it("summarizes up to three extracted products when no summary is present", async () => {
+      const result = await runWithResult({
+        products: [
+          { name: "A", price: "1" },
+          { name: "B", price: "2" },
+          { name: "C", price: "3" },
+          { name: "D", price: "4" },
+        ],
+      });
+
+      expect(result?.evidence[0].content).toContain(
+        "TinyFish extracted products: A - 1; B - 2; C - 3",
+      );
+      expect(result?.evidence[0].content).not.toContain("D");
+    });
+
+    it("falls back to the page title when there are no products or summary", async () => {
+      const result = await runWithResult({ title: "Catalog Page" });
+      expect(result?.evidence[0].content).toContain(
+        "TinyFish inspected page: Catalog Page",
+      );
+    });
+
+    it("uses the default summary when extracted products carry no usable fields", async () => {
+      const result = await runWithResult({ products: [{}] });
+      expect(result?.evidence[0].content).toContain(
+        "TinyFish completed the requested URL automation.",
+      );
+    });
+
+    it("uses the default summary when the result is not an object", async () => {
+      const result = await runWithResult(null);
+      expect(result?.evidence[0].content).toContain(
+        "TinyFish completed the requested URL automation.",
+      );
+    });
+  });
+});
+
+describe("createConfiguredManagementOrchestrator", () => {
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  afterEach(() => {
+    process.env = originalEnv;
+  });
+
+  it("returns undefined when the TinyFish API key is not configured", () => {
+    delete process.env.TINYFISH_API_KEY;
+    expect(createConfiguredManagementOrchestrator()).toBeUndefined();
+  });
+
+  it("builds a TinyFish-backed orchestrator when the API key is configured", () => {
+    process.env.TINYFISH_API_KEY = "tf-key";
+    const orchestrator = createConfiguredManagementOrchestrator();
+    expect(orchestrator).toBeDefined();
+    expect(typeof orchestrator?.run).toBe("function");
   });
 });

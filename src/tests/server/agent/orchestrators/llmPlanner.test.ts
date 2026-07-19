@@ -139,4 +139,72 @@ describe("LLM Planner Orchestrator", () => {
 
     expect(result).toBeUndefined(); // Gracefully falls back
   });
+
+  it("should return undefined when no executor is available for a valid plan", async () => {
+    mockLlm.chat.mockResolvedValueOnce({
+      content: JSON.stringify([
+        { tool: "check_price", args: { productId: "123" } },
+      ]),
+    });
+
+    const planner = createLLMPlannerOrchestrator({
+      llm: mockLlm as LLMProviderClient,
+      mode: "enabled",
+    });
+    const { executor: _executor, ...inputWithoutExecutor } = baseInput;
+    const result = await planner.run(inputWithoutExecutor);
+
+    expect(result).toBeUndefined();
+  });
+
+  it("should return undefined when the plan falls outside the active sales phase", async () => {
+    // recommend_products is read-only but not allowed for a product_action turn.
+    mockLlm.chat.mockResolvedValueOnce({
+      content: JSON.stringify([
+        { tool: "recommend_products", args: { query: "laptop" } },
+      ]),
+    });
+
+    const planner = createLLMPlannerOrchestrator({
+      llm: mockLlm as LLMProviderClient,
+      mode: "enabled",
+    });
+    const result = await planner.run(baseInput);
+
+    expect(result).toBeUndefined();
+    expect(mockExecutor.boundExecute).not.toHaveBeenCalled();
+  });
+
+  it("should return undefined when the LLM call itself fails", async () => {
+    mockLlm.chat.mockRejectedValueOnce(new Error("LLM unavailable"));
+
+    const planner = createLLMPlannerOrchestrator({
+      llm: mockLlm as LLMProviderClient,
+      mode: "enabled",
+    });
+    const result = await planner.run(baseInput);
+
+    expect(result).toBeUndefined();
+    expect(mockExecutor.boundExecute).not.toHaveBeenCalled();
+  });
+
+  it("should not log a shadow plan when the planner returns an empty plan", async () => {
+    const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    mockLlm.chat.mockResolvedValueOnce({ content: "[]" });
+
+    const planner = createLLMPlannerOrchestrator({
+      llm: mockLlm as LLMProviderClient,
+      mode: "shadow",
+    });
+    const result = await planner.run(baseInput);
+
+    expect(result).toBeUndefined();
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(consoleSpy).not.toHaveBeenCalledWith(
+      "[SHADOW] LLM Planner generated plan:",
+      expect.any(String),
+    );
+    consoleSpy.mockRestore();
+  });
 });

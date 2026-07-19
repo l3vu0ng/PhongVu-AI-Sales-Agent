@@ -13,6 +13,7 @@
     "format:check": "prettier . --check",
     "format": "prettier . --write",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "eval:agent": "vitest run src/tests/server/agent/evals",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui"
