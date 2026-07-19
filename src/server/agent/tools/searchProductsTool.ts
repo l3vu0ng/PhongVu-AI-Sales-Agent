@@ -1,11 +1,11 @@
 import type { AgentTool } from "../toolRegistry";
-import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
+import type { CommerceToolsPort } from "../application/ports/commerceTools";
 
-import type { ProductSearchParams } from "@/server/agent/search/productSearchCriteria";
+import type { ProductSearchParams } from "../domain/searchCriteria";
 import { z } from "zod";
 
 export function createSearchProductsTool(params: {
-  commerce: Pick<CommerceAdapter, "searchProducts">;
+  commerce: Pick<CommerceToolsPort, "searchProducts">;
 }): AgentTool {
   return {
     name: "search_products",

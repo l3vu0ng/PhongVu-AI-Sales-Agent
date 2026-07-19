@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
 import { SessionStateService } from "@/server/agent/state/SessionState";
-import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
+import type { ConversationContextStore } from "@/server/agent/application/ports/conversationContextStore";
 import type { ConversationMessage, Product } from "@/core/types";
 
 describe("SessionStateService", () => {
   const mockCommerce = {
     updateConversationContext: vi.fn(),
-  } as unknown as Pick<CommerceAdapter, "updateConversationContext">;
+  } satisfies ConversationContextStore;
 
   it("hydrates without messages or context", () => {
     const service = SessionStateService.hydrate("s1", mockCommerce, []);

@@ -1,5 +1,5 @@
 import type { Evidence } from "@/core/types";
-import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
+import type { CommerceToolsPort } from "../application/ports/commerceTools";
 import type { AgentTool } from "../toolRegistry";
 import {
   extractProductSignals,
@@ -10,7 +10,7 @@ import { extractVisualSignals } from "../image-search/visualSignalExtraction";
 import type { FindProductFromImageResult } from "../image-search/types";
 
 type CommerceForImageSearch = Pick<
-  CommerceAdapter,
+  CommerceToolsPort,
   | "getConversationAttachment"
   | "markConversationAttachmentStatus"
   | "searchProducts"

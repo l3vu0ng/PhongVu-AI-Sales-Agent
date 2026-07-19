@@ -2,7 +2,6 @@ import type {
   AgentPayload,
   Evidence,
   LLMProviderClient,
-  Product,
   ReasoningTrace,
 } from "@/core/types";
 import {
@@ -12,18 +11,16 @@ import {
 import { openaiProvider } from "@/server/ai/openaiProvider";
 import { createToolRegistry } from "@/server/agent/toolRegistry";
 import { createRagRetriever } from "@/server/rag/retriever";
+import { handleSalesTurn } from "./application/handleSalesTurn";
 import type { ChatInput } from "./chatInput";
-import { routeChatIntent } from "./pipeline/intentRouter";
-import { handleIntent } from "./pipeline/intentHandler";
 import { generateResponse } from "./pipeline/responseGenerator";
+import { directSalesTurn } from "./pipeline/turnDirector";
 import { SessionStateService } from "./state/SessionState";
 import { createBoundToolExecutor } from "./boundToolExecutor";
 import type { ToolLifecycleHooks } from "./guardedToolExecutor";
 import { ToolExecutionError } from "./guardedToolExecutor";
 import { createConfiguredManagementOrchestrator } from "./orchestrators/management";
 import type { ManagementOrchestrator } from "./orchestrators/types";
-import type { ActionResult } from "./pipeline/types";
-import type { RankedProduct } from "../recommendation/reranker";
 
 export type AgentChatResponse = {
   sessionId: string;
@@ -79,10 +76,6 @@ function setStageMetadata(
   };
 }
 
-function isPlannerRawResult(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 function compactSearchCriteriaForTrace(
   criteria: unknown,
 ): Record<string, unknown> | undefined {
@@ -123,31 +116,31 @@ function compactSearchCriteriaForTrace(
 }
 
 function createTraceHooks(trace: ReasoningTrace): ToolLifecycleHooks {
-  // Store start times by callId
-  const callStarts = new Map<string, number>();
-
   return {
     beforeTool: (call) => {
-      callStarts.set(call.callId, Date.now());
       trace.toolCalls.push({
+        callId: call.callId,
         name: call.name,
         startedAt: new Date().toISOString(),
       });
     },
     afterTool: (call, _output) => {
-      const toolCall = trace.toolCalls.find(
-        (t) => t.name === call.name && !t.endedAt,
-      );
+      const toolCall = trace.toolCalls.find((t) => t.callId === call.callId);
       if (toolCall) {
         toolCall.endedAt = new Date().toISOString();
         toolCall.ok = true;
       }
-      callStarts.delete(call.callId);
     },
     onToolError: (call, error) => {
-      const toolCall = trace.toolCalls.find(
-        (t) => t.name === call.name && !t.endedAt,
-      );
+      let toolCall = trace.toolCalls.find((t) => t.callId === call.callId);
+      if (!toolCall) {
+        toolCall = {
+          callId: call.callId,
+          name: call.name,
+          startedAt: new Date().toISOString(),
+        };
+        trace.toolCalls.push(toolCall);
+      }
       if (toolCall) {
         toolCall.endedAt = new Date().toISOString();
         toolCall.ok = false;
@@ -157,7 +150,6 @@ function createTraceHooks(trace: ReasoningTrace): ToolLifecycleHooks {
           toolCall.error = "TOOL_FAILED";
         }
       }
-      callStarts.delete(call.callId);
     },
   };
 }
@@ -198,10 +190,22 @@ export function createAgentRuntime(
       const conversation = await commerce.getOrCreateConversation(sessionId);
       endStage(trace, contextStage);
 
+      const sessionState = SessionStateService.hydrate(
+        sessionId,
+        commerce,
+        conversation.messages,
+        conversation.agentContext,
+      );
+      const hydratedContext = sessionState.getContext();
+
       const intentStage = startStage(trace, "intent_classification");
-      const intent = routeChatIntent(input);
+      const directedTurn = directSalesTurn(input, hydratedContext);
+      const { intent } = directedTurn;
       setStageMetadata(trace, intentStage, {
         intentType: intent.type,
+        salesPhase: directedTurn.phase,
+        qualificationRequired: directedTurn.qualification.requiredFields,
+        qualificationMissing: directedTurn.qualification.missingFields,
         searchCriteria:
           "searchCriteria" in intent
             ? compactSearchCriteriaForTrace(intent.searchCriteria)
@@ -222,13 +226,6 @@ export function createAgentRuntime(
 
       endStage(trace, inputStage);
 
-      const sessionState = SessionStateService.hydrate(
-        sessionId,
-        commerce,
-        conversation.messages,
-        conversation.agentContext,
-      );
-      const hydratedContext = sessionState.getContext();
       const rawMessage = input.message?.trim() ?? "";
 
       const planningStage = startStage(trace, "planning", {
@@ -238,9 +235,11 @@ export function createAgentRuntime(
         intent,
         sessionId,
         rawMessage,
-        context: hydratedContext
-          ? { agentContext: hydratedContext }
-          : undefined,
+        context: {
+          agentContext: hydratedContext,
+          salesPhase: directedTurn.phase,
+          qualification: directedTurn.qualification,
+        },
         executor: toolExecutor,
       });
       setStageMetadata(trace, planningStage, {
@@ -265,9 +264,11 @@ export function createAgentRuntime(
         intent,
         sessionId,
         rawMessage,
-        context: hydratedContext
-          ? { agentContext: hydratedContext }
-          : undefined,
+        context: {
+          agentContext: hydratedContext,
+          salesPhase: directedTurn.phase,
+          qualification: directedTurn.qualification,
+        },
         executor: toolExecutor,
       });
 
@@ -280,33 +281,15 @@ export function createAgentRuntime(
 
       const toolExecutionStage = startStage(trace, "tool_execution");
 
-      let actionResult: ActionResult;
-      if (plannerResult) {
-        actionResult = { evidence: plannerResult.evidence };
-        const rawResult = isPlannerRawResult(plannerResult.rawResult)
-          ? plannerResult.rawResult
-          : {};
-        if (Array.isArray(rawResult["recommend_products"])) {
-          actionResult.rankedProducts = rawResult[
-            "recommend_products"
-          ] as RankedProduct[];
-        }
-        if (Array.isArray(rawResult["compare_products"])) {
-          actionResult.products = rawResult["compare_products"] as Product[];
-        }
-      } else {
-        actionResult = await handleIntent(intent, sessionId, toolExecutor, {
-          sessionState,
-          commerce,
-          rawMessage,
-        });
-      }
-      if (orchestrationResult?.evidence.length) {
-        actionResult.evidence = [
-          ...(actionResult.evidence ?? []),
-          ...orchestrationResult.evidence,
-        ];
-      }
+      const actionResult = await handleSalesTurn({
+        directedTurn,
+        sessionId,
+        rawMessage,
+        executor: toolExecutor,
+        sessionState,
+        plannerResult,
+        orchestrationEvidence: orchestrationResult?.evidence,
+      });
       endStage(trace, toolExecutionStage);
 
       if (rawMessage) {

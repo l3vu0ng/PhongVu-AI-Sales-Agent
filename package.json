@@ -20,9 +20,9 @@
   "dependencies": {
     "@astryxdesign/core": "0.1.4",
     "@astryxdesign/theme-neutral": "0.1.4",
+    "@langchain/langgraph": "^1.4.8",
     "@stylexjs/stylex": "0.18.3",
     "@supabase/supabase-js": "^2.110.0",
-    "@terminal3/t3n-sdk": "^4.2.0",
     "@tiny-fish/sdk": "^0.0.9",
     "@types/uuid": "^11.0.0",
     "langfuse": "^3.38.20",

@@ -1,20 +1,13 @@
+import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import type { Evidence, LLMProviderClient } from "@/core/types";
+import {
+  isPlannerPlanAllowed,
+  isReadOnlyPlannerPlan,
+  type PlannerToolCall,
+} from "../domain/planningPolicy";
 import type { OrchestrationRunInput, OrchestrationRunResult } from "./types";
-import type { ToolName } from "../toolRegistry";
 
 export type LLMPlannerMode = "off" | "shadow" | "enabled";
-
-const READ_ONLY_TOOLS = new Set<ToolName>([
-  "search_products",
-  "get_product_details",
-  "check_stock",
-  "check_price",
-  "get_promotions",
-  "compare_products",
-  "recommend_products",
-  "rag_knowledge_search",
-  "browse_and_extract",
-]);
 
 const PLANNER_SYSTEM_PROMPT = `You are the Tool Planner for the PhongVu AI Sales Agent.
 Your job is to read the user's query and decide which read-only tools to execute to fulfill the Vietnamese buying flow.
@@ -41,29 +34,39 @@ Rules:
 3. If no tools are needed, output an empty array [].
 `;
 
-type PlannerToolCall = {
-  tool: ToolName;
-  args: unknown;
+type PlannerGraphState = {
+  input: OrchestrationRunInput;
+  shouldExecute: boolean;
+  plan?: PlannerToolCall[];
+  rawResult: Record<string, unknown>;
+  evidence: Evidence[];
+  rejectedReason?: string;
 };
 
-function isPlanCandidate(value: unknown): value is { tool: string } {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "tool" in value &&
-    typeof value.tool === "string"
+const PlannerGraphAnnotation = Annotation.Root({
+  input: Annotation<OrchestrationRunInput>(),
+  shouldExecute: Annotation<boolean>(),
+  plan: Annotation<PlannerToolCall[] | undefined>(),
+  rawResult: Annotation<Record<string, unknown>>(),
+  evidence: Annotation<Evidence[]>(),
+  rejectedReason: Annotation<string | undefined>(),
+});
+
+function parsePlannerPlan(content: string): unknown {
+  return JSON.parse(
+    content
+      .replace(/^```json/m, "")
+      .replace(/```$/m, "")
+      .trim(),
   );
 }
 
-function isValidPlan(plan: unknown): plan is PlannerToolCall[] {
-  if (!Array.isArray(plan)) return false;
-  for (const item of plan) {
-    if (!isPlanCandidate(item)) return false;
-    if (!READ_ONLY_TOOLS.has(item.tool as ToolName)) {
-      return false; // Invalid or write tool detected
-    }
-  }
-  return true;
+function plannerContext(input: OrchestrationRunInput): string {
+  return JSON.stringify({
+    shortTermContext: input.context?.agentContext ?? {},
+    salesPhase: input.context?.salesPhase,
+    qualification: input.context?.qualification,
+  });
 }
 
 export interface LLMPlannerOrchestrator {
@@ -76,68 +79,154 @@ export function createLLMPlannerOrchestrator(params: {
   llm: LLMProviderClient;
   mode: LLMPlannerMode;
 }): LLMPlannerOrchestrator {
+  const planNode = async (
+    state: typeof PlannerGraphAnnotation.State,
+  ): Promise<Partial<PlannerGraphState>> => {
+    try {
+      const response = await params.llm.chat({
+        systemPrompt: PLANNER_SYSTEM_PROMPT,
+        messages: [
+          {
+            role: "user",
+            content: `User query: ${state.input.rawMessage}\nContext: ${plannerContext(state.input)}`,
+          },
+        ],
+        temperature: 0.1,
+        maxTokens: 500,
+      });
+
+      let parsedPlan: unknown;
+      try {
+        parsedPlan = parsePlannerPlan(response.content);
+      } catch {
+        console.error("LLM Planner returned invalid JSON:", response.content);
+        return { rejectedReason: "invalid_json" };
+      }
+
+      if (!isReadOnlyPlannerPlan(parsedPlan)) {
+        console.warn(
+          "LLM Planner returned invalid plan or write tools:",
+          parsedPlan,
+        );
+        return { rejectedReason: "invalid_plan" };
+      }
+
+      return { plan: parsedPlan };
+    } catch (error) {
+      console.error("LLM Planner execution failed:", error);
+      return { rejectedReason: "planning_failed" };
+    }
+  };
+
+  const validateNode = (
+    state: typeof PlannerGraphAnnotation.State,
+  ): Partial<PlannerGraphState> => {
+    if (state.rejectedReason || !state.plan) {
+      return {};
+    }
+
+    if (
+      !isPlannerPlanAllowed(state.plan, {
+        intentType: state.input.intent.type,
+        missingQualificationFields:
+          state.input.context?.qualification?.missingFields,
+      })
+    ) {
+      console.warn(
+        "LLM Planner returned a plan outside the active sales phase:",
+        state.plan,
+      );
+      return { rejectedReason: "sales_phase_mismatch" };
+    }
+
+    return {};
+  };
+
+  const executeNode = async (
+    state: typeof PlannerGraphAnnotation.State,
+  ): Promise<Partial<PlannerGraphState>> => {
+    if (!state.input.executor || !state.plan?.length) {
+      return { rejectedReason: "executor_unavailable" };
+    }
+
+    const evidence: Evidence[] = [];
+    const rawResult: Record<string, unknown> = {};
+
+    try {
+      for (const call of state.plan) {
+        const result = await state.input.executor.boundExecute(
+          call.tool,
+          call.args,
+        );
+        rawResult[call.tool] = result;
+        evidence.push({
+          source: "llm_planner",
+          sourceUrl: "internal",
+          dataVersion: "langgraph-v1",
+          lastUpdated: new Date(),
+          confidence: 0.9,
+          content: `Executed ${call.tool}: ${JSON.stringify(result)}`,
+        });
+      }
+
+      return { rawResult, evidence };
+    } catch (error) {
+      console.error("LLM Planner tool execution failed:", error);
+      return { rejectedReason: "tool_execution_failed" };
+    }
+  };
+
+  const routeAfterValidation = (
+    state: typeof PlannerGraphAnnotation.State,
+  ): "execute_tools" | typeof END => {
+    if (
+      state.rejectedReason ||
+      !state.shouldExecute ||
+      !state.plan ||
+      state.plan.length === 0
+    ) {
+      return END;
+    }
+
+    return "execute_tools";
+  };
+
+  const graph = new StateGraph(PlannerGraphAnnotation)
+    .addNode("create_plan", planNode)
+    .addNode("validate_plan", validateNode)
+    .addNode("execute_tools", executeNode)
+    .addEdge(START, "create_plan")
+    .addEdge("create_plan", "validate_plan")
+    .addConditionalEdges("validate_plan", routeAfterValidation, [
+      "execute_tools",
+      END,
+    ])
+    .addEdge("execute_tools", END)
+    .compile();
+
+  const invokeGraph = (input: OrchestrationRunInput, shouldExecute: boolean) =>
+    graph.invoke({
+      input,
+      shouldExecute,
+      plan: undefined,
+      rawResult: {},
+      evidence: [],
+      rejectedReason: undefined,
+    });
+
   return {
     async run(input): Promise<OrchestrationRunResult | undefined> {
       if (params.mode === "off") {
         return undefined;
       }
 
-      const planPromise = (async () => {
-        try {
-          const contextStr = input.context?.agentContext
-            ? JSON.stringify(input.context.agentContext)
-            : "";
-          const response = await params.llm.chat({
-            systemPrompt: PLANNER_SYSTEM_PROMPT,
-            messages: [
-              {
-                role: "user",
-                content: `User query: ${input.rawMessage}\nContext: ${contextStr}`,
-              },
-            ],
-            temperature: 0.1,
-            maxTokens: 500,
-          });
-
-          let parsedPlan: unknown;
-          try {
-            // Attempt to parse the content. We strip any potential markdown blocks if present.
-            const cleanContent = response.content
-              .replace(/^```json/m, "")
-              .replace(/```$/m, "")
-              .trim();
-            parsedPlan = JSON.parse(cleanContent);
-          } catch {
-            console.error(
-              "LLM Planner returned invalid JSON:",
-              response.content,
-            );
-            return undefined;
-          }
-
-          if (!isValidPlan(parsedPlan)) {
-            console.warn(
-              "LLM Planner returned invalid plan or write tools:",
-              parsedPlan,
-            );
-            return undefined;
-          }
-
-          return parsedPlan;
-        } catch (error) {
-          console.error("LLM Planner execution failed:", error);
-          return undefined;
-        }
-      })();
-
       if (params.mode === "shadow") {
-        // Run asynchronously, log it, but do not block or execute
-        planPromise
-          .then((plan) => {
-            if (plan) {
+        invokeGraph(input, false)
+          .then((state) => {
+            if (state.plan?.length && !state.rejectedReason) {
               console.log(
                 "[SHADOW] LLM Planner generated plan:",
-                JSON.stringify(plan),
+                JSON.stringify(state.plan),
               );
             }
           })
@@ -145,47 +234,22 @@ export function createLLMPlannerOrchestrator(params: {
         return undefined;
       }
 
-      // mode === "enabled"
-      const plan = await planPromise;
-      if (!plan || plan.length === 0) {
-        return undefined; // Fallback to deterministic routing
-      }
+      const state = await invokeGraph(input, true);
 
-      if (!input.executor) {
+      if (
+        state.rejectedReason ||
+        !state.plan?.length ||
+        !state.evidence.length
+      ) {
         return undefined;
       }
 
-      const evidence: Evidence[] = [];
-      const rawResult: Record<string, unknown> = {};
-
-      try {
-        for (const call of plan) {
-          const result = await input.executor.boundExecute(
-            call.tool,
-            call.args,
-          );
-          rawResult[call.tool] = result;
-          evidence.push({
-            source: "llm_planner",
-            sourceUrl: "internal",
-            dataVersion: "v1",
-            lastUpdated: new Date(),
-            confidence: 0.9,
-            content: `Executed ${call.tool}: ${JSON.stringify(result)}`,
-          });
-        }
-
-        return {
-          provider: "llm_planner",
-          goal: input.rawMessage,
-          rawResult,
-          evidence,
-        };
-      } catch (error) {
-        console.error("LLM Planner tool execution failed:", error);
-        // Fallback to deterministic router if execution fails
-        return undefined;
-      }
+      return {
+        provider: "llm_planner",
+        goal: input.rawMessage,
+        rawResult: state.rawResult,
+        evidence: state.evidence,
+      };
     },
   };
 }
