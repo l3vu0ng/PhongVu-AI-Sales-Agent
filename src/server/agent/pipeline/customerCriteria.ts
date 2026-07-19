@@ -1,4 +1,5 @@
 import type { SessionPreferences } from "@/core/types";
+export { mergeSessionPreferences } from "../domain/preferences";
 import {
   extractProductSearchCriteria,
   type ProductSearchCriteria,
@@ -52,33 +53,6 @@ export function extractCustomerCriteria(
       category && BROAD_INTENT_PATTERN.test(normalizedMessage),
     ),
     searchCriteria,
-  };
-}
-
-export function mergeSessionPreferences(
-  current: SessionPreferences | undefined,
-  next: ExtractedCustomerCriteria,
-): SessionPreferences {
-  const categoryChanged = Boolean(
-    current?.category &&
-    next.category &&
-    current.category.toLowerCase() !== next.category.toLowerCase(),
-  );
-  const base = categoryChanged ? undefined : current;
-
-  return {
-    ...base,
-    category: next.category ?? base?.category,
-    budgetMax: next.budgetMax ?? base?.budgetMax,
-    useCase: next.useCase ?? base?.useCase,
-    preferredBrands:
-      next.preferredBrands && next.preferredBrands.length > 0
-        ? next.preferredBrands
-        : base?.preferredBrands,
-    rejectedBrands:
-      next.rejectedBrands && next.rejectedBrands.length > 0
-        ? next.rejectedBrands
-        : base?.rejectedBrands,
   };
 }
 

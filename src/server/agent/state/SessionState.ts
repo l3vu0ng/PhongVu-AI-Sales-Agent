@@ -3,11 +3,12 @@ import type {
   AgentSalesContext,
   ConversationMessage,
 } from "@/core/types";
-import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
+import type { ConversationContextStore } from "../application/ports/conversationContextStore";
+import { SalesConversation } from "../domain/salesConversation";
+import { mergeSessionPreferences } from "../domain/preferences";
 import {
   type ExtractedCustomerCriteria,
   extractCustomerCriteria,
-  mergeSessionPreferences,
 } from "../pipeline/customerCriteria";
 
 function extractProductIdsFromPayloads(payloads: AgentPayload[] | undefined) {
@@ -24,19 +25,19 @@ function extractProductIdsFromPayloads(payloads: AgentPayload[] | undefined) {
 }
 
 export class SessionStateService {
-  private context: AgentSalesContext;
+  private conversation: SalesConversation;
 
   constructor(
     public readonly sessionId: string,
-    private commerce: Pick<CommerceAdapter, "updateConversationContext">,
+    private contextStore: ConversationContextStore,
     initialContext?: AgentSalesContext,
   ) {
-    this.context = initialContext ? structuredClone(initialContext) : {};
+    this.conversation = new SalesConversation(initialContext);
   }
 
   static hydrate(
     sessionId: string,
-    commerce: Pick<CommerceAdapter, "updateConversationContext">,
+    contextStore: ConversationContextStore,
     messages: ConversationMessage[],
     initialContext?: AgentSalesContext,
   ): SessionStateService {
@@ -86,44 +87,46 @@ export class SessionStateService {
       };
     }
 
-    return new SessionStateService(sessionId, commerce, hydratedContext);
+    return new SessionStateService(sessionId, contextStore, hydratedContext);
   }
 
   getContext(): AgentSalesContext {
-    return structuredClone(this.context);
+    return this.conversation.snapshot();
   }
 
   mergePreferences(preferences: ExtractedCustomerCriteria): void {
-    this.context.preferences = mergeSessionPreferences(
-      this.context.preferences,
-      preferences,
-    );
+    this.conversation.mergePreferences(preferences);
   }
 
   setRecommendation(productIds: string[]): void {
-    this.context.lastRecommendation = { productIds };
+    this.conversation.setRecommendation(productIds);
+  }
+
+  focusRecommendation(productId: string): void {
+    this.conversation.focusRecommendation(productId);
   }
 
   setPendingAction(pending: AgentSalesContext["pending"]): void {
-    this.context.pending = pending;
+    this.conversation.setPendingAction(pending);
   }
 
   clearPendingAction(): void {
-    this.context.pending = undefined;
+    this.conversation.clearPendingAction();
   }
 
   recordFailure(): number {
-    const current = this.context.failureCount ?? 0;
-    this.context.failureCount = current + 1;
-    return this.context.failureCount;
+    return this.conversation.recordFailure();
   }
 
   clearFailures(): void {
-    this.context.failureCount = 0;
+    this.conversation.clearFailures();
   }
 
   async persistRequired(): Promise<void> {
-    await this.commerce.updateConversationContext(this.sessionId, this.context);
+    await this.contextStore.updateConversationContext(
+      this.sessionId,
+      this.conversation.snapshot(),
+    );
   }
 
   async persistBestEffort(): Promise<void> {

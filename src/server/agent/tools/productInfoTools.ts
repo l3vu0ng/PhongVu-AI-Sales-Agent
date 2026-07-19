@@ -1,9 +1,9 @@
 import type { AgentTool } from "../toolRegistry";
-import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
+import type { CommerceToolsPort } from "../application/ports/commerceTools";
 import { z } from "zod";
 
 export function createGetProductDetailsTool(
-  commerce: Pick<CommerceAdapter, "getProductById">,
+  commerce: Pick<CommerceToolsPort, "getProductById">,
 ): AgentTool {
   return {
     name: "get_product_details",
@@ -18,7 +18,7 @@ export function createGetProductDetailsTool(
 }
 
 export function createCheckPriceTool(
-  commerce: Pick<CommerceAdapter, "checkProductPrice">,
+  commerce: Pick<CommerceToolsPort, "checkProductPrice">,
 ): AgentTool {
   return {
     name: "check_price",
@@ -33,7 +33,7 @@ export function createCheckPriceTool(
 }
 
 export function createCheckStockTool(
-  commerce: Pick<CommerceAdapter, "checkProductStock">,
+  commerce: Pick<CommerceToolsPort, "checkProductStock">,
 ): AgentTool {
   return {
     name: "check_stock",
@@ -48,7 +48,7 @@ export function createCheckStockTool(
 }
 
 export function createGetPromotionsTool(
-  commerce: Pick<CommerceAdapter, "getActivePromotions">,
+  commerce: Pick<CommerceToolsPort, "getActivePromotions">,
 ): AgentTool {
   return {
     name: "get_promotions",

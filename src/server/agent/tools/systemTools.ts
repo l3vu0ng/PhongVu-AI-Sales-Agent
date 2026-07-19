@@ -1,10 +1,10 @@
 import type { AgentTool } from "../toolRegistry";
-import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
+import type { CommerceToolsPort } from "../application/ports/commerceTools";
 import type { AgentPayload, Event, Evidence } from "@/core/types";
 import { z } from "zod";
 
 export function createRecordEventTool(
-  commerce: Pick<CommerceAdapter, "recordEvent">,
+  commerce: Pick<CommerceToolsPort, "recordEvent">,
 ): AgentTool {
   return {
     name: "record_event",
@@ -34,7 +34,7 @@ export function createRecordEventTool(
 }
 
 export function createHandoffToHumanTool(
-  commerce: Pick<CommerceAdapter, "recordEvent">,
+  commerce: Pick<CommerceToolsPort, "recordEvent">,
 ): AgentTool {
   return {
     name: "handoff_to_human",

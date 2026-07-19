@@ -282,7 +282,7 @@ function createPlannerLlm(evalCase: AgentEvalCase): LLMProviderClient {
 function expectsPlannerSuccess(evalCase: AgentEvalCase): boolean {
   return Boolean(
     evalCase.expected.mustCallTools?.includes("browse_and_extract") ||
-      evalCase.expected.mustCallTools?.includes("recommend_products"),
+    evalCase.expected.mustCallTools?.includes("recommend_products"),
   );
 }
 

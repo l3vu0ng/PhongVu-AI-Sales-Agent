@@ -1,5 +1,5 @@
 import type { AgentTool } from "../toolRegistry";
-import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
+import type { CommerceToolsPort } from "../application/ports/commerceTools";
 import {
   rankProducts,
   type RecommendationContext,
@@ -40,7 +40,7 @@ const productSearchCriteriaSchema = z.object({
 });
 
 export function createRecommendProductsTool(params: {
-  commerce: Pick<CommerceAdapter, "searchProducts">;
+  commerce: Pick<CommerceToolsPort, "searchProducts">;
 }): AgentTool {
   return {
     name: "recommend_products",

@@ -17,7 +17,11 @@ describe("LLM Planner Orchestrator", () => {
       boundExecute: vi.fn(),
     };
     baseInput = {
-      intent: { type: "greeting", message: "hi" },
+      intent: {
+        type: "product_action",
+        query: "I want to check price",
+        action: "check_price",
+      },
       sessionId: "session-1",
       rawMessage: "I want to check price",
       executor: mockExecutor as OrchestrationRunInput["executor"],

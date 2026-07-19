@@ -1,5 +1,6 @@
 import type { CartItem, Evidence, Product, Promotion } from "@/core/types";
-import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
+import type { CommerceToolsPort } from "./application/ports/commerceTools";
+import type { AgentCapability } from "./domain/capabilities";
 import { createSearchProductsTool } from "./tools/searchProductsTool";
 import { createRecommendProductsTool } from "./tools/recommendProductsTool";
 import { createCompareProductsTool } from "./tools/compareProductsTool";
@@ -23,22 +24,7 @@ import { createScrapeCompetitorPriceTool } from "./tools/zenrows";
 import { createFindProductsFromImageTool } from "./tools/findProductsFromImageTool";
 import { createBrowseAndExtractTool } from "./tools/browseAndExtractTool";
 
-export type ToolName =
-  | "search_products"
-  | "get_product_details"
-  | "compare_products"
-  | "check_price"
-  | "check_stock"
-  | "get_promotions"
-  | "recommend_products"
-  | "add_to_cart"
-  | "remove_from_cart"
-  | "record_event"
-  | "handoff_to_human"
-  | "rag_knowledge_search"
-  | "scrape_competitor_prices"
-  | "find_products_from_image"
-  | "browse_and_extract";
+export type ToolName = AgentCapability;
 
 export type AgentTool<TInput = unknown, TOutput = unknown> = {
   name: ToolName;
@@ -56,22 +42,8 @@ export type AgentTool<TInput = unknown, TOutput = unknown> = {
 
 export type AgentToolRegistry = Record<ToolName, AgentTool>;
 
-type CommerceForTools = Pick<
-  CommerceAdapter,
-  | "searchProducts"
-  | "getProductById"
-  | "checkProductPrice"
-  | "checkProductStock"
-  | "getActivePromotions"
-  | "addToCart"
-  | "removeFromCart"
-  | "recordEvent"
-  | "getConversationAttachment"
-  | "markConversationAttachmentStatus"
->;
-
 export function createToolRegistry(params: {
-  commerce: CommerceForTools;
+  commerce: CommerceToolsPort;
   ragRetriever?: RagRetriever;
 }): AgentToolRegistry {
   const { commerce, ragRetriever } = params;

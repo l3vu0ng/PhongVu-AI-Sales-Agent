@@ -1,5 +1,6 @@
 import type { Intent, ActionResult } from "./types";
-import type { ToolName } from "../toolRegistry";
+import type { ConversationContextStore } from "../application/ports/conversationContextStore";
+import type { ToolExecutorPort } from "../application/ports/toolExecutor";
 import type { RankedProduct } from "@/server/recommendation/reranker";
 import type {
   AgentSalesContext,
@@ -8,7 +9,6 @@ import type {
   Promotion,
 } from "@/core/types";
 import type { FindProductFromImageResult } from "../image-search/types";
-import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 import {
   buildRecommendationQuery,
   needsBudgetAndUseCase,
@@ -18,6 +18,7 @@ import {
   buildBudgetUseCaseQuestion,
   buildNoMatchQuestion,
 } from "./salesOrchestrator";
+import type { DirectedSalesTurn } from "./turnDirector";
 
 function productEvidence(product: Product): Evidence {
   return {
@@ -54,7 +55,7 @@ function inferContextualUseCase(params: {
 }
 
 async function loadLastRecommendationDetails(
-  executor: { boundExecute: <T>(name: ToolName, input: unknown) => Promise<T> },
+  executor: ToolExecutorPort,
   productIds: string[],
   selectedIndex?: number,
 ): Promise<RankedProduct[]> {
@@ -90,11 +91,13 @@ async function loadLastRecommendationDetails(
 export async function handleIntent(
   intent: Intent,
   sessionId: string,
-  executor: { boundExecute: <T>(name: ToolName, input: unknown) => Promise<T> },
+  executor: ToolExecutorPort,
   options?: {
     sessionState?: import("../state/SessionState").SessionStateService;
-    commerce?: Pick<CommerceAdapter, "updateConversationContext">;
+    /** @deprecated SessionStateService owns context persistence. */
+    commerce?: ConversationContextStore;
     rawMessage?: string;
+    directedTurn?: DirectedSalesTurn;
   },
 ): Promise<ActionResult> {
   if (intent.type === "greeting") {
@@ -108,6 +111,48 @@ export async function handleIntent(
           "For your privacy, you must fill shipping and payment information yourself. I can guide you through the checkout steps.",
       },
     };
+  }
+
+  if (intent.type === "handoff") {
+    if (intent.reason === "customer_requested") {
+      try {
+        await executor.boundExecute("handoff_to_human", {
+          reason: intent.reason,
+          summary: intent.query,
+        });
+      } catch {
+        return {
+          clarification: {
+            question:
+              "Hiện tôi chưa thể kết nối tư vấn viên. Bạn có thể cho tôi biết sản phẩm cần hỗ trợ không?",
+          },
+        };
+      }
+    }
+
+    return {
+      handoffReason: intent.reason,
+      handoffSummary: intent.query,
+    };
+  }
+
+  if (intent.type === "knowledge_search") {
+    const evidence = await executor
+      .boundExecute<Evidence[]>("rag_knowledge_search", {
+        query: intent.query,
+      })
+      .catch(() => []);
+
+    if (!evidence.length) {
+      return {
+        clarification: {
+          question:
+            "Bạn muốn biết chính sách bảo hành, đổi trả, trả góp hay giao hàng?",
+        },
+      };
+    }
+
+    return { evidence: evidence.slice(0, 5) };
   }
 
   if (intent.type === "cart_action") {
@@ -205,6 +250,11 @@ export async function handleIntent(
       };
     }
 
+    if (intent.selectedIndex !== undefined && options?.sessionState) {
+      options.sessionState.focusRecommendation(rankedProducts[0].product.id);
+      await options.sessionState.persistBestEffort();
+    }
+
     const selectedProducts = rankedProducts.map((item) => item.product);
     return {
       products: selectedProducts,
@@ -227,6 +277,11 @@ export async function handleIntent(
             "Which product from the previous list would you like me to open or check?",
         },
       };
+    }
+
+    if (intent.selectedIndex !== undefined && options?.sessionState) {
+      options.sessionState.focusRecommendation(rankedProducts[0].product.id);
+      await options.sessionState.persistBestEffort();
     }
 
     const selectedProducts = rankedProducts.map((item) => item.product);
@@ -482,6 +537,16 @@ export async function handleIntent(
       };
     }
 
+    if (options?.sessionState) {
+      const productIds = visualResult.rankedProducts.map(
+        (item) => item.product.id,
+      );
+      options.sessionState.clearPendingAction();
+      options.sessionState.clearFailures();
+      options.sessionState.setRecommendation(productIds);
+      await options.sessionState.persistBestEffort();
+    }
+
     return {
       products: visualResult.rankedProducts.map((item) => item.product),
       rankedProducts: visualResult.rankedProducts.map((item) => ({
@@ -494,8 +559,7 @@ export async function handleIntent(
     };
   }
 
-  const query =
-    intent.type === "knowledge_search" ? intent.query : intent.query;
+  const query = intent.query;
   const isComparison = intent.type === "comparison";
   const contextualUseCase = inferContextualUseCase({
     intent,
@@ -550,23 +614,28 @@ export async function handleIntent(
         : undefined,
   };
 
+  const directedMissingFields =
+    options?.directedTurn?.qualification.missingFields ?? [];
   if (
     intent.type === "product_discovery" &&
-    needsBudgetAndUseCase(
-      mergedPreferences,
-      intent.needsBudgetAndUseCase ||
-        options?.sessionState?.getContext().pending?.kind ===
-          "collect_budget_use_case",
-    )
+    (directedMissingFields.length > 0 ||
+      needsBudgetAndUseCase(
+        mergedPreferences,
+        intent.needsBudgetAndUseCase ||
+          options?.sessionState?.getContext().pending?.kind ===
+            "collect_budget_use_case",
+      ))
   ) {
     if (options?.sessionState) {
       options.sessionState.setPendingAction({
         kind: "collect_budget_use_case",
         askedAt: new Date().toISOString(),
-        missingFields: [
-          ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
-          ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
-        ],
+        missingFields: directedMissingFields.length
+          ? directedMissingFields
+          : [
+              ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
+              ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
+            ],
         sourceIntent: "product_discovery",
       });
       await options.sessionState.persistBestEffort();

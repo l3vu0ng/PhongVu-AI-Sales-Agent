@@ -1,9 +1,9 @@
 import type { AgentTool } from "../toolRegistry";
-import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
+import type { CommerceToolsPort } from "../application/ports/commerceTools";
 import { z } from "zod";
 
 export function createAddToCartTool(params: {
-  commerce: Pick<CommerceAdapter, "addToCart">;
+  commerce: Pick<CommerceToolsPort, "addToCart">;
 }): AgentTool {
   return {
     name: "add_to_cart",
@@ -27,7 +27,7 @@ export function createAddToCartTool(params: {
 }
 
 export function createRemoveFromCartTool(params: {
-  commerce: Pick<CommerceAdapter, "removeFromCart">;
+  commerce: Pick<CommerceToolsPort, "removeFromCart">;
 }): AgentTool {
   return {
     name: "remove_from_cart",

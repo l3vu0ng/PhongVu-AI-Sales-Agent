@@ -46,4 +46,6 @@ yarn-error.log*
 next-env.d.ts
 .codegraph/
 evals/
+!src/tests/server/agent/evals/
+!src/tests/server/agent/evals/*.test.ts
 test-result/

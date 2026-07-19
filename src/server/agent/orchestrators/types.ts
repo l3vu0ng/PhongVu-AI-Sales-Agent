@@ -1,6 +1,6 @@
-import type { Evidence } from "@/core/types";
-import type { ToolName } from "@/server/agent/toolRegistry";
-import type { Intent } from "@/server/agent/pipeline/types";
+import type { AgentSalesContext, Evidence } from "@/core/types";
+import type { ToolExecutorPort } from "../application/ports/toolExecutor";
+import type { Intent } from "../domain/intent";
 
 export type OrchestrationProvider = "tinyfish" | "llm_planner";
 
@@ -9,14 +9,21 @@ export type OrchestrationContext = Record<string, unknown> & {
   sessionId?: string;
 };
 
+export type OrchestrationTurnContext = Record<string, unknown> & {
+  agentContext?: AgentSalesContext;
+  salesPhase?: string;
+  qualification?: {
+    requiredFields?: readonly string[];
+    missingFields?: readonly string[];
+  };
+};
+
 export type OrchestrationRunInput = {
   intent: Intent;
   sessionId: string;
   rawMessage: string;
-  context?: Record<string, unknown>;
-  executor?: {
-    boundExecute: <T>(name: ToolName, input: unknown) => Promise<T>;
-  };
+  context?: OrchestrationTurnContext;
+  executor?: ToolExecutorPort;
 };
 
 export type OrchestrationRunResult = {

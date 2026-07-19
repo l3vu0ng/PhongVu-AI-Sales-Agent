@@ -37,6 +37,7 @@ export type ReasoningTraceStage = {
 };
 
 export type ReasoningTraceToolCall = {
+  callId?: string;
   name: string;
   startedAt: string;
   endedAt?: string;
@@ -197,6 +198,7 @@ export interface AgentSalesContext {
   pending?: AgentSalesPendingState;
   lastRecommendation?: {
     productIds: string[];
+    focusedProductId?: string;
   };
   failureCount?: number;
 }

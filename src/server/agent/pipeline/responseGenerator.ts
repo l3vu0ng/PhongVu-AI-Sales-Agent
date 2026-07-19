@@ -228,6 +228,21 @@ export async function generateResponse(
   }
 
   if (result.handoffReason) {
+    if (intent.type === "handoff" && intent.reason === "customer_requested") {
+      return {
+        sessionId,
+        message: visibleMessage,
+        payloads: [
+          {
+            type: "handoff",
+            reason: result.handoffReason,
+            summary: result.handoffSummary ?? rawMessage,
+          },
+        ],
+        evidence: [],
+      };
+    }
+
     return {
       sessionId,
       message: visibleMessage,

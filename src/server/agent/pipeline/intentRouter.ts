@@ -7,6 +7,27 @@ function isGreeting(message: string): boolean {
   return /^(xin chao|chao|hi|hello|hey)\b/i.test(message.trim());
 }
 
+function wantsHumanSupport(message: string): boolean {
+  const normalized = normalizeSearchText(message);
+  return /\b(nhan vien|tu van vien|nguoi that|human|live agent|salesperson)\b/.test(
+    normalized,
+  );
+}
+
+function wantsKnowledgeSearch(message: string): boolean {
+  const normalized = normalizeSearchText(message);
+  return /\b(bao hanh|warranty|doi tra|return policy|chinh sach|tra gop|installment|giao hang|shipping|sua chua|repair|after sales|review|danh gia|tren mang)\b/.test(
+    normalized,
+  );
+}
+
+function isOutOfScope(message: string): boolean {
+  const normalized = normalizeSearchText(message);
+  return /\b(thoi tiet|weather|chuyen cuoi|joke|ke truyen|tu van y te|medical advice|tu van phap ly|legal advice|crypto|chung khoan)\b/.test(
+    normalized,
+  );
+}
+
 function extractProductId(message: string): string | undefined {
   return message.match(
     /[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i,
@@ -140,8 +161,20 @@ export function routeIntent(
     return { type: "greeting", message: trimmed };
   }
 
+  if (wantsHumanSupport(trimmed)) {
+    return { type: "handoff", reason: "customer_requested", query: trimmed };
+  }
+
+  if (isOutOfScope(trimmed)) {
+    return { type: "handoff", reason: "out_of_scope", query: trimmed };
+  }
+
   if (wantsAgentToHandleCheckoutData(trimmed)) {
     return { type: "checkout_boundary", query: trimmed };
+  }
+
+  if (wantsKnowledgeSearch(trimmed)) {
+    return { type: "knowledge_search", query: trimmed };
   }
 
   const productId =
