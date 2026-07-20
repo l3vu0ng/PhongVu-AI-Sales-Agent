@@ -1,7 +1,5 @@
 import type {
   AgentPayload,
-  AgentSalesContext,
-  ConversationMessage,
   Evidence,
   LLMProviderClient,
   ReasoningTrace,
@@ -13,15 +11,16 @@ import {
 import { openaiProvider } from "@/server/ai/openaiProvider";
 import { createToolRegistry } from "@/server/agent/toolRegistry";
 import { createRagRetriever } from "@/server/rag/retriever";
+import { handleSalesTurn } from "./application/handleSalesTurn";
 import type { ChatInput } from "./chatInput";
-import { routeChatIntent } from "./pipeline/intentRouter";
-import { handleIntent } from "./pipeline/intentHandler";
 import { generateResponse } from "./pipeline/responseGenerator";
-import {
-  extractCustomerCriteria,
-  mergeSessionPreferences,
-} from "./pipeline/customerCriteria";
-import type { AgentTool, AgentToolRegistry, ToolName } from "./toolRegistry";
+import { directSalesTurn } from "./pipeline/turnDirector";
+import { SessionStateService } from "./state/SessionState";
+import { createBoundToolExecutor } from "./boundToolExecutor";
+import type { ToolLifecycleHooks } from "./guardedToolExecutor";
+import { ToolExecutionError } from "./guardedToolExecutor";
+import { createConfiguredManagementOrchestrator } from "./orchestrators/management";
+import type { ManagementOrchestrator } from "./orchestrators/types";
 
 export type AgentChatResponse = {
   sessionId: string;
@@ -116,115 +115,50 @@ function compactSearchCriteriaForTrace(
   };
 }
 
-function wrapRegistryForTrace(
-  registry: AgentToolRegistry,
-  trace: ReasoningTrace,
-): AgentToolRegistry {
-  const wrapped = {} as AgentToolRegistry;
-
-  (Object.keys(registry) as ToolName[]).forEach((name) => {
-    const tool = registry[name] as AgentTool;
-    wrapped[name] = {
-      ...tool,
-      execute: async (input) => {
-        const toolIndex =
-          trace.toolCalls.push({
-            name,
-            startedAt: new Date().toISOString(),
-          }) - 1;
-        try {
-          const output = await tool.execute(input);
-          trace.toolCalls[toolIndex] = {
-            ...trace.toolCalls[toolIndex],
-            endedAt: new Date().toISOString(),
-            ok: true,
-          };
-          return output;
-        } catch (error) {
-          trace.toolCalls[toolIndex] = {
-            ...trace.toolCalls[toolIndex],
-            endedAt: new Date().toISOString(),
-            ok: false,
-            error: error instanceof Error ? error.message : String(error),
-          };
-          throw error;
-        }
-      },
-    };
-  });
-
-  return wrapped;
-}
-
-function extractProductIdsFromPayloads(payloads: AgentPayload[] | undefined) {
-  const productCards = payloads?.find(
-    (payload) => payload.type === "product_cards",
-  );
-  if (!productCards || productCards.type !== "product_cards") {
-    return [];
-  }
-
-  return productCards.products
-    .map((card) => card.product.id)
-    .filter((id): id is string => Boolean(id));
-}
-
-function hydrateRecommendationContext(
-  context: AgentSalesContext | undefined,
-  messages: ConversationMessage[],
-): AgentSalesContext | undefined {
-  let hydratedContext = context;
-
-  if (!hydratedContext?.lastRecommendation?.productIds.length) {
-    for (const message of [...messages].reverse()) {
-      if (message.role !== "assistant") continue;
-
-      const productIds = [
-        ...extractProductIdsFromPayloads(message.payloads),
-        ...extractProductIdsFromPayloads(
-          message.payload ? [message.payload] : undefined,
-        ),
-      ];
-
-      if (productIds.length) {
-        hydratedContext = {
-          ...hydratedContext,
-          lastRecommendation: {
-            productIds: Array.from(new Set(productIds)),
-          },
-        };
-        break;
+function createTraceHooks(trace: ReasoningTrace): ToolLifecycleHooks {
+  return {
+    beforeTool: (call) => {
+      trace.toolCalls.push({
+        callId: call.callId,
+        name: call.name,
+        startedAt: new Date().toISOString(),
+      });
+    },
+    afterTool: (call, _output) => {
+      const toolCall = trace.toolCalls.find((t) => t.callId === call.callId);
+      if (toolCall) {
+        toolCall.endedAt = new Date().toISOString();
+        toolCall.ok = true;
       }
-    }
-  }
-
-  let recoveredPreferences = hydratedContext?.preferences;
-  for (const message of messages.slice(-6)) {
-    if (message.role !== "user" || !message.content.trim()) continue;
-    recoveredPreferences = mergeSessionPreferences(
-      recoveredPreferences,
-      extractCustomerCriteria(message.content),
-    );
-  }
-
-  if (recoveredPreferences) {
-    hydratedContext = {
-      ...hydratedContext,
-      preferences: {
-        ...recoveredPreferences,
-        language: hydratedContext?.preferences?.language,
-      },
-    };
-  }
-
-  return hydratedContext;
+    },
+    onToolError: (call, error) => {
+      let toolCall = trace.toolCalls.find((t) => t.callId === call.callId);
+      if (!toolCall) {
+        toolCall = {
+          callId: call.callId,
+          name: call.name,
+          startedAt: new Date().toISOString(),
+        };
+        trace.toolCalls.push(toolCall);
+      }
+      if (toolCall) {
+        toolCall.endedAt = new Date().toISOString();
+        toolCall.ok = false;
+        if (error instanceof ToolExecutionError) {
+          toolCall.error = error.code;
+        } else {
+          toolCall.error = "TOOL_FAILED";
+        }
+      }
+    },
+  };
 }
-
 export function createAgentRuntime(
   params: {
     commerce?: Partial<CommerceAdapter>;
     llm?: LLMProviderClient;
     fallbackLlm?: LLMProviderClient;
+    managementOrchestrator?: ManagementOrchestrator;
   } = {},
 ) {
   const commerce = {
@@ -235,6 +169,10 @@ export function createAgentRuntime(
   const fallbackLlm = params.fallbackLlm ?? openaiProvider;
   const ragRetriever = createRagRetriever({ commerce });
   const toolRegistry = createToolRegistry({ commerce, ragRetriever });
+  const managementOrchestrator =
+    "managementOrchestrator" in params
+      ? params.managementOrchestrator
+      : createConfiguredManagementOrchestrator();
 
   return {
     async chat(
@@ -252,10 +190,22 @@ export function createAgentRuntime(
       const conversation = await commerce.getOrCreateConversation(sessionId);
       endStage(trace, contextStage);
 
+      const sessionState = SessionStateService.hydrate(
+        sessionId,
+        commerce,
+        conversation.messages,
+        conversation.agentContext,
+      );
+      const hydratedContext = sessionState.getContext();
+
       const intentStage = startStage(trace, "intent_classification");
-      const intent = routeChatIntent(input);
+      const directedTurn = directSalesTurn(input, hydratedContext);
+      const { intent } = directedTurn;
       setStageMetadata(trace, intentStage, {
         intentType: intent.type,
+        salesPhase: directedTurn.phase,
+        qualificationRequired: directedTurn.qualification.requiredFields,
+        qualificationMissing: directedTurn.qualification.missingFields,
         searchCriteria:
           "searchCriteria" in intent
             ? compactSearchCriteriaForTrace(intent.searchCriteria)
@@ -263,33 +213,84 @@ export function createAgentRuntime(
       });
       endStage(trace, intentStage);
 
-      const toolRegistryWithTrace = trace
-        ? wrapRegistryForTrace(toolRegistry, trace)
-        : toolRegistry;
+      const traceHooks = trace ? createTraceHooks(trace) : undefined;
+      const toolExecutor = createBoundToolExecutor({
+        registry: toolRegistry,
+        context: {
+          sessionId,
+          userId: options?.userId,
+          roles: ["customer"],
+        },
+        hooks: traceHooks,
+      });
 
       endStage(trace, inputStage);
+
+      const rawMessage = input.message?.trim() ?? "";
+
+      const planningStage = startStage(trace, "planning", {
+        hasManagementOrchestrator: Boolean(managementOrchestrator),
+      });
+      const orchestrationResult = await managementOrchestrator?.run({
+        intent,
+        sessionId,
+        rawMessage,
+        context: {
+          agentContext: hydratedContext,
+          salesPhase: directedTurn.phase,
+          qualification: directedTurn.qualification,
+        },
+        executor: toolExecutor,
+      });
+      setStageMetadata(trace, planningStage, {
+        provider: orchestrationResult?.provider,
+        evidenceCount: orchestrationResult?.evidence.length ?? 0,
+      });
+      endStage(trace, planningStage);
 
       const toolSelectionStage = startStage(trace, "tool_selection", {
         candidateTools: Object.keys(toolRegistry),
       });
+      const { createLLMPlannerOrchestrator } =
+        await import("./orchestrators/llmPlanner");
+      const plannerMode = (process.env.LLM_PLANNER_MODE || "off") as
+        "off" | "shadow" | "enabled";
+      const llmPlanner = createLLMPlannerOrchestrator({
+        llm: primaryLlm,
+        mode: plannerMode,
+      });
+
+      const plannerResult = await llmPlanner.run({
+        intent,
+        sessionId,
+        rawMessage,
+        context: {
+          agentContext: hydratedContext,
+          salesPhase: directedTurn.phase,
+          qualification: directedTurn.qualification,
+        },
+        executor: toolExecutor,
+      });
+
+      setStageMetadata(trace, toolSelectionStage, {
+        plannerMode,
+        plannerProvider: plannerResult?.provider,
+        plannerSuccess: Boolean(plannerResult),
+      });
       endStage(trace, toolSelectionStage);
 
       const toolExecutionStage = startStage(trace, "tool_execution");
-      const actionResult = await handleIntent(
-        intent,
+
+      const actionResult = await handleSalesTurn({
+        directedTurn,
         sessionId,
-        toolRegistryWithTrace,
-        {
-          context: hydrateRecommendationContext(
-            conversation.agentContext,
-            conversation.messages,
-          ),
-          commerce,
-          rawMessage: input.message?.trim() ?? "",
-        },
-      );
+        rawMessage,
+        executor: toolExecutor,
+        sessionState,
+        plannerResult,
+        orchestrationEvidence: orchestrationResult?.evidence,
+      });
       endStage(trace, toolExecutionStage);
-      const rawMessage = input.message?.trim() ?? "";
 
       if (rawMessage) {
         await commerce

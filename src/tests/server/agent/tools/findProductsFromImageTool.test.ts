@@ -71,11 +71,14 @@ describe("findProductsFromImageTool", () => {
     };
 
     const tool = createFindProductsFromImageTool({ commerce });
-    const result = (await tool.execute({
-      attachmentId: "attachment-1",
-      query: "Find this ASUS TUF A15 laptop",
-      priceMax: 30000000,
-    })) as FindProductFromImageResult;
+    const result = (await tool.execute(
+      {
+        attachmentId: "attachment-1",
+        query: "Find this ASUS TUF A15 laptop",
+        priceMax: 30000000,
+      },
+      { sessionId: "1", roles: [] },
+    )) as FindProductFromImageResult;
 
     expect(result.outcome).toBe("matched");
     if (result.outcome !== "matched") {
@@ -110,10 +113,13 @@ describe("findProductsFromImageTool", () => {
     };
 
     const tool = createFindProductsFromImageTool({ commerce });
-    const result = (await tool.execute({
-      attachmentId: "attachment-1",
-      query: "Laptop recommendation please",
-    })) as FindProductFromImageResult;
+    const result = (await tool.execute(
+      {
+        attachmentId: "attachment-1",
+        query: "Laptop recommendation please",
+      },
+      { sessionId: "1", roles: [] },
+    )) as FindProductFromImageResult;
 
     expect(result.outcome).toBe("category_fallback");
     if (result.outcome !== "category_fallback") {
@@ -150,10 +156,13 @@ describe("findProductsFromImageTool", () => {
     };
 
     const tool = createFindProductsFromImageTool({ commerce });
-    const result = (await tool.execute({
-      attachmentId: "attachment-1",
-      query: "",
-    })) as FindProductFromImageResult;
+    const result = (await tool.execute(
+      {
+        attachmentId: "attachment-1",
+        query: "",
+      },
+      { sessionId: "1", roles: [] },
+    )) as FindProductFromImageResult;
 
     expect(result.outcome).toBe("clarification");
     expect(commerce.markConversationAttachmentStatus).toHaveBeenLastCalledWith(
@@ -186,10 +195,13 @@ describe("findProductsFromImageTool", () => {
     };
 
     const tool = createFindProductsFromImageTool({ commerce });
-    const result = (await tool.execute({
-      attachmentId: "attachment-1",
-      query: "",
-    })) as FindProductFromImageResult;
+    const result = (await tool.execute(
+      {
+        attachmentId: "attachment-1",
+        query: "",
+      },
+      { sessionId: "1", roles: [] },
+    )) as FindProductFromImageResult;
 
     expect(result.outcome).toBe("matched");
   });

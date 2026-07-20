@@ -270,6 +270,200 @@ describe("AIChatWidget", () => {
     });
   });
 
+  it("renders structured product action suggestions after recommendations", async () => {
+    vi.spyOn(global, "fetch").mockImplementation(
+      async (url): Promise<Response> => {
+        if (url === "/api/chat") {
+          return mockResponse({
+            message: "Top matches for you.",
+            payloads: [
+              {
+                type: "product_cards",
+                products: [
+                  {
+                    product: {
+                      id: "p1",
+                      name: "Laptop One",
+                      priceOriginal: 21000000,
+                    },
+                    reasonCodes: ["use_case_fit"],
+                  },
+                  {
+                    product: {
+                      id: "p2",
+                      name: "Laptop Two",
+                      priceOriginal: 22000000,
+                    },
+                    reasonCodes: ["budget_fit"],
+                  },
+                  {
+                    product: {
+                      id: "p3",
+                      name: "Laptop Three",
+                      priceOriginal: 23000000,
+                    },
+                    reasonCodes: ["availability_fit"],
+                  },
+                ],
+              },
+              {
+                type: "product_actions",
+                prompt: "Do you want to open all the products?",
+                products: [
+                  { productId: "p1", label: "Laptop One", url: "/products/p1" },
+                  { productId: "p2", label: "Laptop Two", url: "/products/p2" },
+                  {
+                    productId: "p3",
+                    label: "Laptop Three",
+                    url: "/products/p3",
+                  },
+                ],
+                actions: [
+                  { type: "open_all_products", label: "Open all products" },
+                  {
+                    type: "open_product_detail",
+                    productId: "p1",
+                    label: "Open product 1",
+                  },
+                  {
+                    type: "open_product_detail",
+                    productId: "p2",
+                    label: "Open product 2",
+                  },
+                  {
+                    type: "open_product_detail",
+                    productId: "p3",
+                    label: "Open product 3",
+                  },
+                  { type: "compare_products", label: "Compare products" },
+                  { type: "check_stock", label: "Check stock" },
+                  { type: "check_price", label: "Check price" },
+                  { type: "check_promotions", label: "Check promotions" },
+                  { type: "add_to_cart", label: "Add to cart" },
+                ],
+              },
+            ],
+          });
+        }
+        return mockResponse({});
+      },
+    );
+
+    render(<AIChatWidget />);
+    fireEvent.click(screen.getByRole("button"));
+    const input = screen.getByPlaceholderText(
+      "Ask anything or upload a product image...",
+    );
+    fireEvent.change(input, { target: { value: "need a laptop" } });
+    fireEvent.submit(input.closest("form")!);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Do you want to open all the products?"),
+      ).not.toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Open all products" }),
+      ).not.toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Open product 2" }),
+      ).not.toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Compare products" }),
+      ).not.toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Check stock" }),
+      ).not.toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Check price" }),
+      ).not.toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Check promotions" }),
+      ).not.toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Add to cart" }),
+      ).not.toBeNull();
+    });
+  });
+
+  it("opens all and individual recommended product links from product actions", async () => {
+    const open = vi.fn(() => null);
+    vi.stubGlobal("open", open);
+
+    vi.spyOn(global, "fetch").mockImplementation(
+      async (url): Promise<Response> => {
+        if (url === "/api/chat") {
+          return mockResponse({
+            message: "Top matches for you.",
+            payloads: [
+              {
+                type: "product_actions",
+                prompt: "Do you want to open all the products?",
+                products: [
+                  { productId: "p1", label: "Laptop One", url: "/products/p1" },
+                  { productId: "p2", label: "Laptop Two", url: "/products/p2" },
+                  {
+                    productId: "p3",
+                    label: "Laptop Three",
+                    url: "/products/p3",
+                  },
+                ],
+                actions: [
+                  { type: "open_all_products", label: "Open all products" },
+                  {
+                    type: "open_product_detail",
+                    productId: "p2",
+                    label: "Open product 2",
+                  },
+                ],
+              },
+            ],
+          });
+        }
+        return mockResponse({});
+      },
+    );
+
+    render(<AIChatWidget />);
+    fireEvent.click(screen.getByRole("button"));
+    const input = screen.getByPlaceholderText(
+      "Ask anything or upload a product image...",
+    );
+    fireEvent.change(input, { target: { value: "need a laptop" } });
+    fireEvent.submit(input.closest("form")!);
+
+    const openAll = await screen.findByRole("button", {
+      name: "Open all products",
+    });
+    fireEvent.click(openAll);
+
+    expect(open).toHaveBeenCalledWith(
+      "/products/p1",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    expect(open).toHaveBeenCalledWith(
+      "/products/p2",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    expect(open).toHaveBeenCalledWith(
+      "/products/p3",
+      "_blank",
+      "noopener,noreferrer",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Open product 2" }));
+
+    expect(open).toHaveBeenLastCalledWith(
+      "/products/p2",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    expect(
+      screen.getByRole("link", { name: "Laptop Two" }).getAttribute("href"),
+    ).toBe("/products/p2");
+  });
+
   it("uploads image before sending chat request", async () => {
     vi.spyOn(global, "fetch").mockImplementation(
       async (url): Promise<Response> => {

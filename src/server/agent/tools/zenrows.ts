@@ -1,5 +1,7 @@
 import type { AgentTool } from "../toolRegistry";
 
+import { z } from "zod";
+
 export type ScrapeCompetitorPriceInput = {
   query: string;
 };
@@ -17,6 +19,10 @@ export function createScrapeCompetitorPriceTool(): AgentTool<
     name: "scrape_competitor_prices",
     description:
       "Scrape pricing data from competitor websites (e.g., CellphoneS, LaptopWorld) using ZenRows to compare with Phong Vu.",
+    inputSchema: z.object({ query: z.string() }),
+    riskLevel: "read",
+    allowedRoles: ["customer", "agent", "admin"],
+    requiresApproval: false,
     execute: async (input) => {
       try {
         const apiKey = process.env.ZENROWS_API_KEY;

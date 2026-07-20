@@ -1,0 +1,177 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="1280"
+  height="720"
+  viewBox="0 0 1280 720"
+  role="img"
+  aria-labelledby="title desc"
+>
+  <title id="title">PhongVu AI Sales Agent system architecture</title>
+  <desc id="desc">
+    Architecture diagram showing chat clients, Next.js API routes, agent
+    runtime, clean architecture layers, tools, and external services.
+  </desc>
+  <defs>
+    <style>
+      .bg {
+        fill: #f7f8fb;
+      }
+      .band {
+        fill: #ffffff;
+        stroke: #c9d1dc;
+        stroke-width: 2;
+      }
+      .domain {
+        fill: #eaf6ef;
+        stroke: #4f9a64;
+      }
+      .app {
+        fill: #eef4ff;
+        stroke: #527fc5;
+      }
+      .infra {
+        fill: #fff4e6;
+        stroke: #c77b27;
+      }
+      .tool {
+        fill: #f4efff;
+        stroke: #7b61b9;
+      }
+      .text {
+        fill: #172033;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+      .muted {
+        fill: #56657a;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+      .title {
+        font-size: 30px;
+        font-weight: 700;
+      }
+      .heading {
+        font-size: 19px;
+        font-weight: 700;
+      }
+      .body {
+        font-size: 15px;
+      }
+      .small {
+        font-size: 13px;
+      }
+      .arrow {
+        stroke: #374151;
+        stroke-width: 2.4;
+        fill: none;
+        marker-end: url(#arrowhead);
+      }
+      .dash {
+        stroke-dasharray: 7 7;
+      }
+    </style>
+    <marker
+      id="arrowhead"
+      markerWidth="10"
+      markerHeight="8"
+      refX="9"
+      refY="4"
+      orient="auto"
+    >
+      <path d="M 0 0 L 10 4 L 0 8 z" fill="#374151" />
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1280" height="720" />
+  <text class="text title" x="48" y="54">PhongVu AI Sales Agent</text>
+  <text class="muted body" x="48" y="82">
+    Clean architecture for sales rules, governed tools, short-term context, and
+    optional LangGraph orchestration
+  </text>
+
+  <rect class="band" x="48" y="116" width="190" height="490" rx="8" />
+  <text class="text heading" x="75" y="154">Clients</text>
+  <rect class="app" x="76" y="184" width="134" height="72" rx="8" />
+  <text class="text body" x="102" y="215">Chat UI</text>
+  <text class="muted small" x="98" y="238">React widget</text>
+  <rect class="app" x="76" y="288" width="134" height="72" rx="8" />
+  <text class="text body" x="96" y="319">HTTP clients</text>
+  <text class="muted small" x="104" y="342">curl, apps</text>
+
+  <rect class="band" x="284" y="116" width="176" height="490" rx="8" />
+  <text class="text heading" x="315" y="154">Next.js API</text>
+  <rect class="app" x="315" y="194" width="114" height="70" rx="8" />
+  <text class="text body" x="335" y="224">/api/chat</text>
+  <text class="muted small" x="336" y="246">JSON reply</text>
+  <rect class="app" x="315" y="300" width="114" height="70" rx="8" />
+  <text class="text body" x="325" y="330">/api/chat</text>
+  <text class="muted small" x="333" y="352">/stream</text>
+
+  <rect class="band" x="506" y="116" width="278" height="490" rx="8" />
+  <text class="text heading" x="548" y="154">Agent Runtime</text>
+  <rect class="app" x="544" y="180" width="202" height="62" rx="8" />
+  <text class="text body" x="578" y="207">Hydrate session</text>
+  <text class="muted small" x="583" y="228">short-term context</text>
+  <rect class="domain" x="544" y="270" width="202" height="62" rx="8" />
+  <text class="text body" x="576" y="297">Direct sales turn</text>
+  <text class="muted small" x="568" y="318">intent + qualification</text>
+  <rect class="tool" x="544" y="360" width="202" height="62" rx="8" />
+  <text class="text body" x="578" y="387">LangGraph planner</text>
+  <text class="muted small" x="590" y="408">off, shadow, enabled</text>
+  <rect class="app" x="544" y="450" width="202" height="62" rx="8" />
+  <text class="text body" x="574" y="477">Handle sales turn</text>
+  <text class="muted small" x="591" y="498">execute + fallback</text>
+  <rect class="app" x="544" y="540" width="202" height="42" rx="8" />
+  <text class="text body" x="574" y="566">Generate response</text>
+
+  <rect class="band" x="830" y="116" width="200" height="490" rx="8" />
+  <text class="text heading" x="862" y="154">Clean Core</text>
+  <rect class="domain" x="862" y="184" width="136" height="72" rx="8" />
+  <text class="text body" x="888" y="214">Domain</text>
+  <text class="muted small" x="880" y="237">sales policy</text>
+  <rect class="app" x="862" y="288" width="136" height="72" rx="8" />
+  <text class="text body" x="879" y="318">Application</text>
+  <text class="muted small" x="894" y="341">ports</text>
+  <rect class="tool" x="862" y="392" width="136" height="72" rx="8" />
+  <text class="text body" x="880" y="422">Tool registry</text>
+  <text class="muted small" x="881" y="445">governed executor</text>
+  <rect class="app" x="862" y="496" width="136" height="72" rx="8" />
+  <text class="text body" x="878" y="526">Session state</text>
+  <text class="muted small" x="875" y="549">preferences</text>
+
+  <rect class="band" x="1076" y="116" width="156" height="490" rx="8" />
+  <text class="text heading" x="1104" y="154">Adapters</text>
+  <rect class="infra" x="1104" y="184" width="100" height="56" rx="8" />
+  <text class="text body" x="1125" y="218">Supabase</text>
+  <rect class="infra" x="1104" y="264" width="100" height="56" rx="8" />
+  <text class="text body" x="1132" y="298">OpenAI</text>
+  <rect class="infra" x="1104" y="344" width="100" height="56" rx="8" />
+  <text class="text body" x="1125" y="378">TinyFish</text>
+  <rect class="infra" x="1104" y="424" width="100" height="56" rx="8" />
+  <text class="text body" x="1127" y="458">ZenRows</text>
+  <rect class="infra" x="1104" y="504" width="100" height="56" rx="8" />
+  <text class="text body" x="1126" y="538">Langfuse</text>
+
+  <path class="arrow" d="M 210 220 H 315" />
+  <path class="arrow" d="M 210 324 H 315" />
+  <path class="arrow" d="M 429 229 H 544" />
+  <path class="arrow" d="M 429 335 H 515 V 561 H 544" />
+  <path class="arrow" d="M 645 242 V 270" />
+  <path class="arrow" d="M 645 332 V 360" />
+  <path class="arrow" d="M 645 422 V 450" />
+  <path class="arrow" d="M 645 512 V 540" />
+  <path class="arrow" d="M 746 301 H 862" />
+  <path class="arrow" d="M 746 391 H 862" />
+  <path class="arrow" d="M 746 481 H 862" />
+  <path class="arrow" d="M 998 220 H 1104" />
+  <path class="arrow" d="M 998 428 H 1104" />
+  <path class="arrow dash" d="M 746 391 C 835 320, 1000 315, 1104 292" />
+  <path class="arrow dash" d="M 998 428 C 1040 400, 1066 374, 1104 372" />
+  <path class="arrow dash" d="M 998 428 C 1040 440, 1066 452, 1104 452" />
+  <path class="arrow dash" d="M 746 561 C 890 610, 1030 572, 1104 532" />
+
+  <rect class="band" x="48" y="632" width="1184" height="48" rx="8" />
+  <text class="muted small" x="75" y="661">
+    Rule of thumb: domain and application code define sales behavior; adapters
+    provide data, models, observability, and external browsing.
+  </text>
+</svg>

@@ -2,6 +2,7 @@ export type ChatInput = {
   conversationId: string;
   message?: string;
   attachmentId?: string;
+  currentProductId?: string;
 };
 
 export type ParsedChatRequest =
@@ -19,10 +20,12 @@ export function parseChatRequestBody(body: unknown): ParsedChatRequest {
     conversationId?: string;
     message?: string;
     attachmentId?: string;
+    currentProductId?: string;
   };
 
   const message = payload.message?.trim();
   const attachmentId = payload.attachmentId?.trim();
+  const currentProductId = payload.currentProductId?.trim();
 
   if (!message && !attachmentId) {
     return {
@@ -37,6 +40,7 @@ export function parseChatRequestBody(body: unknown): ParsedChatRequest {
       conversationId: payload.conversationId?.trim() || crypto.randomUUID(),
       message,
       attachmentId,
+      currentProductId,
     },
   };
 }

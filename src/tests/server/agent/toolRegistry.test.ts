@@ -37,6 +37,7 @@ function commerce() {
     }),
     getActivePromotions: vi.fn().mockResolvedValue([]),
     addToCart: vi.fn(),
+    removeFromCart: vi.fn(),
     recordEvent: vi.fn().mockResolvedValue(undefined),
     getConversationAttachment: vi.fn().mockResolvedValue(null),
     markConversationAttachmentStatus: vi.fn().mockResolvedValue(undefined),
@@ -49,6 +50,7 @@ describe("internal agent tool registry", () => {
 
     expect(Object.keys(registry).sort()).toEqual([
       "add_to_cart",
+      "browse_and_extract",
       "check_price",
       "check_stock",
       "compare_products",
@@ -59,19 +61,46 @@ describe("internal agent tool registry", () => {
       "rag_knowledge_search",
       "recommend_products",
       "record_event",
+      "remove_from_cart",
       "scrape_competitor_prices",
       "search_products",
     ]);
+  });
+
+  it("registers browse_and_extract as a governed read-only tool", async () => {
+    const registry = createToolRegistry({ commerce: commerce() });
+    const tool = registry.browse_and_extract;
+
+    expect(tool.riskLevel).toBe("read");
+    expect(tool.requiresApproval).toBe(false);
+    expect(tool.allowedRoles).toEqual(["customer", "agent", "admin"]);
+
+    await expect(
+      executeTool(
+        registry,
+        "browse_and_extract",
+        {
+          url: "not-a-url",
+          goal: "",
+        },
+        { context: { sessionId: "s1", roles: ["customer"] } },
+      ),
+    ).rejects.toThrow("Invalid arguments");
   });
 
   it("executes product search and returns real commerce data", async () => {
     const data = commerce();
     const registry = createToolRegistry({ commerce: data });
 
-    const result = await executeTool(registry, "search_products", {
-      query: "laptop AI",
-      priceMax: 25000000,
-    });
+    const result = await executeTool(
+      registry,
+      "search_products",
+      {
+        query: "laptop AI",
+        priceMax: 25000000,
+      },
+      { context: { sessionId: "s1", roles: ["customer"] } },
+    );
 
     expect(data.searchProducts).toHaveBeenCalledWith({
       query: "laptop AI",
@@ -85,13 +114,37 @@ describe("internal agent tool registry", () => {
     const registry = createToolRegistry({ commerce: data });
 
     await expect(
-      executeTool(registry, "add_to_cart", {
-        sessionId: "session-1",
-        productId: product.id,
-        quantity: 1,
-      }),
+      executeTool(
+        registry,
+        "add_to_cart",
+        {
+          sessionId: "session-1",
+          productId: product.id,
+          quantity: 1,
+        },
+        { context: { sessionId: "s1", roles: ["customer"] } },
+      ),
     ).rejects.toThrow("requires explicit confirmation");
 
     expect(data.addToCart).not.toHaveBeenCalled();
+  });
+
+  it("blocks remove_from_cart unless the guarded executor receives explicit confirmation", async () => {
+    const data = commerce();
+    const registry = createToolRegistry({ commerce: data });
+
+    await expect(
+      executeTool(
+        registry,
+        "remove_from_cart",
+        {
+          sessionId: "session-1",
+          productId: product.id,
+        },
+        { context: { sessionId: "s1", roles: ["customer"] } },
+      ),
+    ).rejects.toThrow("requires explicit confirmation");
+
+    expect(data.removeFromCart).not.toHaveBeenCalled();
   });
 });

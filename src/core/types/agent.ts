@@ -3,6 +3,7 @@ import type { Product } from "./domain";
 export type AgentPayloadType =
   | "message"
   | "product_cards"
+  | "product_actions"
   | "comparison"
   | "clarification"
   | "action_confirmation"
@@ -36,6 +37,7 @@ export type ReasoningTraceStage = {
 };
 
 export type ReasoningTraceToolCall = {
+  callId?: string;
   name: string;
   startedAt: string;
   endedAt?: string;
@@ -72,14 +74,25 @@ export interface ComparisonProduct {
   cons: string[];
 }
 
-export type AgentActionType = "add_to_cart" | "compare" | "open_product";
+export type AgentActionType =
+  "add_to_cart" | "remove_from_cart" | "compare" | "open_product";
 export interface AgentAction {
   type: AgentActionType;
+  actionId?: string;
   productId?: string;
   productSnapshot?: Product;
   productIds?: string[];
   quantity?: number;
 }
+
+export type ProductActionKind =
+  | "open_all_products"
+  | "open_product_detail"
+  | "compare_products"
+  | "check_stock"
+  | "check_price"
+  | "check_promotions"
+  | "add_to_cart";
 
 export type AgentPayload =
   | {
@@ -90,6 +103,16 @@ export type AgentPayload =
   | {
       type: "product_cards";
       products: ProductCard[];
+    }
+  | {
+      type: "product_actions";
+      question: string;
+      products: Array<{
+        index: number;
+        productId: string;
+        label: string;
+      }>;
+      actions: ProductActionKind[];
     }
   | {
       type: "comparison";
@@ -144,7 +167,7 @@ export interface SessionPreferences {
   urgency?: "low" | "medium" | "high";
 }
 
-export interface AgentSalesPendingState {
+export interface CollectBudgetUseCasePendingState {
   kind: "collect_budget_use_case" | "clarify_product_match";
   askedAt: string;
   missingFields: Array<
@@ -153,6 +176,21 @@ export interface AgentSalesPendingState {
   sourceIntent?: "product_discovery" | "visual_product_discovery";
 }
 
+export interface ConfirmCartActionPendingState {
+  kind: "confirm_cart_action";
+  actionId: string;
+  action: AgentAction;
+  expectedPrice: number;
+  expectedStockStatus: string;
+  dataVersion: string;
+  askedAt: string;
+  expiresAt: string;
+  status: "pending" | "processing" | "consumed" | "failed";
+}
+
+export type AgentSalesPendingState =
+  CollectBudgetUseCasePendingState | ConfirmCartActionPendingState;
+
 export interface AgentSalesContext {
   preferences?: SessionPreferences & {
     language?: "en";
@@ -160,6 +198,7 @@ export interface AgentSalesContext {
   pending?: AgentSalesPendingState;
   lastRecommendation?: {
     productIds: string[];
+    focusedProductId?: string;
   };
   failureCount?: number;
 }

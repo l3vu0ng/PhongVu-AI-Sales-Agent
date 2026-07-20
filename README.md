@@ -1,96 +1,229 @@
-# Phong Vu AI Sales Agent
+# PhongVu AI Sales Agent
 
-## 1. Giới thiệu (Introduction)
+PhongVu AI Sales Agent is a Next.js commerce assistant for product discovery,
+recommendation, comparison, cart actions, image-based search, and optional web
+research. The agent keeps business rules in the agent domain/application layers
+and pushes vendor-specific details such as Supabase, OpenAI, LangGraph,
+Langfuse, TinyFish, and ZenRows into infrastructure adapters and tools.
 
-Phong Vu AI Sales Agent là một trợ lý bán hàng AI ưu tiên tương tác văn bản (text-first) dành cho hệ thống Phong Vũ. Phiên bản hiện tại là một ứng dụng Next.js nguyên khối (single codebase), sử dụng OpenAI để xử lý phản hồi, Supabase để quản lý dữ liệu thương mại, tích hợp tính năng tìm kiếm sản phẩm qua hình ảnh, và tuỳ chọn theo dõi (tracing) bằng Langfuse.
+![System architecture](docs/assets/system-architecture.svg)
 
-### Tính năng hiện có
+## What This Agent Does
 
-- Trò chuyện dạng văn bản kết hợp các câu trả lời gợi ý ngắn gọn.
-- Tải hình ảnh lên để tìm kiếm và khám phá sản phẩm trực tiếp trong khung chat.
-- Hỗ trợ hiển thị thẻ sản phẩm (product cards), các thao tác với giỏ hàng và luồng thanh toán.
-- Các phản hồi được tạo ra thông qua tools (Tool-driven), đảm bảo tính chính xác dựa trên dữ liệu danh mục sản phẩm của công ty (grounded).
-- Đánh giá độ chính xác của agent (Deterministic agent evals) tại thư mục `evals/` và `src/tests/server/agent/evals`.
+- Answers customer questions through a chat UI backed by grounded commerce data.
+- Searches, recommends, compares, and explains products using registered tools.
+- Tracks short-term sales context such as preferences, missing qualification
+  fields, pending confirmations, and recent recommendations.
+- Supports product discovery from uploaded images.
+- Uses governed tool execution with schema validation, role checks, approval
+  checks, lifecycle hooks, and trace metadata.
+- Can run an optional LangGraph LLM planner for tool planning.
+- Can use TinyFish for bounded URL extraction when the customer asks the agent
+  to inspect a link.
 
-### Kiến trúc hệ thống
+## Architecture
 
-| Lớp (Layer)   | Công nghệ                       | Ghi chú                                                    |
-| ------------- | ------------------------------- | ---------------------------------------------------------- |
-| App           | Next.js App Router + TypeScript | UI, API routes, server logic, và tests được gom chung repo |
-| LLM           | OpenAI                          | Runtime chính để sinh phản hồi giao tiếp với khách hàng    |
-| Commerce data | Supabase                        | Lưu trữ sản phẩm, hội thoại, tệp đính kèm và đơn hàng      |
-| Observability | Langfuse                        | Tuỳ chọn tracing và giám sát hệ thống                      |
-| Testing       | Vitest                          | Bao phủ Component, API, runtime và eval                    |
+The current agent code is organized as a clean architecture slice inside
+`src/server/agent`.
 
----
+| Layer          | Location                                                | Responsibility                                                                                                                                 |
+| -------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain         | `src/server/agent/domain`                               | Pure sales rules, capabilities, preferences, planning policy, intent contracts, and sales turn policy. No framework, database, or LLM imports. |
+| Application    | `src/server/agent/application`                          | Use-case orchestration and ports. Interprets planner output, applies deterministic fallback, merges evidence, and updates session state.       |
+| Pipeline       | `src/server/agent/pipeline`                             | Request routing, intent classification, response generation, and compatibility exports.                                                        |
+| State          | `src/server/agent/state`                                | Session hydration and short-term context management.                                                                                           |
+| Tools          | `src/server/agent/tools`                                | Product, cart, image, RAG, URL browsing, and external research tools behind a governed executor.                                               |
+| Infrastructure | `src/infrastructues`, `src/server/ai`, `src/server/rag` | Supabase, OpenAI, Langfuse, RAG retrieval, and provider-specific integrations.                                                                 |
+| API/UI         | `src/app`, `src/components`                             | Next.js routes and React chat experience.                                                                                                      |
 
-## 2. Hướng dẫn cài đặt (Setup)
+The runtime flow is:
 
-### Yêu cầu môi trường
+1. The chat API calls `agentRuntime.chat`.
+2. Runtime loads or creates the Supabase conversation.
+3. Session state hydrates short-term context from previous messages and stored
+   agent context.
+4. `directSalesTurn` classifies the sales intent and evaluates missing
+   qualification fields.
+5. The optional management orchestrator adds external evidence, for example
+   TinyFish URL extraction.
+6. The optional LangGraph planner proposes tool calls when `LLM_PLANNER_MODE`
+   allows it.
+7. `handleSalesTurn` executes the approved sales turn through the governed tool
+   executor or deterministic fallback.
+8. `generateResponse` creates the final assistant message from intent, tool
+   output, evidence, and short-term context.
+9. Runtime stores user and assistant messages back to Supabase.
 
-- **Node.js**: Phiên bản tương thích với Next.js mới nhất (khuyến nghị 18.x trở lên).
-- **Package Manager**: Dự án sử dụng `pnpm` (phiên bản 9.0.0+).
+## Agent Orchestration
 
-### Cài đặt thư viện (Dependencies)
+### Deterministic Path
 
-Clone mã nguồn về máy, mở terminal tại thư mục gốc và chạy lệnh sau để cài đặt các gói phụ thuộc:
+By default, `LLM_PLANNER_MODE=off`. The agent uses deterministic sales policies
+and tool selection. This is the safest mode for local development, testing, and
+baseline evaluation.
+
+### LangGraph Planner
+
+Set `LLM_PLANNER_MODE` to one of:
+
+| Value     | Behavior                                                                                                    |
+| --------- | ----------------------------------------------------------------------------------------------------------- |
+| `off`     | Disable LLM tool planning. Use deterministic handling only.                                                 |
+| `shadow`  | Run LangGraph planning but do not let it control the final action. Useful for evaluation.                   |
+| `enabled` | Let the LangGraph planner select authorized tool calls. Domain policy still validates allowed capabilities. |
+
+The planner receives the current intent, raw user message, sales phase,
+qualification status, and short-term `agentContext`.
+
+### TinyFish URL Research
+
+TinyFish is optional. When `TINYFISH_API_KEY` is set, the agent can inspect a URL
+only when the user message contains both a URL and an action trigger such as
+`analyze`, `browse`, `check`, `crawl`, `extract`, `inspect`, `read`, `scrape`,
+or `visit`.
+
+TinyFish results are converted into evidence and passed to response generation.
+Use it for read-only link inspection, not order, payment, or account actions.
+
+## Requirements
+
+- Node.js 20 or newer
+- pnpm 9 or newer
+- A Supabase project with the expected commerce tables and storage setup
+- An OpenAI API key
+
+## Setup
+
+Install dependencies:
 
 ```bash
 pnpm install
 ```
 
-### Cấu hình biến môi trường (Environment Variables)
-
-Tạo file cấu hình local bằng cách copy từ file mẫu:
+Create local environment configuration:
 
 ```bash
-cp .env.example .env.local
+cp .env.example .env
 ```
 
-Sau đó, mở file `.env.local` và điền các thông tin cần thiết:
-
-**Các biến bắt buộc:**
-
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `OPENAI_API_KEY`
-
-**Các biến tuỳ chọn:**
-
-- `OPENAI_MODEL` (model sử dụng, mặc định tuỳ thuộc vào setup)
-- `OPENAI_BASE_URL` (nếu bạn sử dụng proxy hoặc custom endpoint)
-- `LANGFUSE_SECRET_KEY`
-- `LANGFUSE_PUBLIC_KEY`
-- `LANGFUSE_HOST`
-
----
-
-## 3. Hướng dẫn chạy chương trình (Run)
-
-### Chạy môi trường Phát triển (Development)
+Fill in the required variables:
 
 ```bash
-pnpm dev run
+SUPABASE_SERVICE_ROLE_KEY=
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+OPENAI_API_KEY=
 ```
 
-Sau khi server khởi động thành công, mở trình duyệt và truy cập [http://localhost:3000](http://localhost:3000).
-
-### Kiểm tra chất lượng mã nguồn (Quality Gates)
-
-Dự án được cấu hình sẵn các công cụ để kiểm tra code. Chạy các lệnh dưới đây trước khi commit hoặc gộp code:
+Common optional variables:
 
 ```bash
-pnpm test             # Chạy toàn bộ các unit tests
-pnpm run typecheck    # Kiểm tra các lỗi kiểu dữ liệu (TypeScript)
-pnpm run lint         # Kiểm tra lỗi cú pháp và tiêu chuẩn code bằng ESLint
-pnpm run format:check # Kiểm tra định dạng code bằng Prettier
-pnpm run eval:agent   # Chạy bộ đánh giá (evaluations) cho Agent
+OPENAI_MODEL=
+OPENAI_BASE_URL=
+OPENAI_VISION_MODEL=
+LLM_PLANNER_MODE=off
+TINYFISH_API_KEY=
+AGENT_DEBUG_TRACES=1
+LANGFUSE_SECRET_KEY=
+LANGFUSE_PUBLIC_KEY=
+LANGFUSE_BASE_URL=
+LANGFUSE_HOST=
+CHAT_IMAGE_UPLOAD_MAX_BYTES=
 ```
 
----
+Use `LLM_PLANNER_MODE=off` first. Move to `shadow` when comparing LangGraph
+plans against deterministic behavior, then `enabled` after the eval suite is
+acceptable.
 
-## Tác giả
+## Run Locally
+
+Start the development server:
+
+```bash
+pnpm dev
+```
+
+Open:
+
+```text
+http://localhost:3000
+```
+
+The main user path is the chat widget. Try messages such as:
+
+```text
+I need a laptop for gaming under 25 million VND.
+Compare these two laptops for office work.
+Do you have a lightweight laptop with 16GB RAM?
+Analyze this product page: https://example.com/product
+```
+
+For the URL example, set `TINYFISH_API_KEY` first.
+
+## API Usage
+
+Non-streaming chat:
+
+```bash
+curl -X POST http://localhost:3000/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{
+    "conversationId": "local-demo",
+    "message": "Recommend a laptop for programming under 20 million VND"
+  }'
+```
+
+Streaming chat:
+
+```bash
+curl -N -X POST http://localhost:3000/api/chat/stream \
+  -H "Content-Type: application/json" \
+  -d '{
+    "conversationId": "local-demo",
+    "message": "Find a laptop for design work"
+  }'
+```
+
+Enable debug traces locally by setting:
+
+```bash
+AGENT_DEBUG_TRACES=1
+```
+
+## Quality Checks
+
+Run these before opening or merging a pull request:
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm eval:agent
+pnpm format:check
+```
+
+Useful targeted commands:
+
+```bash
+pnpm test src/tests/server/agent/domain
+pnpm test src/tests/server/agent/application
+pnpm test src/tests/server/agent/evals
+pnpm test:e2e
+```
+
+## Development Notes
+
+- Keep business decisions in `src/server/agent/domain`.
+- Keep use-case coordination and ports in `src/server/agent/application`.
+- Keep Supabase, OpenAI, LangGraph, TinyFish, Langfuse, and ZenRows details out
+  of the domain layer.
+- Add or change tools through the tool registry and governed executor.
+- Treat cart mutation and checkout behavior as write actions that require
+  explicit confirmation.
+- Prefer deterministic behavior first, then use LangGraph in `shadow` mode to
+  evaluate orchestration quality before enabling it.
+
+## Maintainers
 
 - Thai Tran Le
 - Vuong Vo Le

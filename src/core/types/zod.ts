@@ -150,12 +150,14 @@ export const agentSessionSchema = z.object({
 // Agent Action Schemas
 export const agentActionTypeSchema = z.enum([
   "add_to_cart",
+  "remove_from_cart",
   "compare",
   "open_product",
 ]) satisfies z.ZodType<AgentActionType>;
 
 export const agentActionSchema = z.object({
   type: agentActionTypeSchema,
+  actionId: z.string().uuid().optional(),
   productId: z.string().uuid().optional(),
   productIds: z.array(z.string().uuid()).optional(),
   quantity: z.number().optional(),

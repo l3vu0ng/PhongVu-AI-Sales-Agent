@@ -3,7 +3,10 @@ import { extractVisualSignals } from "@/server/agent/image-search/visualSignalEx
 import { mergeSignals } from "@/server/agent/image-search/signalExtraction";
 import { openaiVisionProvider } from "@/server/ai/openaiVisionProvider";
 import { attachmentStore } from "@/server/agent/image-search/attachmentStore";
-import type { UploadedImageAttachment } from "@/server/agent/image-search/types";
+import type {
+  UploadedImageAttachment,
+  VisualProductSignals,
+} from "@/server/agent/image-search/types";
 
 vi.mock("@/server/ai/openaiVisionProvider", () => ({
   openaiVisionProvider: {
@@ -85,6 +88,34 @@ describe("visualSignalExtraction", () => {
     expect(result.categoryConfidence).toBe("low");
     expect(result.brandConfidence).toBe("low");
     expect(result.uncertaintyReasons).toContain("Timeout");
+  });
+
+  it("maps non-Error failures to an unknown_error reason", async () => {
+    vi.mocked(openaiVisionProvider.extractProductSignals).mockRejectedValue(
+      "boom",
+    );
+
+    const result = await extractVisualSignals({
+      attachment: dummyAttachment,
+    });
+
+    expect(result.categoryConfidence).toBe("low");
+    expect(result.uncertaintyReasons).toContain("unknown_error");
+  });
+
+  it("falls back to low-confidence signals when the provider payload fails validation", async () => {
+    vi.mocked(openaiVisionProvider.extractProductSignals).mockResolvedValue(
+      // Missing the required categoryConfidence field.
+      { tokens: ["laptop"] } as unknown as VisualProductSignals,
+    );
+
+    const result = await extractVisualSignals({
+      attachment: dummyAttachment,
+    });
+
+    expect(result.categoryConfidence).toBe("low");
+    expect(result.tokens).toEqual([]);
+    expect(result.uncertaintyReasons.length).toBeGreaterThan(0);
   });
 });
 

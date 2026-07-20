@@ -1,21 +1,24 @@
 import type { Intent, ActionResult } from "./types";
-import type { AgentToolRegistry } from "../toolRegistry";
-import { executeTool } from "../guardedToolExecutor";
+import type { ConversationContextStore } from "../application/ports/conversationContextStore";
+import type { ToolExecutorPort } from "../application/ports/toolExecutor";
 import type { RankedProduct } from "@/server/recommendation/reranker";
-import type { AgentSalesContext, Evidence, Product } from "@/core/types";
+import type {
+  AgentSalesContext,
+  Evidence,
+  Product,
+  Promotion,
+} from "@/core/types";
 import type { FindProductFromImageResult } from "../image-search/types";
-import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 import {
   buildRecommendationQuery,
-  mergeSessionPreferences,
   needsBudgetAndUseCase,
   extractCustomerCriteria,
 } from "./customerCriteria";
 import {
   buildBudgetUseCaseQuestion,
   buildNoMatchQuestion,
-  nextFailureCount,
 } from "./salesOrchestrator";
+import type { DirectedSalesTurn } from "./turnDirector";
 
 function productEvidence(product: Product): Evidence {
   return {
@@ -52,7 +55,7 @@ function inferContextualUseCase(params: {
 }
 
 async function loadLastRecommendationDetails(
-  registry: AgentToolRegistry,
+  executor: ToolExecutorPort,
   productIds: string[],
   selectedIndex?: number,
 ): Promise<RankedProduct[]> {
@@ -66,8 +69,7 @@ async function loadLastRecommendationDetails(
 
   for (const [index, productId] of selectedProductIds.entries()) {
     try {
-      const product = await executeTool<Product | null>(
-        registry,
+      const product = await executor.boundExecute<Product | null>(
         "get_product_details",
         { productId },
       );
@@ -89,25 +91,98 @@ async function loadLastRecommendationDetails(
 export async function handleIntent(
   intent: Intent,
   sessionId: string,
-  registry: AgentToolRegistry,
+  executor: ToolExecutorPort,
   options?: {
-    context?: AgentSalesContext;
-    commerce?: Pick<CommerceAdapter, "updateConversationContext">;
+    sessionState?: import("../state/SessionState").SessionStateService;
+    /** @deprecated SessionStateService owns context persistence. */
+    commerce?: ConversationContextStore;
     rawMessage?: string;
+    directedTurn?: DirectedSalesTurn;
   },
 ): Promise<ActionResult> {
   if (intent.type === "greeting") {
     return {};
   }
 
+  if (intent.type === "checkout_boundary") {
+    return {
+      clarification: {
+        question:
+          "For your privacy, you must fill shipping and payment information yourself. I can guide you through the checkout steps.",
+      },
+    };
+  }
+
+  if (intent.type === "handoff") {
+    if (intent.reason === "customer_requested") {
+      try {
+        await executor.boundExecute("handoff_to_human", {
+          reason: intent.reason,
+          summary: intent.query,
+        });
+      } catch {
+        return {
+          clarification: {
+            question:
+              "Hiện tôi chưa thể kết nối tư vấn viên. Bạn có thể cho tôi biết sản phẩm cần hỗ trợ không?",
+          },
+        };
+      }
+    }
+
+    return {
+      handoffReason: intent.reason,
+      handoffSummary: intent.query,
+    };
+  }
+
+  if (intent.type === "knowledge_search") {
+    const evidence = await executor
+      .boundExecute<Evidence[]>("rag_knowledge_search", {
+        query: intent.query,
+      })
+      .catch(() => []);
+
+    if (!evidence.length) {
+      return {
+        clarification: {
+          question:
+            "Bạn muốn biết chính sách bảo hành, đổi trả, trả góp hay giao hàng?",
+        },
+      };
+    }
+
+    return { evidence: evidence.slice(0, 5) };
+  }
+
   if (intent.type === "cart_action") {
     let productSnapshot: Product | undefined;
-    if (intent.productId) {
+    let productId = intent.productId;
+
+    if (!productId && intent.selectedIndex !== undefined) {
+      const rankedProducts = await loadLastRecommendationDetails(
+        executor,
+        options?.sessionState?.getContext().lastRecommendation?.productIds ??
+          [],
+        intent.selectedIndex,
+      );
+      productSnapshot = rankedProducts[0]?.product;
+      productId = productSnapshot?.id;
+    }
+
+    if (!productId) {
+      return {
+        clarification: {
+          question: "Which product would you like to add to your cart?",
+        },
+      };
+    }
+
+    if (!productSnapshot) {
       try {
-        const prod = await executeTool<Product | null>(
-          registry,
+        const prod = await executor.boundExecute<Product | null>(
           "get_product_details",
-          { productId: intent.productId },
+          { productId },
         );
         productSnapshot = prod ?? undefined;
       } catch {
@@ -115,11 +190,41 @@ export async function handleIntent(
       }
     }
 
+    if (!productSnapshot) {
+      throw new Error(`Product not found: ${productId}`);
+    }
+
+    const actionId = crypto.randomUUID();
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+
+    if (options?.sessionState) {
+      options.sessionState.setPendingAction({
+        kind: "confirm_cart_action",
+        actionId,
+        action: {
+          type: intent.action,
+          actionId,
+          productId,
+          productSnapshot,
+          quantity: intent.quantity,
+        },
+        expectedPrice:
+          productSnapshot.priceSale ?? productSnapshot.priceOriginal,
+        expectedStockStatus: productSnapshot.stockStatus ?? "in_stock",
+        dataVersion: productSnapshot.dataVersion ?? "v1",
+        askedAt: new Date().toISOString(),
+        expiresAt,
+        status: "pending",
+      });
+      await options.sessionState.persistRequired();
+    }
+
     return {
       pendingAction: {
         action: {
-          type: "add_to_cart",
-          productId: intent.productId,
+          type: intent.action,
+          actionId,
+          productId,
           productSnapshot,
           quantity: intent.quantity,
         },
@@ -131,8 +236,8 @@ export async function handleIntent(
 
   if (intent.type === "recommendation_followup") {
     const rankedProducts = await loadLastRecommendationDetails(
-      registry,
-      options?.context?.lastRecommendation?.productIds ?? [],
+      executor,
+      options?.sessionState?.getContext().lastRecommendation?.productIds ?? [],
       intent.selectedIndex,
     );
 
@@ -145,6 +250,11 @@ export async function handleIntent(
       };
     }
 
+    if (intent.selectedIndex !== undefined && options?.sessionState) {
+      options.sessionState.focusRecommendation(rankedProducts[0].product.id);
+      await options.sessionState.persistBestEffort();
+    }
+
     const selectedProducts = rankedProducts.map((item) => item.product);
     return {
       products: selectedProducts,
@@ -153,11 +263,102 @@ export async function handleIntent(
     };
   }
 
+  if (intent.type === "product_action") {
+    const rankedProducts = await loadLastRecommendationDetails(
+      executor,
+      options?.sessionState?.getContext().lastRecommendation?.productIds ?? [],
+      intent.selectedIndex,
+    );
+
+    if (!rankedProducts.length) {
+      return {
+        clarification: {
+          question:
+            "Which product from the previous list would you like me to open or check?",
+        },
+      };
+    }
+
+    if (intent.selectedIndex !== undefined && options?.sessionState) {
+      options.sessionState.focusRecommendation(rankedProducts[0].product.id);
+      await options.sessionState.persistBestEffort();
+    }
+
+    const selectedProducts = rankedProducts.map((item) => item.product);
+    const evidence = selectedProducts.map(productEvidence);
+    if (intent.action === "check_stock") {
+      for (const product of selectedProducts) {
+        const stock = await executor.boundExecute<{
+          stockStatus: Product["stockStatus"];
+          lastUpdated: Date;
+        }>("check_stock", { productId: product.id });
+        evidence.push({
+          source: "stock",
+          sourceUrl: product.sourceUrl,
+          dataVersion: product.dataVersion,
+          lastUpdated: stock.lastUpdated,
+          confidence: product.confidence,
+          content: `${product.name} stock status: ${stock.stockStatus}`,
+        });
+      }
+    }
+    if (intent.action === "check_price") {
+      for (const product of selectedProducts) {
+        const price = await executor.boundExecute<{
+          originalPrice: number;
+          salePrice?: number;
+          lastUpdated: Date;
+        } | null>("check_price", { productId: product.id });
+        if (price) {
+          evidence.push({
+            source: "price",
+            sourceUrl: product.sourceUrl,
+            dataVersion: product.dataVersion,
+            lastUpdated: price.lastUpdated,
+            confidence: product.confidence,
+            content: `${product.name} current price: ${price.salePrice ?? price.originalPrice}; original price: ${price.originalPrice}`,
+          });
+        }
+      }
+    }
+    if (intent.action === "check_promotions") {
+      for (const product of selectedProducts) {
+        const promotions = await executor.boundExecute<Promotion[]>(
+          "get_promotions",
+          { productId: product.id, category: product.category },
+        );
+        evidence.push({
+          source: "promotions",
+          sourceUrl: product.sourceUrl,
+          dataVersion: product.dataVersion,
+          lastUpdated: product.lastSeenAt,
+          confidence: product.confidence,
+          content: promotions.length
+            ? `${product.name} promotions: ${promotions.map((promotion) => promotion.title).join(", ")}`
+            : `${product.name} promotions: none active`,
+        });
+      }
+    }
+    return {
+      products: selectedProducts,
+      rankedProducts,
+      evidence,
+      productAction: {
+        question:
+          intent.action === "open_all_products"
+            ? "Opening all recommended products."
+            : intent.action === "open_product_detail"
+              ? "Opening the selected product."
+              : "Checking the selected product.",
+        actions: [intent.action],
+      },
+    };
+  }
+
   if (intent.type === "visual_product_discovery") {
     let visualResult: FindProductFromImageResult;
     try {
-      visualResult = await executeTool<FindProductFromImageResult>(
-        registry,
+      visualResult = await executor.boundExecute<FindProductFromImageResult>(
         "find_products_from_image",
         {
           attachmentId: intent.attachmentId,
@@ -194,28 +395,25 @@ export async function handleIntent(
         criteria.preferredBrands = [visualResult.mergedSignals.brand];
       }
 
-      const mergedPreferences = mergeSessionPreferences(
-        options?.context?.preferences,
-        criteria,
-      );
+      if (options?.sessionState) {
+        options.sessionState.mergePreferences(criteria);
+      }
+      const mergedPreferences =
+        options?.sessionState?.getContext().preferences ?? criteria;
 
       if (needsBudgetAndUseCase(mergedPreferences, true)) {
-        await options?.commerce
-          ?.updateConversationContext(sessionId, {
-            preferences: { ...mergedPreferences, language: "en" },
-            pending: {
-              kind: "collect_budget_use_case",
-              askedAt: new Date().toISOString(),
-              missingFields: [
-                ...(mergedPreferences.budgetMax
-                  ? []
-                  : (["budgetMax"] as const)),
-                ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
-              ],
-              sourceIntent: "product_discovery",
-            },
-          })
-          .catch(() => undefined);
+        if (options?.sessionState) {
+          options.sessionState.setPendingAction({
+            kind: "collect_budget_use_case",
+            askedAt: new Date().toISOString(),
+            missingFields: [
+              ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
+              ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
+            ],
+            sourceIntent: "product_discovery",
+          });
+          await options.sessionState.persistBestEffort();
+        }
 
         return {
           clarification: {
@@ -232,8 +430,7 @@ export async function handleIntent(
 
       let rankedProducts: RankedProduct[] = [];
       try {
-        rankedProducts = await executeTool<RankedProduct[]>(
-          registry,
+        rankedProducts = await executor.boundExecute<RankedProduct[]>(
           "recommend_products",
           {
             query: recommendationQuery,
@@ -256,24 +453,19 @@ export async function handleIntent(
       }
 
       if (!rankedProducts.length) {
-        const failureCount = nextFailureCount(options?.context);
-        await options?.commerce
-          ?.updateConversationContext(sessionId, {
-            preferences: { ...mergedPreferences, language: "en" },
-            pending: {
-              kind: "collect_budget_use_case",
-              askedAt: new Date().toISOString(),
-              missingFields: [
-                ...(mergedPreferences.budgetMax
-                  ? []
-                  : (["budgetMax"] as const)),
-                ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
-              ],
-              sourceIntent: "product_discovery",
-            },
-            failureCount,
-          })
-          .catch(() => undefined);
+        if (options?.sessionState) {
+          options.sessionState.recordFailure();
+          options.sessionState.setPendingAction({
+            kind: "collect_budget_use_case",
+            askedAt: new Date().toISOString(),
+            missingFields: [
+              ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
+              ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
+            ],
+            sourceIntent: "product_discovery",
+          });
+          await options.sessionState.persistBestEffort();
+        }
 
         return {
           clarification: {
@@ -292,22 +484,22 @@ export async function handleIntent(
         ...visualResult.evidence,
         ...selectedProducts.map(productEvidence),
         ...(
-          await executeTool<Evidence[]>(registry, "rag_knowledge_search", {
-            query: recommendationQuery,
-          }).catch(() => [])
+          await executor
+            .boundExecute<Evidence[]>("rag_knowledge_search", {
+              query: recommendationQuery,
+            })
+            .catch(() => [])
         ).slice(0, 3),
       ];
 
-      await options?.commerce
-        ?.updateConversationContext(sessionId, {
-          preferences: { ...mergedPreferences, language: "en" },
-          pending: undefined,
-          failureCount: 0,
-          lastRecommendation: {
-            productIds: selectedProducts.map((product) => product.id),
-          },
-        })
-        .catch(() => undefined);
+      if (options?.sessionState) {
+        options.sessionState.clearPendingAction();
+        options.sessionState.clearFailures();
+        options.sessionState.setRecommendation(
+          selectedProducts.map((product) => product.id),
+        );
+        await options.sessionState.persistBestEffort();
+      }
 
       return {
         products: selectedProducts,
@@ -318,29 +510,24 @@ export async function handleIntent(
     }
 
     if (visualResult.outcome === "handoff") {
-      const preferences = mergeSessionPreferences(
-        options?.context?.preferences,
-        {
+      if (options?.sessionState) {
+        options.sessionState.mergePreferences({
           category: intent.category,
           preferredBrands: intent.preferredBrands,
           rejectedBrands: intent.rejectedBrands,
           useCase: intent.useCase,
           budgetMax: intent.priceMax,
           needsBudgetAndUseCase: false,
-        },
-      );
-      await options?.commerce
-        ?.updateConversationContext(sessionId, {
-          preferences: { ...preferences, language: "en" },
-          pending: {
-            kind: "clarify_product_match",
-            askedAt: new Date().toISOString(),
-            missingFields: ["preferredBrands", "budgetMax"],
-            sourceIntent: "visual_product_discovery",
-          },
-          failureCount: nextFailureCount(options?.context),
-        })
-        .catch(() => undefined);
+        });
+        options.sessionState.setPendingAction({
+          kind: "clarify_product_match",
+          askedAt: new Date().toISOString(),
+          missingFields: ["preferredBrands", "budgetMax"],
+          sourceIntent: "visual_product_discovery",
+        });
+        options.sessionState.recordFailure();
+        await options.sessionState.persistBestEffort();
+      }
       return {
         clarification: {
           question:
@@ -348,6 +535,16 @@ export async function handleIntent(
         },
         evidence: visualResult.evidence,
       };
+    }
+
+    if (options?.sessionState) {
+      const productIds = visualResult.rankedProducts.map(
+        (item) => item.product.id,
+      );
+      options.sessionState.clearPendingAction();
+      options.sessionState.clearFailures();
+      options.sessionState.setRecommendation(productIds);
+      await options.sessionState.persistBestEffort();
     }
 
     return {
@@ -362,17 +559,15 @@ export async function handleIntent(
     };
   }
 
-  const query =
-    intent.type === "knowledge_search" ? intent.query : intent.query;
+  const query = intent.query;
   const isComparison = intent.type === "comparison";
   const contextualUseCase = inferContextualUseCase({
     intent,
-    context: options?.context,
+    context: options?.sessionState?.getContext(),
     rawMessage: options?.rawMessage,
   });
-  const mergedPreferences = mergeSessionPreferences(
-    options?.context?.preferences,
-    {
+  if (options?.sessionState) {
+    options.sessionState.mergePreferences({
       category:
         intent.type === "product_discovery" || intent.type === "comparison"
           ? intent.category
@@ -394,31 +589,57 @@ export async function handleIntent(
           ? intent.priceMax
           : undefined,
       needsBudgetAndUseCase: false,
-    },
-  );
+    });
+  }
+  const mergedPreferences = options?.sessionState?.getContext().preferences ?? {
+    category:
+      intent.type === "product_discovery" || intent.type === "comparison"
+        ? intent.category
+        : undefined,
+    preferredBrands:
+      intent.type === "product_discovery" || intent.type === "comparison"
+        ? intent.preferredBrands
+        : undefined,
+    rejectedBrands:
+      intent.type === "product_discovery" || intent.type === "comparison"
+        ? intent.rejectedBrands
+        : undefined,
+    useCase:
+      intent.type === "product_discovery" || intent.type === "comparison"
+        ? (intent.useCase ?? contextualUseCase)
+        : undefined,
+    budgetMax:
+      intent.type === "product_discovery" || intent.type === "comparison"
+        ? intent.priceMax
+        : undefined,
+  };
 
+  const directedMissingFields =
+    options?.directedTurn?.qualification.missingFields ?? [];
   if (
     intent.type === "product_discovery" &&
-    needsBudgetAndUseCase(
-      mergedPreferences,
-      intent.needsBudgetAndUseCase ||
-        options?.context?.pending?.kind === "collect_budget_use_case",
-    )
+    (directedMissingFields.length > 0 ||
+      needsBudgetAndUseCase(
+        mergedPreferences,
+        intent.needsBudgetAndUseCase ||
+          options?.sessionState?.getContext().pending?.kind ===
+            "collect_budget_use_case",
+      ))
   ) {
-    await options?.commerce
-      ?.updateConversationContext(sessionId, {
-        preferences: { ...mergedPreferences, language: "en" },
-        pending: {
-          kind: "collect_budget_use_case",
-          askedAt: new Date().toISOString(),
-          missingFields: [
-            ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
-            ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
-          ],
-          sourceIntent: "product_discovery",
-        },
-      })
-      .catch(() => undefined);
+    if (options?.sessionState) {
+      options.sessionState.setPendingAction({
+        kind: "collect_budget_use_case",
+        askedAt: new Date().toISOString(),
+        missingFields: directedMissingFields.length
+          ? directedMissingFields
+          : [
+              ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
+              ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
+            ],
+        sourceIntent: "product_discovery",
+      });
+      await options.sessionState.persistBestEffort();
+    }
 
     return {
       clarification: {
@@ -435,8 +656,7 @@ export async function handleIntent(
 
   let rankedProducts: RankedProduct[] = [];
   try {
-    rankedProducts = await executeTool<RankedProduct[]>(
-      registry,
+    rankedProducts = await executor.boundExecute<RankedProduct[]>(
       "recommend_products",
       {
         query: recommendationQuery,
@@ -462,32 +682,31 @@ export async function handleIntent(
   }
 
   if (!rankedProducts.length) {
-    const failureCount = nextFailureCount(options?.context);
-    await options?.commerce
-      ?.updateConversationContext(sessionId, {
-        preferences: { ...mergedPreferences, language: "en" },
-        pending: {
-          kind: "collect_budget_use_case",
-          askedAt: new Date().toISOString(),
-          missingFields: [
-            ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
-            ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
-          ],
-          sourceIntent: "product_discovery",
+    if (options?.sessionState) {
+      options.sessionState.recordFailure();
+      options.sessionState.setPendingAction({
+        kind: "collect_budget_use_case",
+        askedAt: new Date().toISOString(),
+        missingFields: [
+          ...(mergedPreferences.budgetMax ? [] : (["budgetMax"] as const)),
+          ...(mergedPreferences.useCase ? [] : (["useCase"] as const)),
+        ],
+        sourceIntent: "product_discovery",
+      });
+      await options.sessionState.persistBestEffort();
+    }
+    await executor
+      .boundExecute("record_event", {
+        sessionId,
+        eventType: "handoff",
+        metadata: {
+          reason: "no_product_data",
+          query: recommendationQuery,
+          category: mergedPreferences.category,
+          preferredBrands: mergedPreferences.preferredBrands,
         },
-        failureCount,
       })
       .catch(() => undefined);
-    await executeTool(registry, "record_event", {
-      sessionId,
-      eventType: "handoff",
-      metadata: {
-        reason: "no_product_data",
-        query: recommendationQuery,
-        category: mergedPreferences.category,
-        preferredBrands: mergedPreferences.preferredBrands,
-      },
-    }).catch(() => undefined);
     return {
       clarification: {
         question: buildNoMatchQuestion(mergedPreferences),
@@ -502,32 +721,34 @@ export async function handleIntent(
   const evidence = [
     ...selectedProducts.map(productEvidence),
     ...(
-      await executeTool<Evidence[]>(registry, "rag_knowledge_search", {
-        query: recommendationQuery,
-      }).catch(() => [])
+      await executor
+        .boundExecute<Evidence[]>("rag_knowledge_search", {
+          query: recommendationQuery,
+        })
+        .catch(() => [])
     ).slice(0, 3),
   ];
 
-  await options?.commerce
-    ?.updateConversationContext(sessionId, {
-      preferences: { ...mergedPreferences, language: "en" },
-      pending: undefined,
-      failureCount: 0,
-      lastRecommendation: {
+  if (options?.sessionState) {
+    options.sessionState.clearPendingAction();
+    options.sessionState.clearFailures();
+    options.sessionState.setRecommendation(
+      selectedProducts.map((product) => product.id),
+    );
+    await options.sessionState.persistBestEffort();
+  }
+
+  await executor
+    .boundExecute("record_event", {
+      sessionId,
+      eventType: "chat_start",
+      metadata: {
+        query: recommendationQuery,
         productIds: selectedProducts.map((product) => product.id),
+        evidenceCount: evidence.length,
       },
     })
     .catch(() => undefined);
-
-  await executeTool(registry, "record_event", {
-    sessionId,
-    eventType: "chat_start",
-    metadata: {
-      query: recommendationQuery,
-      productIds: selectedProducts.map((product) => product.id),
-      evidenceCount: evidence.length,
-    },
-  }).catch(() => undefined);
 
   return {
     products: selectedProducts,

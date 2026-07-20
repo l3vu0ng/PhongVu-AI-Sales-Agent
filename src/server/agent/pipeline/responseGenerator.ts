@@ -63,6 +63,31 @@ function buildRecommendedProductsContext(
   return `\nRecommended products:\n${lines.join("\n")}`;
 }
 
+function buildProductActionsPayload(
+  rankedProducts: NonNullable<ActionResult["rankedProducts"]>,
+  productAction?: ActionResult["productAction"],
+): AgentPayload {
+  return {
+    type: "product_actions",
+    question:
+      productAction?.question ?? "Do you want to open all the products?",
+    products: rankedProducts.slice(0, 3).map((item, index) => ({
+      index: index + 1,
+      productId: item.product.id,
+      label: item.product.name,
+    })),
+    actions: productAction?.actions ?? [
+      "open_all_products",
+      "open_product_detail",
+      "compare_products",
+      "check_stock",
+      "check_price",
+      "check_promotions",
+      "add_to_cart",
+    ],
+  };
+}
+
 function buildResultContext(intent: Intent, result: ActionResult): string {
   const parts = [`Intent: ${intent.type}`];
 
@@ -203,6 +228,21 @@ export async function generateResponse(
   }
 
   if (result.handoffReason) {
+    if (intent.type === "handoff" && intent.reason === "customer_requested") {
+      return {
+        sessionId,
+        message: visibleMessage,
+        payloads: [
+          {
+            type: "handoff",
+            reason: result.handoffReason,
+            summary: result.handoffSummary ?? rawMessage,
+          },
+        ],
+        evidence: [],
+      };
+    }
+
     return {
       sessionId,
       message: visibleMessage,
@@ -244,6 +284,11 @@ export async function generateResponse(
           : buildReasonCodes(item.product, priceMax),
       })),
     });
+    if (!isComparison) {
+      payloads.push(
+        buildProductActionsPayload(result.rankedProducts, result.productAction),
+      );
+    }
   }
 
   return {

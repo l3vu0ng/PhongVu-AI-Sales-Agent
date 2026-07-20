@@ -45,5 +45,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .codegraph/
-docs/
 evals/
+!src/tests/server/agent/evals/
+!src/tests/server/agent/evals/*.test.ts
+test-result/

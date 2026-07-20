@@ -1,28 +1,34 @@
 import type { AgentTool } from "../toolRegistry";
-import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
+import type { CommerceToolsPort } from "../application/ports/commerceTools";
+
+import type { ProductSearchParams } from "../domain/searchCriteria";
+import { z } from "zod";
 
 export function createSearchProductsTool(params: {
-  commerce: Pick<CommerceAdapter, "searchProducts">;
+  commerce: Pick<CommerceToolsPort, "searchProducts">;
 }): AgentTool {
   return {
     name: "search_products",
     description: "Search product catalog using query and structured filters.",
+    inputSchema: z.object({
+      query: z.string().optional(),
+      category: z.string().optional(),
+      priceMin: z.number().optional(),
+      priceMax: z.number().optional(),
+      brand: z.string().optional(),
+      excludedBrands: z.array(z.string()).optional(),
+      ramMinGb: z.number().optional(),
+      storageMinGb: z.number().optional(),
+      dedicatedGpuRequired: z.boolean().optional(),
+      gpuVramMinGb: z.number().optional(),
+      weightMaxKg: z.number().optional(),
+      refreshRateMin: z.number().optional(),
+    }),
+    riskLevel: "read",
+    allowedRoles: ["customer", "agent", "admin"],
+    requiresApproval: false,
     execute: (input) => {
-      const args = input as {
-        query?: string;
-        category?: string;
-        priceMin?: number;
-        priceMax?: number;
-        brand?: string;
-        excludedBrands?: string[];
-        ramMinGb?: number;
-        storageMinGb?: number;
-        dedicatedGpuRequired?: boolean;
-        gpuVramMinGb?: number;
-        weightMaxKg?: number;
-        refreshRateMin?: number;
-      };
-      return params.commerce.searchProducts(args);
+      return params.commerce.searchProducts(input as ProductSearchParams);
     },
   };
 }

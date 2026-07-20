@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   title: "Phong Vu Storefront",
   description:
     "Phong Vu storefront with live Supabase products and a guided checkout flow.",
+  icons: {
+    icon: "/image.png",
+  },
 };
 
 export default function RootLayout({

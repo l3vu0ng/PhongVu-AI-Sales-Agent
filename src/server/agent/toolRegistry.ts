@@ -1,9 +1,13 @@
 import type { CartItem, Evidence, Product, Promotion } from "@/core/types";
-import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
+import type { CommerceToolsPort } from "./application/ports/commerceTools";
+import type { AgentCapability } from "./domain/capabilities";
 import { createSearchProductsTool } from "./tools/searchProductsTool";
 import { createRecommendProductsTool } from "./tools/recommendProductsTool";
 import { createCompareProductsTool } from "./tools/compareProductsTool";
-import { createAddToCartTool } from "./tools/cartTools";
+import {
+  createAddToCartTool,
+  createRemoveFromCartTool,
+} from "./tools/cartTools";
 import {
   createGetProductDetailsTool,
   createCheckPriceTool,
@@ -18,46 +22,28 @@ import {
 } from "./tools/systemTools";
 import { createScrapeCompetitorPriceTool } from "./tools/zenrows";
 import { createFindProductsFromImageTool } from "./tools/findProductsFromImageTool";
+import { createBrowseAndExtractTool } from "./tools/browseAndExtractTool";
 
-export type ToolName =
-  | "search_products"
-  | "get_product_details"
-  | "compare_products"
-  | "check_price"
-  | "check_stock"
-  | "get_promotions"
-  | "recommend_products"
-  | "add_to_cart"
-  | "record_event"
-  | "handoff_to_human"
-  | "rag_knowledge_search"
-  | "scrape_competitor_prices"
-  | "find_products_from_image";
+export type ToolName = AgentCapability;
 
-export type AgentTool<TInput = Record<string, unknown>, TOutput = unknown> = {
+export type AgentTool<TInput = unknown, TOutput = unknown> = {
   name: ToolName;
   description: string;
-  execute: (input: TInput) => Promise<TOutput>;
-  requiresConfirmation?: boolean;
+  inputSchema: import("zod").ZodType<TInput>;
+  riskLevel: import("./guardedToolExecutor").ToolRiskLevel;
+  allowedRoles: readonly string[];
+  requiresApproval: boolean;
+  execute: (
+    input: TInput,
+    context: import("./guardedToolExecutor").ToolContext,
+  ) => Promise<TOutput>;
+  requiresConfirmation?: boolean; // Deprecated
 };
 
 export type AgentToolRegistry = Record<ToolName, AgentTool>;
 
-type CommerceForTools = Pick<
-  CommerceAdapter,
-  | "searchProducts"
-  | "getProductById"
-  | "checkProductPrice"
-  | "checkProductStock"
-  | "getActivePromotions"
-  | "addToCart"
-  | "recordEvent"
-  | "getConversationAttachment"
-  | "markConversationAttachmentStatus"
->;
-
 export function createToolRegistry(params: {
-  commerce: CommerceForTools;
+  commerce: CommerceToolsPort;
   ragRetriever?: RagRetriever;
 }): AgentToolRegistry {
   const { commerce, ragRetriever } = params;
@@ -71,11 +57,13 @@ export function createToolRegistry(params: {
     get_promotions: createGetPromotionsTool(commerce),
     recommend_products: createRecommendProductsTool({ commerce }),
     add_to_cart: createAddToCartTool({ commerce }),
+    remove_from_cart: createRemoveFromCartTool({ commerce }),
     record_event: createRecordEventTool(commerce),
     handoff_to_human: createHandoffToHumanTool(commerce),
     rag_knowledge_search: createRagKnowledgeSearchTool(ragRetriever),
     scrape_competitor_prices: createScrapeCompetitorPriceTool() as AgentTool,
     find_products_from_image: createFindProductsFromImageTool({ commerce }),
+    browse_and_extract: createBrowseAndExtractTool() as AgentTool,
   };
 }
 

@@ -1,14 +1,12 @@
+import { SessionStateService } from "@/server/agent/state/SessionState";
 import { describe, it, expect, vi } from "vitest";
+import { z } from "zod";
 import { handleIntent } from "@/server/agent/pipeline/intentHandler";
+import { createBoundToolExecutor } from "@/server/agent/boundToolExecutor";
 import { routeIntent } from "@/server/agent/pipeline/intentRouter";
 import type { AgentSalesContext, Product } from "@/core/types";
 import type { AgentToolRegistry } from "@/server/agent/toolRegistry";
-
-/**
- * Test: what happens when updateConversationContext silently fails?
- * This simulates the exact production pattern where .catch(() => undefined)
- * swallows errors in intentHandler.ts
- */
+import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 
 const mockProduct: Product = {
   id: "product-123",
@@ -37,6 +35,10 @@ function createMockRegistry(): AgentToolRegistry {
     recommend_products: {
       name: "recommend_products",
       description: "",
+      inputSchema: z.any(),
+      riskLevel: "read",
+      allowedRoles: ["customer"],
+      requiresApproval: false,
       execute: vi
         .fn()
         .mockResolvedValue([
@@ -46,19 +48,36 @@ function createMockRegistry(): AgentToolRegistry {
     record_event: {
       name: "record_event",
       description: "",
+      inputSchema: z.any(),
+      riskLevel: "read",
+      allowedRoles: ["customer"],
+      requiresApproval: false,
       execute: vi.fn().mockResolvedValue(undefined),
     },
     rag_knowledge_search: {
       name: "rag_knowledge_search",
       description: "",
+      inputSchema: z.any(),
+      riskLevel: "read",
+      allowedRoles: ["customer"],
+      requiresApproval: false,
       execute: vi.fn().mockResolvedValue([]),
+    },
+    get_product_details: {
+      name: "get_product_details",
+      description: "",
+      inputSchema: z.any(),
+      riskLevel: "read",
+      allowedRoles: ["customer"],
+      requiresApproval: false,
+      execute: vi.fn().mockResolvedValue(mockProduct),
     },
   } as unknown as AgentToolRegistry;
 }
 
 describe("Multi-turn context — write failure simulation", () => {
-  it("context is lost across turns when updateConversationContext silently fails", async () => {
-    // Commerce that always silently fails writes (simulates DB error swallowed by .catch)
+  it("read-only turn handles write failure gracefully (best effort)", async () => {
+    // Commerce that always fails writes
     const commerce = {
       updateConversationContext: vi
         .fn()
@@ -68,44 +87,75 @@ describe("Multi-turn context — write failure simulation", () => {
     const registry = createMockRegistry();
     const sessionId = "session-fail";
 
-    // Turn 1: should extract category + useCase and attempt to write
     const msg1 = "toi muon mua laptop muc dich la choi game";
     const intent1 = routeIntent(msg1);
-    const result1 = await handleIntent(intent1, sessionId, registry, {
-      context: {}, // empty — simulates first ever turn
-      commerce,
-      rawMessage: msg1,
-    });
+
+    // Should NOT throw an error even though write fails
+    const result1 = await handleIntent(
+      intent1,
+      sessionId,
+      createBoundToolExecutor({
+        registry,
+        context: { sessionId: String(sessionId), roles: ["customer"] },
+      }),
+      {
+        sessionState: new SessionStateService(
+          "1",
+          commerce as unknown as Pick<
+            CommerceAdapter,
+            "updateConversationContext"
+          >,
+          {},
+        ),
+        commerce,
+        rawMessage: msg1,
+      },
+    );
 
     expect(result1.clarification).toBeDefined();
     expect(commerce.updateConversationContext).toHaveBeenCalled();
+  });
 
-    // Even though write failed, handleIntent returns clarification — OK so far.
-    // But at turn 2, runtime.ts calls getOrCreateConversation which returns
-    // the conversation from DB — which has NO agentContext because write failed.
+  it("state-changing turn (cart action proposal) fails closed on write failure (required)", async () => {
+    // Commerce that fails writes
+    const commerce = {
+      updateConversationContext: vi
+        .fn()
+        .mockRejectedValue(new Error("DB context persistence failed")),
+    };
 
-    // Turn 2: simulate what runtime.ts does — pass empty context (DB didn't persist)
-    const msg2 = "30 triệu";
-    const intent2 = routeIntent(msg2);
-    const result2 = await handleIntent(intent2, sessionId, registry, {
-      context: {}, // empty because write failed — THIS is the bug in production
-      commerce,
-      rawMessage: msg2,
-    });
+    const registry = createMockRegistry();
+    const sessionId = "session-fail-cart";
 
-    console.log(
-      "[Write-fail Turn 2] Result:",
-      JSON.stringify({
-        hasClarification: !!result2.clarification,
-        hasProducts: !!result2.products?.length,
-        clarificationQuestion: result2.clarification?.question,
-      }),
+    const intent = {
+      type: "cart_action" as const,
+      action: "add_to_cart" as const,
+      productId: "product-123",
+      quantity: 1,
+    };
+
+    const sessionState = new SessionStateService(
+      "1",
+      commerce as unknown as Pick<CommerceAdapter, "updateConversationContext">,
+      {},
     );
 
-    // With empty context + "30 triệu", there's no category
-    // → handleIntent has no category to search
-    // → either asks clarification or returns something unhelpful
-    // This confirms: silent write failure causes context loss at the next turn.
+    // Proposing cart confirmation requires persisting the pending state, so it must throw (fail closed)
+    await expect(
+      handleIntent(
+        intent,
+        sessionId,
+        createBoundToolExecutor({
+          registry,
+          context: { sessionId: String(sessionId), roles: ["customer"] },
+        }),
+        {
+          sessionState,
+          commerce,
+          rawMessage: "mua san pham nay",
+        },
+      ),
+    ).rejects.toThrow("DB context persistence failed");
   });
 
   it("context is retained across turns when updateConversationContext succeeds", async () => {
@@ -142,27 +192,49 @@ describe("Multi-turn context — write failure simulation", () => {
     // Turn 1
     const msg1 = "toi muon mua laptop muc dich la choi game";
     const intent1 = routeIntent(msg1);
-    await handleIntent(intent1, sessionId, registry, {
-      context: storedContext,
-      commerce,
-      rawMessage: msg1,
-    });
+    await handleIntent(
+      intent1,
+      sessionId,
+      createBoundToolExecutor({
+        registry,
+        context: { sessionId: String(sessionId), roles: ["customer"] },
+      }),
+      {
+        sessionState: new SessionStateService(
+          "1",
+          commerce as unknown as Pick<
+            CommerceAdapter,
+            "updateConversationContext"
+          >,
+          storedContext,
+        ),
+        commerce,
+        rawMessage: msg1,
+      },
+    );
 
     // Turn 2 — passes storedContext (simulates successful DB read after write)
     const msg2 = "30 triệu";
     const intent2 = routeIntent(msg2);
-    const result2 = await handleIntent(intent2, sessionId, registry, {
-      context: storedContext,
-      commerce,
-      rawMessage: msg2,
-    });
-
-    console.log(
-      "[Write-ok Turn 2] Result:",
-      JSON.stringify({
-        hasClarification: !!result2.clarification,
-        hasProducts: !!result2.products?.length,
+    const result2 = await handleIntent(
+      intent2,
+      sessionId,
+      createBoundToolExecutor({
+        registry,
+        context: { sessionId: String(sessionId), roles: ["customer"] },
       }),
+      {
+        sessionState: new SessionStateService(
+          "1",
+          commerce as unknown as Pick<
+            CommerceAdapter,
+            "updateConversationContext"
+          >,
+          storedContext,
+        ),
+        commerce,
+        rawMessage: msg2,
+      },
     );
 
     // With working write, turn 2 should return products

@@ -1,8 +1,12 @@
+import { SessionStateService } from "@/server/agent/state/SessionState";
 import { describe, it, expect, vi } from "vitest";
+import { z } from "zod";
 import { handleIntent } from "@/server/agent/pipeline/intentHandler";
+import { createBoundToolExecutor } from "@/server/agent/boundToolExecutor";
 import { routeIntent } from "@/server/agent/pipeline/intentRouter";
 import type { AgentSalesContext, Product } from "@/core/types";
 import type { AgentToolRegistry } from "@/server/agent/toolRegistry";
+import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
 
 /**
  * Diagnostic test: reproduces the exact multi-turn context loss from user trace.
@@ -42,6 +46,10 @@ function createMockRegistry(): AgentToolRegistry {
     recommend_products: {
       name: "recommend_products",
       description: "",
+      inputSchema: z.any(),
+      riskLevel: "read",
+      allowedRoles: ["customer"],
+      requiresApproval: false,
       execute: vi
         .fn()
         .mockResolvedValue([
@@ -51,11 +59,19 @@ function createMockRegistry(): AgentToolRegistry {
     record_event: {
       name: "record_event",
       description: "",
+      inputSchema: z.any(),
+      riskLevel: "read",
+      allowedRoles: ["customer"],
+      requiresApproval: false,
       execute: vi.fn().mockResolvedValue(undefined),
     },
     rag_knowledge_search: {
       name: "rag_knowledge_search",
       description: "",
+      inputSchema: z.any(),
+      riskLevel: "read",
+      allowedRoles: ["customer"],
+      requiresApproval: false,
       execute: vi.fn().mockResolvedValue([]),
     },
   } as unknown as AgentToolRegistry;
@@ -103,11 +119,26 @@ describe("Multi-turn context retention — diagnostic", () => {
 
     console.log("[Turn 1] Intent:", JSON.stringify(intent1, null, 2));
 
-    const result1 = await handleIntent(intent1, sessionId, registry, {
-      context: storedContext, // empty at start
-      commerce,
-      rawMessage: msg1,
-    });
+    const result1 = await handleIntent(
+      intent1,
+      sessionId,
+      createBoundToolExecutor({
+        registry,
+        context: { sessionId: String(sessionId), roles: ["customer"] },
+      }),
+      {
+        sessionState: new SessionStateService(
+          "1",
+          commerce as unknown as Pick<
+            CommerceAdapter,
+            "updateConversationContext"
+          >,
+          storedContext,
+        ), // empty at start
+        commerce,
+        rawMessage: msg1,
+      },
+    );
 
     console.log(
       "[Turn 1] Result:",
@@ -139,11 +170,26 @@ describe("Multi-turn context retention — diagnostic", () => {
       JSON.stringify(storedContext, null, 2),
     );
 
-    const result2 = await handleIntent(intent2, sessionId, registry, {
-      context: storedContext, // should contain category=Laptop, useCase=gaming from turn 1
-      commerce,
-      rawMessage: msg2,
-    });
+    const result2 = await handleIntent(
+      intent2,
+      sessionId,
+      createBoundToolExecutor({
+        registry,
+        context: { sessionId: String(sessionId), roles: ["customer"] },
+      }),
+      {
+        sessionState: new SessionStateService(
+          "1",
+          commerce as unknown as Pick<
+            CommerceAdapter,
+            "updateConversationContext"
+          >,
+          storedContext,
+        ), // should contain category=Laptop, useCase=gaming from turn 1
+        commerce,
+        rawMessage: msg2,
+      },
+    );
 
     console.log(
       "[Turn 2] Result:",
@@ -172,11 +218,26 @@ describe("Multi-turn context retention — diagnostic", () => {
       JSON.stringify(storedContext, null, 2),
     );
 
-    const result3 = await handleIntent(intent3, sessionId, registry, {
-      context: storedContext,
-      commerce,
-      rawMessage: msg3,
-    });
+    const result3 = await handleIntent(
+      intent3,
+      sessionId,
+      createBoundToolExecutor({
+        registry,
+        context: { sessionId: String(sessionId), roles: ["customer"] },
+      }),
+      {
+        sessionState: new SessionStateService(
+          "1",
+          commerce as unknown as Pick<
+            CommerceAdapter,
+            "updateConversationContext"
+          >,
+          storedContext,
+        ),
+        commerce,
+        rawMessage: msg3,
+      },
+    );
 
     console.log(
       "[Turn 3] Result:",

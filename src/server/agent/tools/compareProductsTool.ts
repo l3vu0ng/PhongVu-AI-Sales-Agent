@@ -1,13 +1,23 @@
 import type { AgentTool } from "../toolRegistry";
-import type { CommerceAdapter } from "@/infrastructues/supabase/adapter";
+import type { CommerceToolsPort } from "../application/ports/commerceTools";
 import type { Product } from "@/core/types";
 
+import { z } from "zod";
+
 export function createCompareProductsTool(params: {
-  commerce: Pick<CommerceAdapter, "getProductById" | "searchProducts">;
+  commerce: Pick<CommerceToolsPort, "getProductById" | "searchProducts">;
 }): AgentTool {
   return {
     name: "compare_products",
     description: "Fetch up to four products for comparison.",
+    inputSchema: z.object({
+      productIds: z.array(z.string()).optional(),
+      query: z.string().optional(),
+      priceMax: z.number().optional(),
+    }),
+    riskLevel: "read",
+    allowedRoles: ["customer", "agent", "admin"],
+    requiresApproval: false,
     execute: async (input) => {
       const args = input as {
         productIds?: string[];
