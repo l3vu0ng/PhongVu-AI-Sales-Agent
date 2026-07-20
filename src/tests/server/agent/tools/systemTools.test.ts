@@ -86,7 +86,9 @@ describe("rag_knowledge_search tool", () => {
     const result = await tool.execute({ query: "warranty" }, context);
 
     expect(search).toHaveBeenCalledWith("warranty");
-    expect(result).toEqual([{ source: "policy", content: "24 month warranty" }]);
+    expect(result).toEqual([
+      { source: "policy", content: "24 month warranty" },
+    ]);
   });
 
   it("returns an empty array when no retriever is configured", async () => {

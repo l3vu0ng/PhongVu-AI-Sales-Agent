@@ -82,9 +82,9 @@ describe("buildNoMatchQuestion", () => {
   });
 
   it("uses the monitor follow-up for monitor searches", () => {
-    expect(buildNoMatchQuestion({ category: "Monitor", budgetMax: 7_000_000 })).toBe(
-      "Do you prefer 24 or 27 inch for this monitor?",
-    );
+    expect(
+      buildNoMatchQuestion({ category: "Monitor", budgetMax: 7_000_000 }),
+    ).toBe("Do you prefer 24 or 27 inch for this monitor?");
   });
 
   it("references the rejected brand set when budget, use case, and brands are known", () => {
@@ -107,19 +107,21 @@ describe("buildNoMatchQuestion", () => {
         budgetMax: 20_000_000,
         useCase: "gaming",
       }),
-    ).toBe("I could not find a strong match. Do you prefer a brand for this laptop?");
+    ).toBe(
+      "I could not find a strong match. Do you prefer a brand for this laptop?",
+    );
   });
 
   it("asks for use case or brand when only the budget is known", () => {
-    expect(buildNoMatchQuestion({ category: "Laptop", budgetMax: 20_000_000 })).toBe(
-      "Please share your main use or preferred brand for this laptop.",
-    );
+    expect(
+      buildNoMatchQuestion({ category: "Laptop", budgetMax: 20_000_000 }),
+    ).toBe("Please share your main use or preferred brand for this laptop.");
   });
 
   it("asks for budget or brand when only the use case is known", () => {
-    expect(buildNoMatchQuestion({ category: "Laptop", useCase: "gaming" })).toBe(
-      "Please share your budget or preferred brand for this laptop.",
-    );
+    expect(
+      buildNoMatchQuestion({ category: "Laptop", useCase: "gaming" }),
+    ).toBe("Please share your budget or preferred brand for this laptop.");
   });
 
   it("asks for any of budget, use case, or brand when none are known", () => {

@@ -152,7 +152,9 @@ describe("attachmentStore", () => {
       getOrCreateConversation: vi.fn(),
       uploadConversationAttachment: vi.fn(),
       createConversationAttachment: vi.fn(),
-      createAttachmentSignedUrl: vi.fn().mockResolvedValue("https://fresh.test"),
+      createAttachmentSignedUrl: vi
+        .fn()
+        .mockResolvedValue("https://fresh.test"),
       getConversationAttachment: vi.fn().mockResolvedValue(baseAttachment),
       markConversationAttachmentStatus: vi.fn(),
       deleteExpiredConversationAttachments: vi.fn(),

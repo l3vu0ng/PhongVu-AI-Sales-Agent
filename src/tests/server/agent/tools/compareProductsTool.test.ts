@@ -34,10 +34,7 @@ describe("compare_products tool", () => {
     };
     const tool = createCompareProductsTool({ commerce });
 
-    await tool.execute(
-      { productIds: ["a", "b", "c", "d", "e", "f"] },
-      context,
-    );
+    await tool.execute({ productIds: ["a", "b", "c", "d", "e", "f"] }, context);
 
     expect(commerce.getProductById).toHaveBeenCalledTimes(4);
     expect(commerce.getProductById).toHaveBeenLastCalledWith("d");
@@ -96,8 +93,10 @@ describe("compare_products tool", () => {
     };
     const tool = createCompareProductsTool({ commerce });
 
-    const result = (await tool.execute({ query: "laptop" }, context)) as
-      Product[];
+    const result = (await tool.execute(
+      { query: "laptop" },
+      context,
+    )) as Product[];
 
     expect(result).toHaveLength(4);
   });

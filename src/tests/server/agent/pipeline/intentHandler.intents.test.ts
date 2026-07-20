@@ -33,17 +33,19 @@ function makeSessionState(initial?: AgentSalesContext) {
 }
 
 function makeExecutor(handlers: Record<string, unknown>) {
-  const boundExecute = vi.fn((name: string, input: unknown): Promise<unknown> => {
-    const handler = handlers[name];
-    if (handler instanceof Error) return Promise.reject(handler);
-    if (typeof handler === "function") {
-      return Promise.resolve((handler as (value: unknown) => unknown)(input));
-    }
-    if (handler === undefined) {
-      return Promise.reject(new Error(`Unexpected tool call: ${name}`));
-    }
-    return Promise.resolve(handler);
-  });
+  const boundExecute = vi.fn(
+    (name: string, input: unknown): Promise<unknown> => {
+      const handler = handlers[name];
+      if (handler instanceof Error) return Promise.reject(handler);
+      if (typeof handler === "function") {
+        return Promise.resolve((handler as (value: unknown) => unknown)(input));
+      }
+      if (handler === undefined) {
+        return Promise.reject(new Error(`Unexpected tool call: ${name}`));
+      }
+      return Promise.resolve(handler);
+    },
+  );
   return {
     executor: { boundExecute } as unknown as ToolExecutorPort,
     boundExecute,
@@ -109,7 +111,11 @@ describe("handleIntent · handoff", () => {
     const { executor, boundExecute } = makeExecutor({ handoff_to_human: {} });
 
     const result = await handleIntent(
-      { type: "handoff", reason: "customer_requested", query: "speak to staff" },
+      {
+        type: "handoff",
+        reason: "customer_requested",
+        query: "speak to staff",
+      },
       "session-1",
       executor,
       { sessionState },
@@ -272,7 +278,12 @@ describe("handleIntent · cart action", () => {
     });
 
     const result = await handleIntent(
-      { type: "cart_action", action: "add_to_cart", selectedIndex: 1, quantity: 1 },
+      {
+        type: "cart_action",
+        action: "add_to_cart",
+        selectedIndex: 1,
+        quantity: 1,
+      },
       "session-1",
       executor,
       { sessionState },
@@ -292,7 +303,12 @@ describe("handleIntent · cart action", () => {
 
     await expect(
       handleIntent(
-        { type: "cart_action", action: "add_to_cart", productId: "gone", quantity: 1 },
+        {
+          type: "cart_action",
+          action: "add_to_cart",
+          productId: "gone",
+          quantity: 1,
+        },
         "session-1",
         executor,
         { sessionState },
@@ -307,7 +323,11 @@ describe("handleIntent · recommendation follow-up and product actions", () => {
     const { executor } = makeExecutor({});
 
     const result = await handleIntent(
-      { type: "recommendation_followup", query: "more", action: "show_more_details" },
+      {
+        type: "recommendation_followup",
+        query: "more",
+        action: "show_more_details",
+      },
       "session-1",
       executor,
       { sessionState },
@@ -375,7 +395,12 @@ describe("handleIntent · recommendation follow-up and product actions", () => {
     });
 
     const result = await handleIntent(
-      { type: "product_action", query: "stock?", action: "check_stock", selectedIndex: 0 },
+      {
+        type: "product_action",
+        query: "stock?",
+        action: "check_stock",
+        selectedIndex: 0,
+      },
       "session-1",
       executor,
       { sessionState },
@@ -402,7 +427,12 @@ describe("handleIntent · recommendation follow-up and product actions", () => {
     });
 
     const result = await handleIntent(
-      { type: "product_action", query: "price?", action: "check_price", selectedIndex: 0 },
+      {
+        type: "product_action",
+        query: "price?",
+        action: "check_price",
+        selectedIndex: 0,
+      },
       "session-1",
       executor,
       { sessionState },
@@ -425,13 +455,20 @@ describe("handleIntent · recommendation follow-up and product actions", () => {
     });
 
     const result = await handleIntent(
-      { type: "product_action", query: "price?", action: "check_price", selectedIndex: 0 },
+      {
+        type: "product_action",
+        query: "price?",
+        action: "check_price",
+        selectedIndex: 0,
+      },
       "session-1",
       executor,
       { sessionState },
     );
 
-    expect(result.evidence?.some((item) => item.source === "price")).toBe(false);
+    expect(result.evidence?.some((item) => item.source === "price")).toBe(
+      false,
+    );
   });
 
   it("reports when no promotions are active and lists them when they are", async () => {
@@ -444,7 +481,12 @@ describe("handleIntent · recommendation follow-up and product actions", () => {
     });
 
     const result = await handleIntent(
-      { type: "product_action", query: "promo?", action: "check_promotions", selectedIndex: 0 },
+      {
+        type: "product_action",
+        query: "promo?",
+        action: "check_promotions",
+        selectedIndex: 0,
+      },
       "session-1",
       executor,
       { sessionState },
